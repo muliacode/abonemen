@@ -68,6 +68,16 @@ class Household extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
+     * Get the Invites made for this household.
+     *
+     * @return HasMany<Invite, $this>
+     */
+    public function invites(): HasMany
+    {
+        return $this->hasMany(Invite::class);
+    }
+
+    /**
      * Hold every other change to this household's Members back until the current transaction ends.
      *
      * Rules about the Members as a whole (a unique label, always an Owner) are checked in memory, so changes must
@@ -75,7 +85,19 @@ class Household extends Model implements HoldsWaitingProtectedValues
      */
     public function lockMembers(): void
     {
-        static::whereKey($this->getKey())->lockForUpdate()->first();
+        static::lockMembersOf($this->getKey());
+    }
+
+    /**
+     * Do the same for a household known only by its id, as the first statement of a transaction.
+     *
+     * Everything read after this sees what other changes committed while this one waited. Reading anything first,
+     * even a relation, can fix the transaction's view before the lock is taken (MySQL's default isolation level), so
+     * code that decides from a row it reads takes this lock before reading it.
+     */
+    public static function lockMembersOf(int $id): self
+    {
+        return static::whereKey($id)->lockForUpdate()->firstOrFail();
     }
 
     /**
