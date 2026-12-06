@@ -11,9 +11,7 @@
 
         <p class="text-center text-sm text-muted" data-test="invite-email">{{ __('This invitation is for :email.', ['email' => $invite->email]) }}</p>
 
-        @if ($errors->has('invite'))
-            <p role="alert" class="rounded-lg border-2 border-danger p-4 text-sm" data-test="invite-error">{{ $errors->first('invite') }}</p>
-        @endif
+        <x-error-summary :only="['invite']" />
 
         @if ($state === 'guest')
             <div class="flex flex-col gap-3">
@@ -21,18 +19,18 @@
                 <flux:button :href="route('invites.register', $token)" class="w-full" data-test="invite-create-account">{{ __('Create account') }}</flux:button>
             </div>
         @elseif ($state === 'mismatch')
-            <p class="text-center text-sm" data-test="invite-mismatch">{{ __('This invite is for another email address. Sign in with the address it was sent to.') }}</p>
+            <p id="invite" tabindex="-1" class="text-center text-sm" data-test="invite-mismatch">{{ __('This invite is for another email address. Sign in with the address it was sent to.') }}</p>
 
             <form method="POST" action="{{ route('logout') }}" class="flex justify-center">
                 @csrf
                 <flux:button variant="filled" type="submit" data-test="logout-button">{{ __('Log out') }}</flux:button>
             </form>
         @elseif ($state === 'unverified')
-            <p class="text-center text-sm" data-test="invite-unverified">{{ __('Verify your email address first, then come back to this link to join.') }}</p>
+            <p id="invite" tabindex="-1" class="text-center text-sm" data-test="invite-unverified">{{ __('Verify your email address first, then come back to this link to join.') }}</p>
 
             <flux:button :href="route('verification.notice')" variant="primary" class="w-full">{{ __('Verify your email address') }}</flux:button>
         @elseif ($state === 'member')
-            <p class="text-center text-sm" data-test="invite-already-member">{{ __('You already belong to this Household.') }}</p>
+            <p id="invite" tabindex="-1" class="text-center text-sm" data-test="invite-already-member">{{ __('You already belong to this Household.') }}</p>
 
             <flux:button :href="route('dashboard', ['current_household' => $household->ulid])" variant="primary" class="w-full">{{ __('Dashboard') }}</flux:button>
         @else

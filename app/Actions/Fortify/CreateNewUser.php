@@ -22,14 +22,15 @@ class CreateNewUser implements CreatesNewUsers
     }
 
     /**
-     * Validate and create a newly registered user, with a household of their own.
+     * Validate and create a newly registered user, with a household of their own unless they were invited to one.
      *
      * @param  array<string, string>  $input
      */
     public function create(array $input): User
     {
         // An Invite that can still be used lets its own address register while registration is closed (ADR 0008).
-        $invite = $this->pendingInvite($input['invite'] ?? null);
+        $token = $input['invite'] ?? null;
+        $invite = is_string($token) && $token !== '' ? Invite::findPendingByToken($token) : null;
 
         abort_unless($invite !== null || $this->settings->registrationIsOpen(), 403);
 
@@ -57,16 +58,5 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         });
-    }
-
-    private function pendingInvite(mixed $token): ?Invite
-    {
-        if (! is_string($token) || $token === '') {
-            return null;
-        }
-
-        $invite = Invite::findByToken($token);
-
-        return $invite?->isPending() ? $invite : null;
     }
 }

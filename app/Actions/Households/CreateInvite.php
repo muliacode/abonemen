@@ -10,7 +10,6 @@ use App\Models\Member;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class CreateInvite
 {
@@ -39,7 +38,7 @@ class CreateInvite
             $this->ensureAddressIsFree($household, $email, $pending);
             $this->ensureMemberIsFree($household, $member, $pending);
 
-            $token = Str::random(48);
+            $token = Invite::newToken();
 
             $invite = Invite::create([
                 'household_id' => $household->id,
@@ -48,7 +47,7 @@ class CreateInvite
                 'role' => $role,
                 'member_id' => $member?->id,
                 'invited_by_member_id' => $household->members()->where('user_id', $owner->id)->value('id'),
-                'expires_at' => now()->addDays(Invite::LIFETIME_DAYS),
+                'expires_at' => Invite::expiryFromNow(),
             ]);
 
             return new CreatedInvite($invite, $token);

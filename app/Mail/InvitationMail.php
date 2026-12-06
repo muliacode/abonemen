@@ -2,8 +2,7 @@
 
 namespace App\Mail;
 
-use App\Models\Household;
-use Carbon\CarbonInterface;
+use App\Models\Invite;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -13,13 +12,9 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 class InvitationMail extends HouseholdMail
 {
-    public function __construct(
-        Household $household,
-        public readonly ?string $inviter,
-        public readonly string $url,
-        public readonly CarbonInterface $expiresAt,
-    ) {
-        parent::__construct($household);
+    public function __construct(public readonly Invite $invite, public readonly string $url)
+    {
+        parent::__construct($invite->household);
     }
 
     public function envelope(): Envelope
@@ -31,9 +26,9 @@ class InvitationMail extends HouseholdMail
     {
         return new Content(text: 'mail.invitation', with: [
             'householdName' => $this->household->name,
-            'inviter' => $this->inviter,
+            'inviter' => $this->invite->invitedBy?->label(),
             'url' => $this->url,
-            'expires' => $this->expiresAt->copy()->setTimezone($this->household->timezone)->translatedFormat('j F Y'),
+            'expires' => $this->invite->lastDay(),
         ]);
     }
 }

@@ -78,7 +78,7 @@ new class extends Component {
         try {
             $created = $createInvite->handle($this->household, auth()->user(), $validated['email'], HouseholdRole::from($validated['role']), $member);
         } catch (InviteException $exception) {
-            $this->addError(in_array($exception->reason, [InviteException::ALREADY_MEMBER, InviteException::ALREADY_INVITED], true) ? 'email' : 'memberId', $exception->userMessage());
+            $this->addError($exception->field(), $exception->userMessage());
 
             return;
         }
@@ -109,7 +109,7 @@ new class extends Component {
         $revokeInvite->handle($invite);
 
         $this->clearLink();
-        $this->status = __('Invite for :email withdrawn.', ['email' => $invite->email]);
+        $this->status = __('Invite for :email revoked.', ['email' => $invite->email]);
         $this->forgetLists();
     }
 
@@ -140,13 +140,13 @@ new class extends Component {
     #[Computed]
     public function pending(): Collection
     {
-        return $this->household->invites()->pending()->with('member')->latest('id')->get()
+        return $this->household->invites()->pending()->with(['member', 'household'])->latest('id')->get()
             ->map(fn (Invite $invite) => new InviteRow(
                 id: $invite->id,
                 email: $invite->email,
                 roleLabel: $invite->role->label(),
                 memberLabel: $invite->member?->label(),
-                lastDay: $invite->expires_at->copy()->setTimezone($this->household->timezone)->translatedFormat('j F Y'),
+                lastDay: $invite->lastDay(),
             ));
     }
 
@@ -254,14 +254,16 @@ new class extends Component {
     @endif
 
     <div class="space-y-3">
-        <flux:heading level="3">{{ __('Waiting to be accepted') }}</flux:heading>
+        <flux:heading id="invites-invites" level="3">{{ __('Waiting to be accepted') }}</flux:heading>
 
-        @error('invites')
-            <p role="alert" class="text-sm text-danger">{{ $message }}</p>
-        @enderror
+        <x-error-summary prefix="invites-" :only="['invites']" />
 
-        @forelse ($this->pending as $row)
-            <div wire:key="invite-{{ $row->id }}" class="rounded-lg border border-zinc-300 bg-surface p-4" data-test="invite-row">
+        @if ($this->pending->isEmpty())
+            <p class="text-sm text-muted" data-test="invites-empty">{{ __('Nobody is waiting to join.') }}</p>
+        @else
+            <ul class="space-y-3" aria-labelledby="invites-invites">
+            @foreach ($this->pending as $row)
+            <li wire:key="invite-{{ $row->id }}" class="rounded-lg border border-zinc-300 bg-surface p-4" data-test="invite-row">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div class="min-w-0">
                         <p class="font-medium break-words">{{ $row->email }}</p>
@@ -276,12 +278,12 @@ new class extends Component {
 
                     <div class="flex shrink-0 gap-2">
                         <flux:button size="sm" wire:click="newLink({{ $row->id }})" :aria-label="__('New link for :email', ['email' => $row->email])" data-test="invite-new-link">{{ __('New link') }}</flux:button>
-                        <flux:button size="sm" variant="danger" wire:click="revoke({{ $row->id }})" :aria-label="__('Withdraw the invite for :email', ['email' => $row->email])" data-test="invite-revoke">{{ __('Withdraw') }}</flux:button>
+                        <flux:button size="sm" variant="danger" wire:click="revoke({{ $row->id }})" :aria-label="__('Revoke the invite for :email', ['email' => $row->email])" data-test="invite-revoke">{{ __('Revoke') }}</flux:button>
                     </div>
                 </div>
-            </div>
-        @empty
-            <p class="text-sm text-muted" data-test="invites-empty">{{ __('Nobody is waiting to join.') }}</p>
-        @endforelse
+            </li>
+            @endforeach
+            </ul>
+        @endif
     </div>
 </section>

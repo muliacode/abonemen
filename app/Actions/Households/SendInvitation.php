@@ -5,6 +5,7 @@ namespace App\Actions\Households;
 use App\Enums\Connection;
 use App\Mail\InvitationMail;
 use App\Support\Connections;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -29,9 +30,14 @@ class SendInvitation
         try {
             Mail::to($created->invite->email)
                 ->locale(app()->getLocale())
-                ->send(new InvitationMail($household, $created->invite->invitedBy?->label(), $created->url(), $created->invite->expires_at));
+                ->send(new InvitationMail($created->invite, $created->url()));
         } catch (Throwable $exception) {
-            report($exception);
+            // The transport's own message can carry the invited address and the server's details, so only the kind of
+            // failure is logged, as for every other change that touches a Household.
+            Log::warning('Invitation email could not be sent.', [
+                'household_id' => $household->id,
+                'exception' => $exception::class,
+            ]);
 
             return false;
         }

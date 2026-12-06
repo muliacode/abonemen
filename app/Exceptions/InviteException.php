@@ -107,6 +107,18 @@ final class InviteException extends RuntimeException
     }
 
     /**
+     * The field of the Invite form this refusal is about.
+     */
+    public function field(): string
+    {
+        return match ($this->reason) {
+            self::ALREADY_MEMBER, self::ALREADY_INVITED => 'email',
+            self::MEMBER_TAKEN, self::MEMBER_LINKED, self::MEMBER_UNKNOWN => 'memberId',
+            default => 'invites',
+        };
+    }
+
+    /**
      * Say what went wrong, for the person who asked for it.
      */
     public function userMessage(): string

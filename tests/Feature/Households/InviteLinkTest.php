@@ -58,6 +58,17 @@ class InviteLinkTest extends TestCase
             ->assertDontSee('data-test="invite-join-button"', false);
     }
 
+    public function test_the_pages_of_a_link_are_not_kept_and_do_not_pass_the_address_on(): void
+    {
+        $created = $this->invite();
+
+        foreach ([$created->url(), route('invites.register', $created->token), url('invites/not-a-token')] as $url) {
+            $this->get($url)
+                ->assertHeader('Referrer-Policy', 'no-referrer')
+                ->assertHeader('Cache-Control', 'no-store, private');
+        }
+    }
+
     public function test_a_guest_does_not_see_which_member_they_would_become(): void
     {
         $robin = $this->household->members()->create(['name' => 'Robin Rowan']);
