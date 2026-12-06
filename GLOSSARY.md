@@ -47,7 +47,7 @@ The Household role that creates and manages only the Subscriptions held by its o
 The Household role that can only read.
 
 **Invite**:
-How a User joins a Household: an Owner invites one email address, choosing the role and the Member it links to (an unlinked one or a new one).
+How a User joins a Household: an Owner invites one email address, choosing the role and the Member it links to (an unlinked one or a new one). It is a single-use link that expires after 7 days and can be revoked. Only the person with that email address can accept it, and they cannot choose their own Member. It works even while registration is closed, for that address alone.
 
 ### Subscriptions
 
