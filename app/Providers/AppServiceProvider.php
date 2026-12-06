@@ -10,9 +10,12 @@ use App\Support\MailConfiguration;
 use App\Support\PlatformSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
@@ -36,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureProtectedUsers();
+
+        // An Invite link can be opened by anyone who holds it, so guessing at links is slowed down.
+        RateLimiter::for('invites', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         // A page of the Instance Admin section stays open in a browser, and every action on it is a request of its own.
         // Livewire re-applies only the route middleware it is told to, so the doors of the section are named here.

@@ -2,6 +2,9 @@
 
 namespace Tests\Concerns;
 
+use App\Actions\Households\CreatedInvite;
+use App\Actions\Households\CreateInvite;
+use App\Enums\HouseholdRole;
 use App\Models\User;
 use DOMDocument;
 use DOMXPath;
@@ -24,7 +27,7 @@ trait RendersPages
             $names = [
                 'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'reset password', 'two-factor challenge',
                 'verify email', 'confirm password', 'dashboard', 'profile', 'security', 'appearance', 'language',
-                'households', 'household settings', 'household connections', 'household members', 'instance households', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
+                'households', 'household settings', 'household connections', 'household members', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
             ],
             array_map(fn (string $name) => [$name], $names),
         );
@@ -35,7 +38,8 @@ trait RendersPages
      */
     private function render(string $page): DOMXPath
     {
-        return $this->parse($this->visit($page)->assertOk()->getContent());
+        // A link that cannot be used answers 404 on purpose, and that page is still a page.
+        return $this->parse($this->visit($page)->assertStatus($page === 'invite unusable' ? 404 : 200)->getContent());
     }
 
     /**
@@ -76,6 +80,9 @@ trait RendersPages
             'household settings' => $this->actingAs($user)->get(route('households.edit', $user->currentHousehold)),
             'household connections' => $this->actingAs($user)->get(route('households.connections', $user->currentHousehold)),
             'household members' => $this->actingAs($user)->get(route('households.members', $user->currentHousehold)),
+            'invite' => $this->get($this->inviteTo($user)->url()),
+            'invite registration' => $this->get(route('invites.register', $this->inviteTo($user)->token)),
+            'invite unusable' => $this->get(route('invites.show', 'not-a-token')),
             'instance households' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.households')),
             'instance users' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.users')),
             'instance server' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.server')),
@@ -83,6 +90,11 @@ trait RendersPages
             'instance connections' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.connections')),
             'instance general' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.general')),
         };
+    }
+
+    private function inviteTo(User $owner): CreatedInvite
+    {
+        return app(CreateInvite::class)->handle($owner->currentHousehold, $owner, 'invited@example.com', HouseholdRole::Viewer);
     }
 
     private function openingRegistration(callable $visit): TestResponse

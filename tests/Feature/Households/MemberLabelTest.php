@@ -168,4 +168,17 @@ class MemberLabelTest extends TestCase
 
         app(AddUserToHousehold::class)->handle($this->household, $user, HouseholdRole::Viewer);
     }
+
+    public function test_a_user_whose_name_is_taken_can_be_added_under_a_nickname(): void
+    {
+        $this->save()->create($this->household, 'Alex');
+        $user = User::factory()->create(['name' => 'Alex']);
+
+        $member = app(AddUserToHousehold::class)->handle($this->household, $user, HouseholdRole::Viewer, 'Alex K');
+
+        $this->assertSame('Alex K', $member->label());
+        $this->assertSame('Alex', $member->name);
+        $this->assertTrue($member->user->is($user));
+        $this->assertSame(HouseholdRole::Viewer, $user->householdRole($this->household));
+    }
 }
