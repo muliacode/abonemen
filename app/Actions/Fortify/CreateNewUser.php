@@ -5,6 +5,7 @@ namespace App\Actions\Fortify;
 use App\Actions\Households\CreateStarterHousehold;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Models\Invite;
 use App\Models\User;
 use App\Support\PlatformSettings;
 use Illuminate\Support\Facades\DB;
@@ -27,14 +28,21 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
-        abort_unless($this->settings->registrationIsOpen(), 403);
+        // An Invite that can still be used lets its own address register while registration is closed (ADR 0008).
+        $invite = $this->pendingInvite($input['invite'] ?? null);
+
+        abort_unless($invite !== null || $this->settings->registrationIsOpen(), 403);
+
+        if ($invite !== null) {
+            $input['email'] = $invite->email;
+        }
 
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return DB::transaction(function () use ($input) {
+        return DB::transaction(function () use ($input, $invite) {
             $user = User::create([
                 'name' => $input['name'],
                 'email' => $input['email'],
@@ -42,9 +50,23 @@ class CreateNewUser implements CreatesNewUsers
                 'locale' => app()->getLocale(),
             ]);
 
-            $this->createStarterHousehold->handle($user);
+            // An invited person joins the Household that invited them, and has none of their own until they make one.
+            if ($invite === null) {
+                $this->createStarterHousehold->handle($user);
+            }
 
             return $user;
         });
+    }
+
+    private function pendingInvite(mixed $token): ?Invite
+    {
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
+
+        $invite = Invite::findByToken($token);
+
+        return $invite?->isPending() ? $invite : null;
     }
 }

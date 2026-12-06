@@ -68,6 +68,16 @@ class Household extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
+     * Get the invitations to join this household.
+     *
+     * @return HasMany<Invite, $this>
+     */
+    public function invites(): HasMany
+    {
+        return $this->hasMany(Invite::class);
+    }
+
+    /**
      * Hold every other change to this household's Members back until the current transaction ends.
      *
      * Rules about the Members as a whole (a unique label, always an Owner) are checked in memory, so changes must
