@@ -219,6 +219,9 @@ new #[Title('Members')] class extends Component
     {
         unset($this->members, $this->canManage, $this->editing, $this->removing);
 
+        // Who can be invited, and which Invites still have a Member to become, depends on the Members.
+        $this->dispatch('member-saved')->to('household-invites');
+
         if (! $this->canManage) {
             session()->flash('confirmation', $message);
 
@@ -236,6 +239,8 @@ new #[Title('Members')] class extends Component
         <div class="space-y-8">
             @if ($this->canManage)
                 <livewire:add-member-form :household="$household" />
+
+                <livewire:household-invites :household="$household" />
             @endif
 
             {{-- Shown only when there is something to say, then focused so that it is read out after a dialog closes. --}}
