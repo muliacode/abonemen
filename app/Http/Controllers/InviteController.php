@@ -7,7 +7,6 @@ use App\Exceptions\InviteException;
 use App\Exceptions\MemberException;
 use App\Models\Invite;
 use App\Rules\MemberRules;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,9 +19,9 @@ use Illuminate\Http\Response;
  */
 class InviteController extends Controller
 {
-    public function show(Request $request, string $token): View|Response
+    public function show(Request $request, string $token): Response
     {
-        $invite = $this->usable($token);
+        $invite = Invite::findPendingByToken($token);
 
         if ($invite === null) {
             return $this->unusable();
@@ -35,7 +34,7 @@ class InviteController extends Controller
             $request->session()->put('url.intended', route('invites.show', $token));
         }
 
-        return view('pages::invites.show', [
+        return $this->page('pages::invites.show', [
             'invite' => $invite,
             'token' => $token,
             'state' => $this->stateFor($invite, $request),
@@ -44,9 +43,9 @@ class InviteController extends Controller
         ]);
     }
 
-    public function register(Request $request, string $token): View|Response
+    public function register(Request $request, string $token): Response
     {
-        $invite = $this->usable($token);
+        $invite = Invite::findPendingByToken($token);
 
         if ($invite === null) {
             return $this->unusable();
@@ -54,7 +53,7 @@ class InviteController extends Controller
 
         $request->session()->put('url.intended', route('invites.show', $token));
 
-        return view('pages::invites.register', ['invite' => $invite, 'token' => $token]);
+        return $this->page('pages::invites.register', ['invite' => $invite, 'token' => $token]);
     }
 
     public function join(Request $request, AcceptInvite $acceptInvite, string $token): RedirectResponse|Response
@@ -79,19 +78,23 @@ class InviteController extends Controller
             ->with('confirmation', __('You joined :household.', ['household' => $member->household->name]));
     }
 
-    /**
-     * The Invite behind a link, if it can still be used.
-     */
-    private function usable(string $token): ?Invite
-    {
-        $invite = Invite::findByToken($token);
-
-        return $invite?->isPending() ? $invite : null;
-    }
-
     private function unusable(): Response
     {
-        return response()->view('pages::invites.unusable', [], 404);
+        return $this->page('pages::invites.unusable', [], 404);
+    }
+
+    /**
+     * A page that carries a link's token in its address or the invited address in its text. It is not kept, and the
+     * address, token included, is not sent on to any other site.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function page(string $view, array $data, int $status = 200): Response
+    {
+        return response()->view($view, $data, $status)->withHeaders([
+            'Referrer-Policy' => 'no-referrer',
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     /**
@@ -104,7 +107,7 @@ class InviteController extends Controller
 
         return match (true) {
             $user === null => 'guest',
-            mb_strtolower(trim($user->email)) !== $invite->email => 'mismatch',
+            ! $invite->isFor($user) => 'mismatch',
             ! $user->hasVerifiedEmail() => 'unverified',
             $user->belongsToHousehold($invite->household) => 'member',
             default => 'ready',

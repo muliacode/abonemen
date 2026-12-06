@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Accessibility;
 
+use App\Actions\Households\CreatedInvite;
+use App\Actions\Households\CreateInvite;
 use App\Enums\Connection;
+use App\Enums\HouseholdRole;
 use App\Models\User;
 use App\Support\Connections;
 use DOMElement;
@@ -342,5 +345,76 @@ class ErrorSummaryTest extends TestCase
         $this->assertCount(1, $summary);
         $this->assertCount(1, $page->query('//*[@id="remove-member-remove"]'), 'The link lands on the Remove button.');
         $this->assertSame('#remove-member-remove', $page->query('.//a', $summary->item(0))->item(0)->getAttribute('href'));
+    }
+
+    public function test_inviting_without_an_address_names_the_email_field_in_the_summary(): void
+    {
+        $owner = User::factory()->withHousehold()->create();
+        $this->actingAs($owner);
+
+        $html = Livewire::test('household-invites', ['household' => $owner->currentHousehold])
+            ->set('email', '')
+            ->call('invite')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['email'], 'invite-');
+    }
+
+    public function test_inviting_an_address_that_already_belongs_to_a_member_names_the_email_field_in_the_summary(): void
+    {
+        $owner = User::factory()->withHousehold()->create();
+        $this->actingAs($owner);
+
+        $html = Livewire::test('household-invites', ['household' => $owner->currentHousehold])
+            ->set('email', $owner->email)
+            ->call('invite')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['email'], 'invite-');
+    }
+
+    public function test_a_failed_registration_from_an_invite_lists_each_invalid_field_in_a_summary(): void
+    {
+        $created = $this->invitationFor('ada@example.com');
+
+        $response = $this->from(route('invites.register', $created->token))->followingRedirects()
+            ->post(route('register.store'), ['invite' => $created->token, 'name' => '', 'password' => 'x', 'password_confirmation' => 'y']);
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($response->getContent()), ['name', 'password']);
+    }
+
+    public function test_joining_under_a_taken_label_names_the_nickname_field_in_the_summary(): void
+    {
+        $owner = User::factory()->withHousehold()->create();
+        $created = app(CreateInvite::class)->handle($owner->currentHousehold, $owner, 'ada@example.com', HouseholdRole::Viewer);
+        $ada = User::factory()->create(['name' => $owner->name, 'email' => 'ada@example.com']);
+
+        $response = $this->actingAs($ada)->from($created->url())->followingRedirects()
+            ->post(route('invites.join', $created->token));
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($response->getContent()), ['nickname']);
+    }
+
+    public function test_a_refused_join_is_announced_in_a_summary_that_links_to_the_message_explaining_it(): void
+    {
+        $created = $this->invitationFor('ada@example.com');
+        $other = User::factory()->create(['email' => 'other@example.com']);
+
+        $response = $this->actingAs($other)->from($created->url())->followingRedirects()
+            ->post(route('invites.join', $created->token));
+
+        $page = $this->parse($response->getContent());
+        $summary = $page->query('//*[@data-error-summary][@aria-labelledby="error-summary-heading"]');
+
+        $this->assertCount(1, $summary);
+        $this->assertSame('#invite', $page->query('.//a', $summary->item(0))->item(0)->getAttribute('href'));
+        $this->assertCount(1, $page->query('//*[@id="invite"]'), 'The link lands on the message that explains the refusal.');
+    }
+
+    private function invitationFor(string $email): CreatedInvite
+    {
+        $owner = User::factory()->withHousehold()->create();
+
+        return app(CreateInvite::class)->handle($owner->currentHousehold, $owner, $email, HouseholdRole::Viewer);
     }
 }

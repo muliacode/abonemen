@@ -6,11 +6,13 @@ use App\Casts\ProtectedAttribute;
 use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\HouseholdRole;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * An Owner's invitation of one email address to a Household, as a single-use link.
@@ -60,11 +62,61 @@ class Invite extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
+     * Make the secret that goes in a link. Only its hash is ever stored.
+     */
+    public static function newToken(): string
+    {
+        return Str::random(48);
+    }
+
+    /**
+     * The moment an Invite made now stops working.
+     */
+    public static function expiryFromNow(): CarbonInterface
+    {
+        return now()->addDays(self::LIFETIME_DAYS);
+    }
+
+    /**
      * Find the Invite a link's token belongs to, whatever state it is in.
      */
     public static function findByToken(string $token): ?self
     {
         return static::where('token_hash', static::hashToken($token))->first();
+    }
+
+    /**
+     * Find the Invite a link's token belongs to, if it can still be used.
+     */
+    public static function findPendingByToken(string $token): ?self
+    {
+        $invite = static::findByToken($token);
+
+        return $invite?->isPending() ? $invite : null;
+    }
+
+    /**
+     * Whether the link was made for the User's address, ignoring case.
+     */
+    public function isFor(User $user): bool
+    {
+        return mb_strtolower(trim($user->email)) === $this->email;
+    }
+
+    /**
+     * Whether the link is the one this Invite has now. A replaced link no longer is.
+     */
+    public function hasToken(string $token): bool
+    {
+        return hash_equals($this->token_hash, static::hashToken($token));
+    }
+
+    /**
+     * The last day the link works, in the Household's time zone and the current language.
+     */
+    public function lastDay(): string
+    {
+        return $this->expires_at->copy()->setTimezone($this->household->timezone)->translatedFormat('j F Y');
     }
 
     /**

@@ -3,9 +3,9 @@
 namespace App\Actions\Households;
 
 use App\Exceptions\InviteException;
+use App\Models\Household;
 use App\Models\Invite;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class ReplaceInviteLink
 {
@@ -25,19 +25,19 @@ class ReplaceInviteLink
     public function handle(Invite $invite): CreatedInvite
     {
         $created = DB::transaction(function () use ($invite) {
-            $invite->household->lockMembers();
+            Household::lockMembersOf($invite->household_id);
 
-            $invite = $invite->fresh();
+            $invite = Invite::find($invite->id);
 
             if ($invite === null || ! $invite->isPending()) {
                 throw InviteException::unusable();
             }
 
-            $token = Str::random(48);
+            $token = Invite::newToken();
 
             $invite->update([
                 'token_hash' => Invite::hashToken($token),
-                'expires_at' => now()->addDays(Invite::LIFETIME_DAYS),
+                'expires_at' => Invite::expiryFromNow(),
             ]);
 
             return new CreatedInvite($invite, $token);

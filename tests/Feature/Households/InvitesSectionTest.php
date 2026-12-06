@@ -247,14 +247,14 @@ class InvitesSectionTest extends TestCase
         $this->section()->assertDontSee('elsewhere@example.com');
     }
 
-    public function test_revoking_withdraws_the_invite_and_its_link(): void
+    public function test_revoking_ends_the_invite_and_its_link(): void
     {
         $created = app(CreateInvite::class)->handle($this->household, $this->owner, 'ada@example.com', HouseholdRole::Editor);
 
         $this->section()->assertSee('data-test="invite-row"', false)
             ->call('revoke', $created->invite->id)
             ->assertDontSee('data-test="invite-row"', false)
-            ->assertSee(__('Invite for :email withdrawn.', ['email' => 'ada@example.com']));
+            ->assertSee(__('Invite for :email revoked.', ['email' => 'ada@example.com']));
 
         $this->assertNull(Invite::pending()->first());
         $this->get($created->url())->assertNotFound();

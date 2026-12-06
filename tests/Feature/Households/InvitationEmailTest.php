@@ -10,7 +10,11 @@ use App\Models\User;
 use App\Support\Connections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
@@ -105,12 +109,33 @@ class InvitationEmailTest extends TestCase
     public function test_a_mail_server_that_fails_does_not_lose_the_invite(): void
     {
         $this->switchEmailOn();
-        config(['mail.mailers.smtp' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 1, 'timeout' => 1]]);
+
+        // A server that is there to be configured, and then refuses, saying the address in its own words.
+        Mail::extend('refusing', fn () => new class extends AbstractTransport
+        {
+            protected function doSend(SentMessage $message): void
+            {
+                throw new TransportException('Server smtp.home.example refused ada@example.com');
+            }
+
+            public function __toString(): string
+            {
+                return 'refusing';
+            }
+        });
+        config(['mail.mailers.smtp' => ['transport' => 'refusing', 'host' => 'smtp.home.example']]);
         Mail::forgetMailers();
+
+        Log::spy();
 
         $created = $this->invite();
 
         $this->assertFalse($created->emailed);
         $this->assertTrue($created->invite->fresh()->isPending());
+
+        // What the transport says can carry the invited address, so the log names the kind of failure and nothing else.
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $message === 'Invitation email could not be sent.'
+            && $context['household_id'] === $this->household->id
+            && ! str_contains(json_encode($context), 'ada@example.com'));
     }
 }
