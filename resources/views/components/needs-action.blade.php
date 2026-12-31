@@ -52,7 +52,7 @@ new class extends Component
                             <p class="max-w-prose text-muted" data-test="needs-action-reason">{{ $item->reason() }}</p>
                         </div>
 
-                        <flux:button :href="route('subscriptions.show', [$household, $item->subscription->id])" wire:navigate :aria-label="__('Open :name', ['name' => $item->subscription->name])" data-test="needs-action-open">{{ __('Open') }}</flux:button>
+                        <flux:button :href="route('subscriptions.show', [$household, $item->subscription->id])" wire:navigate data-test="needs-action-open">{{ __('Open Subscription') }}<span class="sr-only"> {{ $item->subscription->name }}</span></flux:button>
                     </li>
                 @endforeach
             </ul>

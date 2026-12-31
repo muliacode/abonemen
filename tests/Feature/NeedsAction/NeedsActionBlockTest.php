@@ -51,7 +51,7 @@ class NeedsActionBlockTest extends TestCase
             ->assertSee('Streamflix')
             ->assertSee('Free trial ends in 2 days. Cancel by 12 March to avoid being charged.')
             ->assertSee(route('subscriptions.show', [$this->household, $trial->id]), false)
-            ->assertSee('Open Streamflix');
+            ->assertSee('Open Subscription');
     }
 
     public function test_the_block_is_absent_when_there_is_nothing_to_do(): void
@@ -165,6 +165,6 @@ class NeedsActionBlockTest extends TestCase
         $this->assertSame(1, $page->query('//h1')->length);
         $this->assertSame(1, $page->query('//section[@aria-labelledby="needs-action-heading"]/h2[@id="needs-action-heading"]')->length);
         $this->assertSame(2, $page->query('//section[@data-test="needs-action"]//ul/li//h3')->length);
-        $this->assertSame(['Open First', 'Open Second'], array_map(fn ($node) => $node->getAttribute('aria-label'), iterator_to_array($page->query('//a[@data-test="needs-action-open"]'))));
+        $this->assertSame(['Open Subscription First', 'Open Subscription Second'], array_map(fn ($node) => preg_replace('/\s+/', ' ', trim($node->textContent)), iterator_to_array($page->query('//a[@data-test="needs-action-open"]'))));
     }
 }
