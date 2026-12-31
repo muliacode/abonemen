@@ -134,6 +134,24 @@ class SaveSubscription
             'cycle_count' => $details->cycle->count,
             'cycle_unit' => $details->cycle->unit,
             'renews_automatically' => $details->renewsAutomatically,
+            ...$this->commitmentValues($details),
+        ];
+    }
+
+    /**
+     * The Commitment's columns: the end date and the renewal length plain, the fee protected (ADR 0013). A fee of none is
+     * stored as nothing.
+     *
+     * @return array<string, mixed>
+     */
+    private function commitmentValues(SubscriptionDetails $details): array
+    {
+        $commitment = $details->commitment;
+
+        return [
+            'commitment_ends_on' => $commitment?->endsOn,
+            'commitment_renewal_months' => $commitment?->renewalMonths,
+            'commitment_fee' => $commitment === null || $commitment->fee->kind() === 'none' ? null : $commitment->fee->toArray(),
         ];
     }
 

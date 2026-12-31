@@ -13,3 +13,7 @@ Schedule::command('subscriptions:sync-prices')->hourly()->withoutOverlapping();
 // Also hourly, for the same reason: a Paused Subscription resumes, and a Cancelled one ends, when its date comes in the
 // Household's own time zone. Safe to run again at any time.
 Schedule::command('subscriptions:apply-lifecycle')->hourly()->withoutOverlapping();
+
+// A Commitment with a renewal length rolls on to its next term on the day it ends, in the Household's time zone.
+// Idempotent, so a missed or repeated run changes nothing wrongly.
+Schedule::command('subscriptions:roll-commitments')->hourly()->withoutOverlapping();

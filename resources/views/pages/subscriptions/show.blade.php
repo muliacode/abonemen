@@ -324,6 +324,7 @@ new class extends Component
             __('Category') => $row->category,
             __('Payment method') => $row->paymentMethod ?? __('None'),
             __('Renews automatically') => $row->renewsAutomatically ? __('Yes') : __('No, you renew it by hand'),
+            ...($row->commitmentTerm !== null ? [__('Minimum term') => $row->commitmentTerm, __('Fee if cancelled early') => $row->commitmentFee] : []),
         ])
 
         @foreach ($lines as $term => $detail)
@@ -384,7 +385,7 @@ new class extends Component
                         <flux:input
                             id="lifecycle-date"
                             error:id="lifecycle-error-date"
-                            wire:model="date"
+                            wire:model.live="date"
                             name="date"
                             type="date"
                             :label="$pending === \App\Enums\LifecycleAction::Pause ? __('Starts again on') : __('Ends on')"

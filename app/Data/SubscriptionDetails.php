@@ -2,6 +2,7 @@
 
 namespace App\Data;
 
+use App\ValueObjects\Commitment;
 use App\ValueObjects\Cycle;
 use App\ValueObjects\Money;
 use DateTimeImmutable;
@@ -9,7 +10,7 @@ use DateTimeImmutable;
 /**
  * What a person fills in about a Subscription, checked and read into values.
  *
- * A null Category means "none chosen": the Subscription goes to the Household's fallback Category.
+ * A null Commitment means no minimum term. A null Category means "none chosen": the Subscription goes to the Household's fallback Category.
  */
 final readonly class SubscriptionDetails
 {
@@ -24,6 +25,7 @@ final readonly class SubscriptionDetails
         public ?string $notes = null,
         public ?string $url = null,
         public bool $renewsAutomatically = true,
+        public ?Commitment $commitment = null,
     ) {
         //
     }

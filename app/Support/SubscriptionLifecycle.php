@@ -28,7 +28,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Where the tickets that build on this one plug in:
  * - Trials (#15): its rules for a Trial go in refusal(), its automatic moves are more rows in AUTOMATIC.
- * - Commitments (#17): the expected early-cancellation fee is a line in warnings() for the Cancel action.
+ * - Commitments (#17): the expected early-cancellation fee is a line in warnings() for the Cancel action, and the
+ *   commitment end date is what suggestedDate() offers when the fee is every remaining payment.
  *
  * Only plain columns (status, dates, cycle) are read or written here, never a protected value, so the scheduled run
  * needs no Household key.
@@ -112,7 +113,10 @@ class SubscriptionLifecycle
     }
 
     /**
-     * Get what the person should read before making the move, such as what it would cost. Nothing yet.
+     * Get what the person should read before making the move, such as what it would cost.
+     *
+     * Cancelling inside a Commitment says what it is expected to cost and which date avoids it. That is information only:
+     * the fee is never added to a total.
      *
      * The screen shows these above the button that confirms it.
      *
@@ -120,14 +124,37 @@ class SubscriptionLifecycle
      */
     public function warnings(Subscription $subscription, LifecycleAction $action, ?DateTimeInterface $date = null): array
     {
-        return [];
+        if ($action !== LifecycleAction::Cancel || ($commitment = $subscription->commitment()) === null) {
+            return [];
+        }
+
+        $endsOn = $date ?? $this->suggestedDate($subscription, $action);
+
+        if ($endsOn === null || ! $commitment->containsEnd(new DateTimeImmutable($endsOn->format('Y-m-d')))) {
+            return [];
+        }
+
+        $fee = $subscription->expectedEarlyCancellationFee($endsOn);
+        $avoidedBy = CarbonImmutable::instance($commitment->endsOn)->isoFormat('D MMMM YYYY');
+
+        if ($fee === null) {
+            // A share of payments in more than one currency cannot be added up, so no amount is promised.
+            return [__('Cancelling now may cost a share of the payments that remain in the minimum term. Ending on :date avoids it.', ['date' => $avoidedBy])];
+        }
+
+        if ($fee->minor === 0) {
+            return [];
+        }
+
+        return [__('Cancelling now may cost about :fee. Ending on :date avoids it.', ['fee' => $fee->format(app()->getLocale()), 'date' => $avoidedBy])];
     }
 
     /**
      * Get the date to offer when the move asks for one, or null when it asks for none.
      *
      * Pausing offers a month from today. Cancelling offers the next payment date, the end of what has been paid, or
-     * tomorrow when that date is not ahead.
+     * tomorrow when that date is not ahead. When the fee is every payment that remains in a Commitment, it offers the
+     * commitment end date instead, which is the cheapest day to end on.
      */
     public function suggestedDate(Subscription $subscription, LifecycleAction $action, ?CarbonImmutable $today = null): ?CarbonImmutable
     {
@@ -136,9 +163,10 @@ class SubscriptionLifecycle
 
         return match ($action) {
             LifecycleAction::Pause => $today->addMonthNoOverflow(),
-            LifecycleAction::Cancel => $subscription->next_payment_date->format('Y-m-d') > $today->format('Y-m-d')
-                ? CarbonImmutable::parse($subscription->next_payment_date->format('Y-m-d'))
-                : $tomorrow,
+            LifecycleAction::Cancel => $this->commitmentEndToAvoidFee($subscription, $today)
+                ?? ($subscription->next_payment_date->format('Y-m-d') > $today->format('Y-m-d')
+                    ? CarbonImmutable::parse($subscription->next_payment_date->format('Y-m-d'))
+                    : $tomorrow),
             default => null,
         };
     }
@@ -196,6 +224,21 @@ class SubscriptionLifecycle
         });
 
         return $moved;
+    }
+
+    /**
+     * The commitment end date, when the fee is every payment that remains and the Commitment is still ahead: ending then
+     * costs nothing, while any earlier day costs the whole fee.
+     */
+    private function commitmentEndToAvoidFee(Subscription $subscription, CarbonImmutable $today): ?CarbonImmutable
+    {
+        $commitment = $subscription->commitment();
+
+        if ($commitment === null || ! $commitment->fee->isAllRemainingPayments() || $commitment->endsOn->format('Y-m-d') <= $today->format('Y-m-d')) {
+            return null;
+        }
+
+        return CarbonImmutable::parse($commitment->endsOn->format('Y-m-d'));
     }
 
     /**
