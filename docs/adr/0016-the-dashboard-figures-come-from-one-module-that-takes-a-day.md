@@ -12,4 +12,5 @@ Decisions that are not obvious from the code:
 - **A Cancelled Subscription is charged only on days before its "ends on" date**, the first day it no longer counts.
 - **A Subscription that is renewed by hand has one date**, the "renew by" date, in Due this month and Coming up. A date that has passed is not "coming up"; the needs-action list deals with it.
 - **Coming up is one row per Subscription**, its next payment in the next 30 days counting today, soonest first. A weekly Subscription is one row, not four, so the list stays calm; the month's cash is in Due this month.
+- **Status is the one stored now.** A Paused Subscription is not charged later this month even if it resumes then, and a Trial that converts this month is not in Due this month; both are told elsewhere (its page, the trial line). Only a Cancelled Subscription is judged by a date, its "ends on" day.
 - **Trials are not in the totals.** The "will start billing" line lists the Trials set to convert with the price they will first pay; it is information, never added to a total.

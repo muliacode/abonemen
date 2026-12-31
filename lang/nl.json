@@ -51,7 +51,7 @@
     "Added :time": "Toegevoegd :time",
     "Added.": "Toegevoegd.",
     "Address": "Adres",
-    "Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; paused ones and trials do not.": "Telt op wat er in :currency wordt betaald, waarbij jaarlijkse kosten over 12 maanden worden verdeeld. Opgezegde abonnementen tellen mee tot ze aflopen; gepauzeerde en proefperiodes niet.",
+    "Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; Paused Subscriptions and Trials do not.": "Telt op wat er in :currency wordt betaald, waarbij jaarlijkse kosten over 12 maanden worden verdeeld. Opgezegde abonnementen tellen mee tot ze aflopen; gepauzeerde abonnementen en proefperiodes niet.",
     "Admin": "Beheerder",
     "After that it costs :price :cycle.": "Daarna kost het :price :cycle.",
     "Agree": "Akkoord",

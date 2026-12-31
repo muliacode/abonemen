@@ -51,7 +51,7 @@
     "Added :time": "Ajouté :time",
     "Added.": "Ajouté.",
     "Address": "Adresse",
-    "Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; paused ones and trials do not.": "Additionne ce qui est payé en :currency, les coûts annuels étant répartis sur 12 mois. Les abonnements résiliés comptent jusqu’à leur fin ; ceux en pause et les essais, non.",
+    "Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; Paused Subscriptions and Trials do not.": "Additionne ce qui est payé en :currency, les coûts annuels étant répartis sur 12 mois. Les abonnements résiliés comptent jusqu’à leur fin ; ceux en pause et les essais, non.",
     "Admin": "Administrateur",
     "After that it costs :price :cycle.": "Ensuite, il coûte :price :cycle.",
     "Agree": "Accepter",

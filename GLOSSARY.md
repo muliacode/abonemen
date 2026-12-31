@@ -129,6 +129,9 @@ The cash view: the amount actually charged in the current month.
 **Coming up**:
 The dashboard list of each Subscription's next payment in the next 30 days, in the Household's time zone. Trials, Paused and Ended Subscriptions are not in it.
 
+**Will start billing**:
+The dashboard line of Trials set to convert, with the price each will first pay and from when. It is information and never part of a total.
+
 **Budget**:
 A monthly amount in the Household's main currency for the whole Household, one Category, or one Member (by Holder). Household and Category Budgets are shown to Owners and Editors only; a Member's Budget is also shown to that Member's User.
 

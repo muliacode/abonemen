@@ -51,7 +51,7 @@
     "Added :time": "Ditambahkan :time",
     "Added.": "Ditambahkan.",
     "Address": "Alamat",
-    "Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; paused ones and trials do not.": "Menjumlahkan yang dibayar dalam :currency, dengan biaya tahunan dibagi rata ke 12 bulan. Langganan yang dibatalkan dihitung sampai berakhir; yang dijeda dan uji coba tidak.",
+    "Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; Paused Subscriptions and Trials do not.": "Menjumlahkan yang dibayar dalam :currency, dengan biaya tahunan dibagi rata ke 12 bulan. Langganan yang dibatalkan dihitung sampai berakhir; langganan yang dijeda dan uji coba tidak.",
     "Admin": "Admin",
     "After that it costs :price :cycle.": "Setelah itu biayanya :price :cycle.",
     "Agree": "Setuju",

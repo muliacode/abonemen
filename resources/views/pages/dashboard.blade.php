@@ -105,7 +105,7 @@ new #[Title('Dashboard')] class extends Component
                                 @endif
 
                                 <p class="text-2xl font-semibold tabular-nums" data-test="dashboard-monthly">{{ __('About :amount a month', ['amount' => $total->monthlyEquivalent->format($locale)]) }}</p>
-                                <p class="mt-1 max-w-prose text-muted">{{ __('Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; paused ones and trials do not.', ['currency' => $total->currency]) }}</p>
+                                <p class="mt-1 max-w-prose text-muted">{{ __('Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; Paused Subscriptions and Trials do not.', ['currency' => $total->currency]) }}</p>
 
                                 <p class="mt-6 text-xl font-semibold tabular-nums" data-test="dashboard-due-this-month">{{ __('This month you\'ll pay :amount', ['amount' => $total->dueThisMonth->format($locale)]) }}</p>
                                 <p class="mt-1 max-w-prose text-muted">{{ __('What is charged from :first to :last, as the payments fall.', ['first' => $today->startOfMonth()->isoFormat('D MMMM'), 'last' => $today->endOfMonth()->isoFormat('D MMMM YYYY')]) }}</p>
@@ -117,7 +117,7 @@ new #[Title('Dashboard')] class extends Component
 
             @if ($this->figures->willConvert !== [])
                 <section aria-labelledby="will-convert-heading" data-test="dashboard-will-convert">
-                    <h2 id="will-convert-heading" class="text-lg font-semibold">{{ __('Will start billing') }}</h2>
+                    <h2 id="will-convert-heading" class="text-xl font-semibold">{{ __('Will start billing') }}</h2>
                     <p class="mb-3 mt-1 max-w-prose text-muted">{{ __('These trials are set to start billing when they end. They are not in the totals above.') }}</p>
 
                     <ul class="space-y-1 text-muted">
@@ -133,10 +133,10 @@ new #[Title('Dashboard')] class extends Component
 
             <section aria-labelledby="coming-up-heading" data-test="dashboard-coming-up">
                 <h2 id="coming-up-heading" class="text-xl font-semibold">{{ __('Coming up') }}</h2>
-                <p class="mb-4 mt-1 text-muted">{{ __('The next payment of each Subscription in the next :days days.', ['days' => \App\Support\SubscriptionTotals::COMING_UP_DAYS]) }}</p>
+                <p class="mb-4 mt-1 text-muted">{{ __('The next payment of each Subscription in the next :days days.', ['days' => SubscriptionTotals::COMING_UP_DAYS]) }}</p>
 
                 @if ($this->figures->comingUp === [])
-                    <p class="rounded-xl border border-zinc-300 bg-surface p-6 text-muted" data-test="dashboard-nothing-coming-up">{{ __('Nothing is due in the next :days days.', ['days' => \App\Support\SubscriptionTotals::COMING_UP_DAYS]) }}</p>
+                    <p class="rounded-xl border border-zinc-300 bg-surface p-6 text-muted" data-test="dashboard-nothing-coming-up">{{ __('Nothing is due in the next :days days.', ['days' => SubscriptionTotals::COMING_UP_DAYS]) }}</p>
                 @else
                     <ul class="divide-y divide-zinc-300 rounded-xl border border-zinc-300 bg-surface" aria-labelledby="coming-up-heading">
                         @foreach ($this->figures->comingUp as $payment)
@@ -149,7 +149,7 @@ new #[Title('Dashboard')] class extends Component
                                 </div>
 
                                 <div class="sm:text-end">
-                                    <p class="font-medium tabular-nums">{{ $payment->price->format($locale) }}</p>
+                                    <p class="font-medium tabular-nums">{{ $payment->price->format($locale) }} {{ $payment->subscription->cycle()->label() }}</p>
                                     <p class="text-sm text-muted">
                                         {{ $payment->subscription->renews_automatically ? '' : __('Renew by').': ' }}<time datetime="{{ $payment->date->format('Y-m-d') }}">{{ $payment->date->isoFormat($payment->date->year === $today->year ? 'dddd D MMMM' : 'dddd D MMMM YYYY') }}</time>@if ($payment->date->format('Y-m-d') === $today->format('Y-m-d')) · {{ __('today') }}@endif
                                     </p>

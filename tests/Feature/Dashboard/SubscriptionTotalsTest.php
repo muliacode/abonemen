@@ -176,12 +176,12 @@ class SubscriptionTotalsTest extends TestCase
     public function test_coming_up_lists_each_subscription_once_in_date_order_within_thirty_days(): void
     {
         $this->add('1.00', ['name' => 'Today', 'cycle_start_date' => '2026-06-15', 'next_payment_date' => '2026-06-15']);
-        $this->add('2.00', ['name' => 'Later', 'cycle_start_date' => '2026-07-15', 'next_payment_date' => '2026-07-15']); // day 30: still in
-        $this->add('3.00', ['name' => 'Too far', 'cycle_start_date' => '2026-07-16', 'next_payment_date' => '2026-07-16']); // day 31
+        $this->add('2.00', ['name' => 'Later', 'cycle_start_date' => '2026-07-14', 'next_payment_date' => '2026-07-14']); // day 30, counting today: still in
+        $this->add('3.00', ['name' => 'Too far', 'cycle_start_date' => '2026-07-15', 'next_payment_date' => '2026-07-15']); // day 31
         $this->add('4.00', ['name' => 'Soon', 'cycle_unit' => CycleUnit::Week, 'cycle_start_date' => '2026-06-02', 'next_payment_date' => '2026-06-16']);
 
         $this->assertSame(
-            [['Today', '2026-06-15'], ['Soon', '2026-06-16'], ['Later', '2026-07-15']],
+            [['Today', '2026-06-15'], ['Soon', '2026-06-16'], ['Later', '2026-07-14']],
             array_map(fn ($payment) => [$payment->subscription->name, $payment->date->format('Y-m-d')], $this->figures()->comingUp),
         );
     }
@@ -218,7 +218,7 @@ class SubscriptionTotalsTest extends TestCase
     public function test_the_day_is_a_calendar_day_whatever_time_zone_it_comes_in(): void
     {
         $this->add('7.00', ['cycle_start_date' => '2026-06-15', 'next_payment_date' => '2026-06-15']);
-        $this->add('9.00', ['cycle_start_date' => '2026-07-15', 'next_payment_date' => '2026-07-15']);
+        $this->add('9.00', ['cycle_start_date' => '2026-07-14', 'next_payment_date' => '2026-07-14']);
 
         $figures = $this->figures(CarbonImmutable::parse('2026-06-15 00:30', 'Pacific/Auckland'));
 

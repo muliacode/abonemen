@@ -6,7 +6,6 @@ use App\Data\ConvertingTrial;
 use App\Data\CurrencyTotal;
 use App\Data\DashboardFigures;
 use App\Data\UpcomingPayment;
-use App\Enums\SubscriptionStatus;
 use App\Models\Subscription;
 use App\ValueObjects\Money;
 use Carbon\CarbonImmutable;
@@ -46,7 +45,7 @@ class SubscriptionTotals
      */
     public function of(iterable $subscriptions, CarbonImmutable $today): DashboardFigures
     {
-        // Only the calendar day matters: every date here is a plain day at midnight UTC, so that they compare as days.
+        // Only the calendar day matters: every date here is a plain day at midnight, in one time zone, so that they compare as days.
         $today = CarbonImmutable::parse($today->format('Y-m-d'));
         $monthly = [];
         $due = [];
@@ -95,7 +94,8 @@ class SubscriptionTotals
      */
     private function nextPayment(Subscription $subscription, CarbonImmutable $today): ?UpcomingPayment
     {
-        $last = $today->addDays(self::COMING_UP_DAYS);
+        // Counting today as the first of the days.
+        $last = $today->addDays(self::COMING_UP_DAYS - 1);
         $date = $this->paymentDatesIn($subscription, $today, $last)[0] ?? null;
 
         return $date === null ? null : new UpcomingPayment($subscription, $date, $subscription->priceOn($date));
@@ -104,28 +104,22 @@ class SubscriptionTotals
     /**
      * Get the days the Subscription is charged on, from the first day to the last, both included.
      *
-     * Only Active and Cancelled Subscriptions are charged, and a Cancelled one only on days before its "ends on" date.
+     * Only what counts as a cost on the day is charged (Subscription::countsAsCostOn): Active, and Cancelled only on days
+     * before its "ends on" date. Paused, Ended and Trial are judged by the status they have now.
      *
      * @return list<CarbonImmutable>
      */
     private function paymentDatesIn(Subscription $subscription, CarbonImmutable $first, CarbonImmutable $last): array
     {
-        if (! in_array($subscription->status, [SubscriptionStatus::Active, SubscriptionStatus::Cancelled], true)) {
-            return [];
-        }
-
         $dates = [];
 
         if (! $subscription->renews_automatically) {
             $dates[] = CarbonImmutable::parse($subscription->next_payment_date->format('Y-m-d'));
         } else {
-            $cycle = $subscription->cycle();
-            $date = $cycle->firstOnOrAfter($subscription->cycle_start_date, new DateTimeImmutable($first->format('Y-m-d')));
-
-            while ($date->format('Y-m-d') <= $last->format('Y-m-d')) {
-                $dates[] = CarbonImmutable::parse($date->format('Y-m-d'));
-                $date = $cycle->firstOnOrAfter($subscription->cycle_start_date, $date->modify('+1 day'));
-            }
+            $dates = array_map(
+                fn (DateTimeImmutable $date) => CarbonImmutable::parse($date->format('Y-m-d')),
+                $subscription->cycle()->datesInRange($subscription->cycle_start_date, $first, $last->addDay()),
+            );
         }
 
         return array_values(array_filter($dates, fn (CarbonImmutable $date) => $date >= $first
