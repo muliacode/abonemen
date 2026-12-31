@@ -153,7 +153,8 @@ new class extends Component
                     @foreach ($this->shown as $item)
                         @php
                             $overdue = $item->kind === NeedsActionKind::PaymentOverdue;
-                            $confirmHere = $overdue && count($item->payments) === 1 && $this->canConfirm($item->subscription);
+                            $canConfirm = $overdue && $this->canConfirm($item->subscription);
+                            $confirmHere = $canConfirm && count($item->payments) === 1;
                         @endphp
 
                         <li wire:key="needs-action-{{ $item->subscription->id }}-{{ $item->kind->value }}" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4" data-test="needs-action-item" data-kind="{{ $item->kind->value }}">
@@ -168,7 +169,7 @@ new class extends Component
                                     <flux:button variant="primary" wire:click="pay({{ $item->payments[0]->id }})" data-test="needs-action-pay">{{ __('Mark as paid') }}<span class="sr-only"> {{ $item->subscription->name }}</span></flux:button>
                                     <flux:button wire:click="skip({{ $item->payments[0]->id }})" data-test="needs-action-skip">{{ __('Skip') }}<span class="sr-only"> {{ $item->subscription->name }}</span></flux:button>
                                 </div>
-                            @elseif ($overdue && $this->canConfirm($item->subscription))
+                            @elseif ($canConfirm)
                                 <flux:button variant="primary" :href="route('payments.index', $household)" wire:navigate data-test="needs-action-review">{{ __('Review payments') }}<span class="sr-only"> {{ $item->subscription->name }}</span></flux:button>
                             @else
                                 <flux:button :href="route('subscriptions.show', [$household, $item->subscription->id])" wire:navigate data-test="needs-action-open">{{ __('Open Subscription') }}<span class="sr-only"> {{ $item->subscription->name }}</span></flux:button>

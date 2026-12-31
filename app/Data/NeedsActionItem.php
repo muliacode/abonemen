@@ -157,7 +157,7 @@ readonly class NeedsActionItem
         return $date->isoFormat($date->year === $this->today->year ? 'D MMMM' : 'D MMMM YYYY');
     }
 
-    private static function daysBetween(CarbonImmutable $from, CarbonImmutable $to): int
+    public static function daysBetween(CarbonImmutable $from, CarbonImmutable $to): int
     {
         $difference = (new DateTimeImmutable($from->format('Y-m-d')))->diff(new DateTimeImmutable($to->format('Y-m-d')));
 

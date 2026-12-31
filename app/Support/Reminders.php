@@ -3,13 +3,13 @@
 namespace App\Support;
 
 use App\Data\DueReminder;
+use App\Data\NeedsActionItem;
 use App\Data\ReminderRecipient;
 use App\Enums\ReminderKind;
 use App\Enums\SubscriptionStatus;
 use App\Models\Payment;
 use App\Models\Subscription;
 use Carbon\CarbonImmutable;
-use DateTimeImmutable;
 
 /**
  * Who is sent which Reminder, and when: the one place that decides it (ADR 0018).
@@ -123,7 +123,7 @@ class Reminders
      */
     private function overdueKind(Payment $payment, int $userId, CarbonImmutable $today, array $sent): ?ReminderKind
     {
-        $age = $this->daysSince($payment->due_on->format('Y-m-d'), $today);
+        $age = NeedsActionItem::daysBetween(CarbonImmutable::parse($payment->due_on->format('Y-m-d')), $today);
         $key = fn (ReminderKind $kind) => DueReminder::keyOf($payment->subscription_id, $kind, $payment->due_on->format('Y-m-d'), $userId);
 
         return match (true) {
@@ -133,13 +133,6 @@ class Reminders
                 : null,
             default => null,
         };
-    }
-
-    private function daysSince(string $date, CarbonImmutable $today): int
-    {
-        $difference = (new DateTimeImmutable($date))->diff(new DateTimeImmutable($today->format('Y-m-d')));
-
-        return $difference->invert ? -$difference->days : $difference->days;
     }
 
     /**

@@ -23,14 +23,6 @@ enum ReminderKind: string
     case PaymentOverdueAgain = 'payment-overdue-again';
 
     /**
-     * Whether the kind is about an overdue Payment, whose event date is the day the Payment was due.
-     */
-    public function isOverduePayment(): bool
-    {
-        return in_array($this, [self::PaymentOverdue, self::PaymentOverdueAgain], true);
-    }
-
-    /**
      * Get the kind a "needs action" kind is told as, or null when no Reminder is sent for it.
      *
      * A Cancelled Subscription about to end is on the list so it can still be undone; it is not an event the
