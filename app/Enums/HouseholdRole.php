@@ -9,6 +9,7 @@ enum HouseholdRole: string
 {
     case Owner = 'owner';
     case Editor = 'editor';
+    case Contributor = 'contributor';
     case Viewer = 'viewer';
 
     /**
@@ -19,12 +20,39 @@ enum HouseholdRole: string
         return match ($this) {
             self::Owner => __('Owner'),
             self::Editor => __('Editor'),
+            self::Contributor => __('Contributor'),
             self::Viewer => __('Viewer'),
         };
     }
 
     /**
+     * Get one plain sentence on what the role may do, shown wherever a role is chosen.
+     */
+    public function description(): string
+    {
+        return match ($this) {
+            self::Owner => __('Manages the Household and everything in it.'),
+            self::Editor => __('Adds and changes every Subscription, but does not manage the Household.'),
+            self::Contributor => __('Adds Subscriptions held by their own Member and changes only those.'),
+            self::Viewer => __('Can look at everything, but changes nothing.'),
+        };
+    }
+
+    /**
+     * Whether each Household has its own copy of the role, because what it holds can differ from one Household to the next.
+     *
+     * The Contributor role is: an Owner decides per Household whether Contributors may delete (see ContributorRole).
+     * The other default roles are the same everywhere and are shared.
+     */
+    public function isPerHousehold(): bool
+    {
+        return $this === self::Contributor;
+    }
+
+    /**
      * Get the stored permission names this role carries.
+     *
+     * For the Contributor role these are the ones every Household gives it; deleting is added per Household.
      *
      * @return list<string>
      */
@@ -38,6 +66,11 @@ enum HouseholdRole: string
             self::Editor => [
                 HouseholdPermission::ReadData->named(PermissionScope::All),
                 HouseholdPermission::WriteData->named(PermissionScope::All),
+                HouseholdPermission::DeleteData->named(PermissionScope::All),
+            ],
+            self::Contributor => [
+                HouseholdPermission::ReadData->named(PermissionScope::Visible),
+                HouseholdPermission::WriteData->named(PermissionScope::Own),
             ],
             self::Viewer => [
                 HouseholdPermission::ReadData->named(PermissionScope::Visible),

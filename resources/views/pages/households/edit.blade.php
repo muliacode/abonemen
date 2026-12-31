@@ -5,6 +5,7 @@ use App\Enums\TrackingMode;
 use App\Models\Household;
 use App\Rules\HouseholdSettingRules;
 use Illuminate\Support\Facades\DB;
+use App\Support\ContributorRole;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -25,6 +26,11 @@ new class extends Component
     public string $trackingMode = '';
 
     /**
+     * Whether Contributors may delete the Subscriptions they hold. Off until an Owner switches it on.
+     */
+    public bool $contributorsMayDelete = false;
+
+    /**
      * The confirmation shown next to the form until the User changes something again.
      */
     public ?string $status = null;
@@ -39,6 +45,7 @@ new class extends Component
         $this->timezone = $household->timezone;
         $this->reminderLeadDays = $household->reminderLeadDays();
         $this->trackingMode = $household->tracking_mode->value;
+        $this->contributorsMayDelete = app(ContributorRole::class)->mayDelete($household);
     }
 
     public function updateHousehold(ChangeTrackingMode $changeTrackingMode): void
@@ -66,6 +73,8 @@ new class extends Component
             // Choosing Recorded starts it today; choosing Projected again keeps every stored Payment (ADR 0004, 0019).
             $changeTrackingMode->handle($this->household, TrackingMode::from($validated['trackingMode']));
         });
+
+        app(ContributorRole::class)->allowDelete($this->household, $this->contributorsMayDelete);
 
         $this->status = __('Household updated.');
     }
@@ -124,6 +133,8 @@ new class extends Component
                         {{ __('Recorded starts today: earlier charges are not added. Switching back to Projected keeps the payments you already confirmed and adds no new ones.') }}
                     </p>
 
+                    <flux:switch id="contributorsMayDelete" wire:model="contributorsMayDelete" :label="__('Contributors may delete their own subscriptions')" :description="__('Off by default. A Contributor can always change the Subscriptions they hold; this also lets them delete them for good.')" align="left" data-test="household-contributors-may-delete" />
+
                     <div class="flex items-center gap-4">
                         <flux:button variant="primary" type="submit" data-test="household-save-button">
                             {{ __('Save') }}
@@ -153,6 +164,8 @@ new class extends Component
                     <div>
                         <dt class="text-sm text-muted">{{ __('How do you track payments?') }}</dt>
                         <dd class="font-medium" data-test="household-tracking-mode-value">{{ $household->tracking_mode->label() }}</dd>
+                        <dt class="text-sm text-muted">{{ __('Contributors may delete their own subscriptions') }}</dt>
+                        <dd class="font-medium" data-test="household-contributors-may-delete-value">{{ $contributorsMayDelete ? __('Yes') : __('No') }}</dd>
                     </div>
                 </dl>
             @endif

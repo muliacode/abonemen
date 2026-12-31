@@ -160,6 +160,12 @@ new class extends Component
     }
 
     #[Computed]
+    public function canDelete(): bool
+    {
+        return Gate::allows('delete', $this->model());
+    }
+
+    #[Computed]
     public function canChangeLifecycle(): bool
     {
         return Gate::allows('changeLifecycle', $this->model());
@@ -302,7 +308,7 @@ new class extends Component
      */
     private function forgetWhatWasRead(): void
     {
-        unset($this->row, $this->actions, $this->canChange, $this->canChangeLifecycle, $this->canCopy, $this->pendingAction, $this->asksForDate, $this->trialStopsOn, $this->warnings);
+        unset($this->row, $this->actions, $this->canChange, $this->canDelete, $this->canChangeLifecycle, $this->canCopy, $this->pendingAction, $this->asksForDate, $this->trialStopsOn, $this->warnings);
     }
 
     private function model(): Subscription
@@ -319,11 +325,15 @@ new class extends Component
             <x-subscription-logo :name="$row->name" :url="$row->logoUrl($household)" large />
         </x-slot:logo>
 
-        @if ($this->canChange)
+        @if ($this->canChange || $this->canDelete)
             <x-slot:actions>
-                <flux:button icon="pencil" :href="route('subscriptions.edit', [$household, $row->id])" wire:navigate data-test="subscription-edit-button">{{ __('Edit') }}</flux:button>
+                @if ($this->canChange)
+                    <flux:button icon="pencil" :href="route('subscriptions.edit', [$household, $row->id])" wire:navigate data-test="subscription-edit-button">{{ __('Edit') }}</flux:button>
+                @endif
 
-                <flux:button icon="trash" variant="danger" wire:click="confirmDelete" data-test="subscription-delete-button">{{ __('Delete') }}</flux:button>
+                @if ($this->canDelete)
+                    <flux:button icon="trash" variant="danger" wire:click="confirmDelete" data-test="subscription-delete-button">{{ __('Delete') }}</flux:button>
+                @endif
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -479,7 +489,7 @@ new class extends Component
         </flux:modal>
     @endif
 
-    @if ($this->canChange)
+    @if ($this->canDelete)
         <flux:modal name="delete-subscription" aria-labelledby="delete-subscription-heading" focusable class="max-w-lg">
             <form wire:submit="delete" class="space-y-6">
                 <div>

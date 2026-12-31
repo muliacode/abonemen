@@ -8,6 +8,7 @@ use App\Enums\HouseholdRole;
 use App\Enums\PermissionScope;
 use App\Models\Household;
 use App\Models\Member;
+use App\Support\ContributorRole;
 use Closure;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -149,7 +150,10 @@ trait HasHouseholds
     {
         $name = $role instanceof HouseholdRole ? $role->value : $role;
 
-        $this->inHousehold($household, fn () => $this->syncRoles([$name]));
+        // The Contributor role is each Household's own, made when first needed, and is given as that role itself.
+        $given = HouseholdRole::tryFrom($name)?->isPerHousehold() ? app(ContributorRole::class)->for($household) : $name;
+
+        $this->inHousehold($household, fn () => $this->syncRoles([$given]));
     }
 
     /**

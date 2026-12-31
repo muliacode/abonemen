@@ -958,6 +958,8 @@
     ":name: free trial ends on :date": ":name: kostenlose Testphase endet am :date",
     ":name: starts again on :date": ":name: beginnt wieder am :date",
     "A payment is coming up on :date.": "Am :date steht eine Zahlung an.",
+    "Adds and changes every Subscription, but does not manage the Household.": "Legt jedes Abonnement an und ändert es, verwaltet den Haushalt aber nicht.",
+    "Adds Subscriptions held by their own Member and changes only those.": "Legt Abonnements an, die das eigene Mitglied hält, und ändert nur diese.",
     "Payment on": "Zahlung am",
     "Free trial ends": "Kostenlose Testphase endet",
     "Starts again": "Beginnt wieder",
@@ -969,8 +971,11 @@
     "How many days ahead Reminders are emailed and listed as needing your attention.": "Wie viele Tage im Voraus Erinnerungen per E-Mail verschickt und als aufmerksamkeitsbedürftig aufgeführt werden.",
     "Amount paid": "Gezahlter Betrag",
     "Back to due.": "Wieder offen.",
+    "Can look at everything, but changes nothing.": "Kann alles ansehen, ändert aber nichts.",
     "Change amount": "Betrag ändern",
     "Confirm what was charged. Each payment is one tap from paid.": "Bestätige, was abgebucht wurde. Jede Zahlung ist mit einem Tipp bezahlt.",
+    "Contributor": "Mitwirkender",
+    "Contributors may delete their own subscriptions": "Mitwirkende dürfen ihre eigenen Abonnements löschen",
     "Due": "Fällig",
     "Due on": "Fällig am",
     "Every charge becomes a payment you confirm as paid, with the amount that was really charged, or skip.": "Jede Abbuchung wird zu einer Zahlung, die du als bezahlt bestätigst, mit dem Betrag, der wirklich abgebucht wurde, oder überspringst.",
@@ -1072,5 +1077,7 @@
     "Not available": "Nicht verfügbar",
     "Under 100 KB": "Unter 100 KB",
     "Storage": "Speicher",
-    "Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.": "Der Speicher ist eine Schätzung dessen, was ein Haushalt zur Datenbank beiträgt, gerundet. Er sagt nicht, was darin steht."
+    "Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.": "Der Speicher ist eine Schätzung dessen, was ein Haushalt zur Datenbank beiträgt, gerundet. Er sagt nicht, was darin steht.",
+    "Manages the Household and everything in it.": "Verwaltet den Haushalt und alles darin.",
+    "Off by default. A Contributor can always change the Subscriptions they hold; this also lets them delete them for good.": "Standardmäßig aus. Ein Mitwirkender kann die Abonnements, die er hält, immer ändern; hiermit darf er sie auch endgültig löschen."
 }

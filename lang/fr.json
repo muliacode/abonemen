@@ -958,6 +958,8 @@
     ":name: free trial ends on :date": ":name : l'essai gratuit se termine le :date",
     ":name: starts again on :date": ":name : reprend le :date",
     "A payment is coming up on :date.": "Un paiement arrive le :date.",
+    "Adds and changes every Subscription, but does not manage the Household.": "Ajoute et modifie tous les abonnements, mais ne gère pas le foyer.",
+    "Adds Subscriptions held by their own Member and changes only those.": "Ajoute des abonnements détenus par son propre membre et ne modifie que ceux-là.",
     "Payment on": "Paiement le",
     "Free trial ends": "Fin de l'essai gratuit",
     "Starts again": "Reprend le",
@@ -969,8 +971,11 @@
     "How many days ahead Reminders are emailed and listed as needing your attention.": "Combien de jours à l'avance les rappels sont envoyés par e-mail et signalés comme demandant votre attention.",
     "Amount paid": "Montant payé",
     "Back to due.": "De nouveau à confirmer.",
+    "Can look at everything, but changes nothing.": "Peut tout consulter, mais ne modifie rien.",
     "Change amount": "Modifier le montant",
     "Confirm what was charged. Each payment is one tap from paid.": "Confirmez ce qui a été prélevé. Chaque paiement est à un appui d'être payé.",
+    "Contributor": "Contributeur",
+    "Contributors may delete their own subscriptions": "Les contributeurs peuvent supprimer leurs propres abonnements",
     "Due": "Dû",
     "Due on": "Dû le",
     "Every charge becomes a payment you confirm as paid, with the amount that was really charged, or skip.": "Chaque prélèvement devient un paiement que vous confirmez comme payé, avec le montant réellement prélevé, ou que vous ignorez.",
@@ -1072,5 +1077,7 @@
     "Not available": "Non disponible",
     "Under 100 KB": "Moins de 100 Ko",
     "Storage": "Stockage",
-    "Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.": "Le stockage est une estimation de ce qu'un foyer ajoute à la base de données, arrondie. Elle n'indique pas ce qu'il contient."
+    "Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.": "Le stockage est une estimation de ce qu'un foyer ajoute à la base de données, arrondie. Elle n'indique pas ce qu'il contient.",
+    "Manages the Household and everything in it.": "Gère le foyer et tout ce qu'il contient.",
+    "Off by default. A Contributor can always change the Subscriptions they hold; this also lets them delete them for good.": "Désactivé par défaut. Un contributeur peut toujours modifier les abonnements qu'il détient ; cette option lui permet aussi de les supprimer définitivement."
 }

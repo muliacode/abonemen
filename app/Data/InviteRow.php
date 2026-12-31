@@ -11,6 +11,7 @@ readonly class InviteRow
         public int $id,
         public string $email,
         public string $roleLabel,
+        public string $roleDescription,
         public ?string $memberLabel,
         public string $lastDay,
     ) {

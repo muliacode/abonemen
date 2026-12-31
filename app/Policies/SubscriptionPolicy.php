@@ -56,10 +56,15 @@ class SubscriptionPolicy
 
     /**
      * Determine whether the user can delete the Subscription for good.
+     *
+     * Deleting rewrites history, so it is a permission of its own on top of being able to change the Subscription: a
+     * Contributor holds it only when an Owner switched it on for the Household, and only for what they hold.
      */
     public function delete(User $user, Subscription $subscription): bool
     {
-        return $this->update($user, $subscription);
+        $scopes = $user->householdPermissionScopes($subscription->household, HouseholdPermission::DeleteData);
+
+        return $this->update($user, $subscription) && $this->reaches($scopes, $user, $subscription, [PermissionScope::All]);
     }
 
     /**
@@ -82,11 +87,17 @@ class SubscriptionPolicy
     }
 
     /**
-     * Determine whether the user can copy the Subscription into a new one: they must be able to read it and to add one.
+     * Determine whether the user can copy the Subscription into a new one: they must be able to change it, which takes
+     * reading it, and to add one.
+     *
+     * Copying carries its details (name, price, notes, web address) into a Subscription of the user's own, so a role that
+     * changes only the Subscriptions it holds copies only those, however much else it may read.
      */
     public function copy(User $user, Subscription $subscription): bool
     {
-        return $this->view($user, $subscription) && $this->create($user, $subscription->household);
+        return $this->view($user, $subscription)
+            && $this->update($user, $subscription)
+            && $this->create($user, $subscription->household);
     }
 
     /**

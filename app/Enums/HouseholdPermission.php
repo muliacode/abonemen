@@ -13,13 +13,19 @@ enum HouseholdPermission: string
     case WriteData = 'data.write';
 
     /**
+     * Deleting a Subscription for good. It is separate from changing one so that a role can be allowed to change its own
+     * Subscriptions without being allowed to rewrite history: the Contributor role holds it only when an Owner switches it on.
+     */
+    case DeleteData = 'data.delete';
+
+    /**
      * Determine if the ability comes in scopes (all, own, visible).
      */
     public function isScoped(): bool
     {
         return match ($this) {
             self::ManageHousehold => false,
-            self::ReadData, self::WriteData => true,
+            self::ReadData, self::WriteData, self::DeleteData => true,
         };
     }
 

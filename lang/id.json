@@ -958,6 +958,8 @@
     ":name: free trial ends on :date": ":name: uji coba gratis berakhir pada :date",
     ":name: starts again on :date": ":name: mulai lagi pada :date",
     "A payment is coming up on :date.": "Ada pembayaran yang akan datang pada :date.",
+    "Adds and changes every Subscription, but does not manage the Household.": "Menambah dan mengubah semua Langganan, tetapi tidak mengelola Rumah tangga.",
+    "Adds Subscriptions held by their own Member and changes only those.": "Menambah Langganan yang dipegang Anggotanya sendiri dan hanya mengubah yang itu.",
     "Payment on": "Pembayaran pada",
     "Free trial ends": "Uji coba gratis berakhir",
     "Starts again": "Mulai lagi",
@@ -969,8 +971,11 @@
     "How many days ahead Reminders are emailed and listed as needing your attention.": "Berapa hari sebelumnya pengingat dikirim lewat email dan ditampilkan sebagai perlu perhatianmu.",
     "Amount paid": "Jumlah yang dibayar",
     "Back to due.": "Kembali ke belum dibayar.",
+    "Can look at everything, but changes nothing.": "Dapat melihat semuanya, tetapi tidak mengubah apa pun.",
     "Change amount": "Ubah jumlah",
     "Confirm what was charged. Each payment is one tap from paid.": "Konfirmasi apa yang ditagihkan. Setiap pembayaran cukup satu ketukan untuk ditandai lunas.",
+    "Contributor": "Kontributor",
+    "Contributors may delete their own subscriptions": "Kontributor boleh menghapus langganan mereka sendiri",
     "Due": "Jatuh tempo",
     "Due on": "Jatuh tempo pada",
     "Every charge becomes a payment you confirm as paid, with the amount that was really charged, or skip.": "Setiap tagihan menjadi pembayaran yang Anda konfirmasi sebagai dibayar, dengan jumlah yang benar-benar ditagihkan, atau dilewati.",
@@ -1072,5 +1077,7 @@
     "Not available": "Tidak tersedia",
     "Under 100 KB": "Kurang dari 100 KB",
     "Storage": "Penyimpanan",
-    "Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.": "Penyimpanan adalah perkiraan dari apa yang ditambahkan rumah tangga ke basis data, dibulatkan. Ini tidak menyebutkan isinya."
+    "Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.": "Penyimpanan adalah perkiraan dari apa yang ditambahkan rumah tangga ke basis data, dibulatkan. Ini tidak menyebutkan isinya.",
+    "Manages the Household and everything in it.": "Mengelola Rumah tangga dan segala isinya.",
+    "Off by default. A Contributor can always change the Subscriptions they hold; this also lets them delete them for good.": "Mati secara default. Kontributor selalu dapat mengubah Langganan yang mereka pegang; pengaturan ini juga membolehkan mereka menghapusnya secara permanen."
 }

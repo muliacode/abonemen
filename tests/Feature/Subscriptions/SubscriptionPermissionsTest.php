@@ -84,7 +84,8 @@ class SubscriptionPermissionsTest extends TestCase
 
         $this->assertTrue(Gate::forUser($contributor)->allows('create', [Subscription::class, $this->household]));
         $this->assertTrue(Gate::forUser($contributor)->allows('update', $own));
-        $this->assertTrue(Gate::forUser($contributor)->allows('delete', $own));
+        // Deleting is a permission of its own, which a role holding only "write, own" does not have.
+        $this->assertFalse(Gate::forUser($contributor)->allows('delete', $own));
         $this->assertTrue(Gate::forUser($contributor)->allows('changeLifecycle', $own));
         $this->assertFalse(Gate::forUser($contributor)->allows('changeLifecycle', $others));
         $this->assertFalse(Gate::forUser($contributor)->allows('update', $others));

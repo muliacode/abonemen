@@ -145,6 +145,7 @@ new class extends Component {
                 id: $invite->id,
                 email: $invite->email,
                 roleLabel: $invite->role->label(),
+                roleDescription: $invite->role->description(),
                 memberLabel: $invite->member?->label(),
                 lastDay: $invite->lastDay(),
             ));
@@ -208,11 +209,13 @@ new class extends Component {
 
         <flux:input id="invite-email" error:id="invite-error-email" wire:model="email" type="email" :label="__('Email address')" required autocomplete="off" data-test="invite-email-input" />
 
-        <flux:select id="invite-role" error:id="invite-error-role" wire:model="role" :label="__('Role')" required data-test="invite-role">
+        <flux:select id="invite-role" error:id="invite-error-role" wire:model="role" aria-describedby="invite-role-guide" :label="__('Role')" required data-test="invite-role">
             @foreach ($this->roles() as $role)
                 <flux:select.option :value="$role->value">{{ $role->label() }}</flux:select.option>
             @endforeach
         </flux:select>
+
+        <x-role-guide id="invite-role-guide" :roles="$this->roles()" />
 
         <flux:select id="invite-memberId" error:id="invite-error-memberId" wire:model="memberId" :label="__('Joins as')" :description="__('A Member nobody signs in as yet, or a new Member carrying their name.')" data-test="invite-member">
             <flux:select.option value="">{{ __('A new Member') }}</flux:select.option>
@@ -274,6 +277,7 @@ new class extends Component {
                             <span aria-hidden="true">·</span>
                             {{ __('Works until :date', ['date' => $row->lastDay]) }}
                         </p>
+                        <p class="text-sm text-muted" data-test="invite-role-description">{{ $row->roleDescription }}</p>
                     </div>
 
                     <div class="flex shrink-0 gap-2">
