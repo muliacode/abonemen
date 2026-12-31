@@ -26,6 +26,8 @@ Route::prefix('{current_household}')
         Route::livewire('subscriptions/new', 'pages::subscriptions.create')->name('subscriptions.create');
         Route::livewire('subscriptions/{subscription}', 'pages::subscriptions.show')->whereNumber('subscription')->name('subscriptions.show');
         Route::livewire('subscriptions/{subscription}/edit', 'pages::subscriptions.edit')->whereNumber('subscription')->name('subscriptions.edit');
+
+        Route::livewire('payments', 'pages::payments.index')->name('payments.index');
     });
 
 require __DIR__.'/settings.php';

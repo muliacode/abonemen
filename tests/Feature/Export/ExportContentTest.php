@@ -14,6 +14,7 @@ use App\Export\ExportScope;
 use App\Export\HouseholdExport;
 use App\Models\Category;
 use App\Models\Household;
+use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Subscription;
 use App\Models\User;
@@ -109,7 +110,7 @@ class ExportContentTest extends TestCase
             ['id' => $this->household->ulid, 'name' => 'The Smiths', 'main_currency' => 'EUR', 'timezone' => 'Europe/Amsterdam'],
             $export['household'],
         );
-        $this->assertSame(['subscriptions', 'price_history', 'commitments', 'categories', 'payment_methods', 'members'], array_slice(array_keys($export), 5));
+        $this->assertSame(['subscriptions', 'price_history', 'commitments', 'payments', 'categories', 'payment_methods', 'members'], array_slice(array_keys($export), 5));
 
         $this->assertCount(1, $export['subscriptions']);
         $this->assertSame([
@@ -162,7 +163,7 @@ class ExportContentTest extends TestCase
         $zip = $this->download('csv')->assertOk()->streamedContent();
         $read = $this->unzip($zip);
 
-        $this->assertSame(['subscriptions.csv', 'price_history.csv', 'commitments.csv', 'categories.csv', 'payment_methods.csv', 'members.csv'], array_keys($read['files']));
+        $this->assertSame(['subscriptions.csv', 'price_history.csv', 'commitments.csv', 'payments.csv', 'categories.csv', 'payment_methods.csv', 'members.csv'], array_keys($read['files']));
         $this->assertSame('abonemen-export version 1', $read['comment']);
 
         $rows = $this->csvRows($read['files']['subscriptions.csv']);
@@ -452,6 +453,52 @@ class ExportContentTest extends TestCase
         $this->assertSame(['subscription_id', 'ends_on', 'renewal_months', 'fee_kind', 'fee_amount', 'fee_amount_minor', 'fee_currency', 'fee_percent'], $csv[0]);
         $this->assertSame([(string) $fixed->id, '2027-09-20', '12', 'fixed', '45.50', '4550', 'EUR', ''], $csv[1]);
         $this->assertCount(4, $csv);
+    }
+
+    public function test_the_payments_hold_what_was_recorded_and_what_was_actually_paid(): void
+    {
+        $subscription = $this->netflix();
+        $due = Payment::factory()->create(['subscription_id' => $subscription->id, 'due_on' => '2027-03-15']);
+        $paid = Payment::factory()->paid(1089)->create(['subscription_id' => $subscription->id, 'due_on' => '2027-02-15', 'settled_at' => '2027-02-16 10:30:00']);
+        $skipped = Payment::factory()->skipped()->create(['subscription_id' => $subscription->id, 'due_on' => '2027-01-15', 'settled_at' => '2027-01-20 08:00:00']);
+
+        $this->assertSame([
+            ['id' => $skipped->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-01-15', 'status' => 'skipped', 'amount' => null, 'amount_minor' => null, 'currency' => null, 'settled_at' => '2027-01-20T08:00:00Z'],
+            ['id' => $paid->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-02-15', 'status' => 'paid', 'amount' => '10.89', 'amount_minor' => 1089, 'currency' => 'EUR', 'settled_at' => '2027-02-16T10:30:00Z'],
+            ['id' => $due->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-03-15', 'status' => 'due', 'amount' => null, 'amount_minor' => null, 'currency' => null, 'settled_at' => null],
+        ], collect($this->jsonExport()['payments'])->sortBy('due_on')->values()->all());
+
+        $csv = $this->csvExport()['payments'];
+
+        $this->assertSame(['id', 'subscription_id', 'due_on', 'status', 'amount', 'amount_minor', 'currency', 'settled_at'], $csv[0]);
+        $this->assertCount(4, $csv);
+        $this->assertContains('10.89', array_column($csv, 4));
+    }
+
+    public function test_a_household_that_never_recorded_has_an_empty_payments_list(): void
+    {
+        $this->netflix();
+
+        $this->assertSame([], $this->jsonExport()['payments']);
+    }
+
+    public function test_the_payments_follow_the_same_read_scope_and_household_as_the_subscriptions(): void
+    {
+        $user = User::factory()->create();
+        $this->household->members()->create(['name' => $user->name, 'user_id' => $user->id]);
+        $role = Role::create(['name' => 'self-only', 'guard_name' => 'web', 'household_id' => $this->household->id]);
+        $role->givePermissionTo(Permission::findOrCreate(HouseholdPermission::ReadData->named(PermissionScope::Own), 'web'));
+        $user->assignHouseholdRole($this->household, 'self-only');
+
+        $mine = $this->netflix(['holder_id' => $this->memberOf($user)->id]);
+        $notMine = $this->netflix();
+        $elsewhere = Subscription::factory()->create();
+        foreach ([$mine, $notMine, $elsewhere] as $subscription) {
+            Payment::factory()->create(['subscription_id' => $subscription->id]);
+        }
+
+        $this->assertSame([$mine->id], array_column($this->jsonExport($user->fresh())['payments'], 'subscription_id'));
+        $this->assertSame([$mine->id, $notMine->id], array_column($this->jsonExport($this->owner, 'household')['payments'], 'subscription_id'));
     }
 
     public function test_the_commitments_follow_the_same_read_scope_and_household_as_the_subscriptions(): void

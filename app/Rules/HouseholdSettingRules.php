@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Enums\TrackingMode;
 use Illuminate\Validation\Rule;
 use Symfony\Component\Intl\Currencies;
 
@@ -50,5 +51,15 @@ class HouseholdSettingRules
     public static function reminderLeadDays(): array
     {
         return ['required', 'integer', 'min:1', 'max:'.self::MAX_REMINDER_LEAD_DAYS];
+    }
+
+    /**
+     * Get the validation rules for how the Household tracks payments.
+     *
+     * @return array<int, mixed>
+     */
+    public static function trackingMode(): array
+    {
+        return ['required', Rule::enum(TrackingMode::class)];
     }
 }

@@ -24,3 +24,8 @@ Schedule::command('subscriptions:roll-commitments')->hourly()->withoutOverlappin
 // claimed before it is sent, so a repeated or overlapping run sends nothing twice.
 // The lock expires before the next hour, so a run that died never blocks the ones after it for a day.
 Schedule::command('reminders:send')->hourly()->withoutOverlapping(55);
+
+// Households in Recorded mode get a Due Payment for each charge, on the day it falls in their time zone. It runs after the
+// lifecycle command above, so that a Trial that has just started billing is Active. Safe to run again at any time, and a run
+// after downtime catches up on the days it missed (ADR 0019).
+Schedule::command('payments:generate-due')->hourly()->withoutOverlapping(55);

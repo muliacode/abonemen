@@ -7,6 +7,7 @@ use App\Casts\ProtectedAttribute;
 use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\HouseholdRole;
+use App\Enums\TrackingMode;
 use Carbon\CarbonImmutable;
 use Database\Factories\HouseholdFactory;
 use DateTimeInterface;
@@ -26,19 +27,32 @@ use Illuminate\Support\Str;
  * @property string $main_currency
  * @property string $timezone
  * @property int|null $reminder_lead_days
+ * @property TrackingMode $tracking_mode
+ * @property CarbonImmutable|null $recorded_since
+ * @property CarbonImmutable|null $payments_through
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Member> $members
  * @property-read Collection<int, Category> $categories
  * @property-read Collection<int, PaymentMethod> $paymentMethods
  * @property-read Collection<int, Subscription> $subscriptions
+ * @property-read Collection<int, Payment> $payments
  */
-#[Fillable(['name', 'main_currency', 'timezone', 'reminder_lead_days'])]
+#[Fillable(['name', 'main_currency', 'timezone', 'reminder_lead_days', 'tracking_mode', 'recorded_since', 'payments_through'])]
 #[Hidden(['data_key'])]
 class Household extends Model implements HoldsWaitingProtectedValues
 {
     /** @use HasFactory<HouseholdFactory> */
     use HasFactory, HasWaitingProtectedValues;
+
+    /**
+     * A new Household is Projected until an Owner chooses Recorded, also before it has been read back from the database.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'tracking_mode' => 'projected',
+    ];
 
     /**
      * Bootstrap the model and its traits.
@@ -61,6 +75,9 @@ class Household extends Model implements HoldsWaitingProtectedValues
     {
         return [
             'name' => ProtectedAttribute::class,
+            'tracking_mode' => TrackingMode::class,
+            'recorded_since' => 'date',
+            'payments_through' => 'date',
         ];
     }
 
@@ -112,6 +129,38 @@ class Household extends Model implements HoldsWaitingProtectedValues
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    /**
+     * Get the Payments stored for this household's Subscriptions. There are none until it has been in Recorded mode, and
+     * they are kept for good when it goes back to Projected.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Whether its payments are stored and confirmed one by one (ADR 0004), rather than only worked out from the cycle.
+     */
+    public function isRecorded(): bool
+    {
+        return $this->tracking_mode === TrackingMode::Recorded;
+    }
+
+    /**
+     * Get the Due Payments that should have been confirmed before today, on the Household's own calendar day, oldest first.
+     *
+     * This is what overdue-payment Reminders and the "needs action" list ask. It holds every Subscription of the Household:
+     * narrow it to what a person may read with Payment::readableBy. A Payment due today is not overdue yet.
+     *
+     * @return Collection<int, Payment>
+     */
+    public function overduePayments(?DateTimeInterface $now = null): Collection
+    {
+        return $this->payments()->overdueOn($this->today($now))->with('subscription.prices')->orderBy('due_on')->orderBy('id')->get();
     }
 
     /**

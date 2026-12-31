@@ -72,6 +72,16 @@ class SubscriptionPolicy
     }
 
     /**
+     * Determine whether the user can confirm the Subscription's Payments in Recorded mode: mark them as Paid, Skipped or
+     * Due again. It is changing what is recorded about the Subscription, so it follows the same scope as update: an Owner or
+     * an Editor, and a Contributor for the Subscriptions they hold. A Viewer cannot.
+     */
+    public function confirmPayment(User $user, Subscription $subscription): bool
+    {
+        return $this->update($user, $subscription);
+    }
+
+    /**
      * Determine whether the user can copy the Subscription into a new one: they must be able to read it and to add one.
      */
     public function copy(User $user, Subscription $subscription): bool

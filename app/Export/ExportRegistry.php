@@ -17,6 +17,7 @@ class ExportRegistry
         SubscriptionsPart::class,
         PriceHistoryPart::class,
         CommitmentsPart::class,
+        PaymentsPart::class,
         CategoriesPart::class,
         PaymentMethodsPart::class,
         MembersPart::class,

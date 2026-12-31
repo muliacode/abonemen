@@ -65,6 +65,7 @@ use Illuminate\Support\Carbon;
  * @property-read Category $category
  * @property-read PaymentMethod|null $paymentMethod
  * @property-read Collection<int, SubscriptionPrice> $prices
+ * @property-read Collection<int, Payment> $payments
  */
 #[Fillable([
     'household_id', 'holder_id', 'category_id', 'payment_method_id', 'name', 'notes', 'url', 'price_minor', 'currency',
@@ -260,6 +261,52 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
+     * Whether it is charged on the day: the same as countsAsCostOn, except that a Trial set to start billing is charged
+     * from the day its free period ends, even when the hourly lifecycle run has not made it Active yet.
+     *
+     * Recorded mode asks this to know which days make a Due Payment (ADR 0019), so that the first payment of a Trial is
+     * never lost to the order two scheduled commands run in. A Trial cancelled too late is charged its first period, up
+     * to its "ends on" date.
+     */
+    public function isChargedOn(CarbonImmutable $day): bool
+    {
+        if ($this->status !== SubscriptionStatus::Trial) {
+            return $this->countsAsCostOn($day);
+        }
+
+        if (! $this->hasTrialTerms() || ! $this->trial_converts) {
+            return false;
+        }
+
+        $date = $day->format('Y-m-d');
+
+        return $date >= $this->trial_ends_on->format('Y-m-d') && ($this->ends_on === null || $date < $this->ends_on->format('Y-m-d'));
+    }
+
+    /**
+     * Get the days it falls due on from the first day to the last, both included, whatever its status is.
+     *
+     * An automatically renewing one is due on its cycle, counted from the day the cycle began; one that is renewed by hand
+     * has a single date, its "renew by" date. Whether the day is charged is a separate question (isChargedOn,
+     * countsAsCostOn).
+     *
+     * @return list<CarbonImmutable>
+     */
+    public function paymentDatesIn(CarbonImmutable $first, CarbonImmutable $last): array
+    {
+        if (! $this->renews_automatically) {
+            $dates = [CarbonImmutable::parse($this->next_payment_date->format('Y-m-d'))];
+        } else {
+            $dates = array_map(
+                fn (DateTimeImmutable $date) => CarbonImmutable::parse($date->format('Y-m-d')),
+                $this->cycle()->datesInRange($this->cycle_start_date, $first, $last->addDay()),
+            );
+        }
+
+        return array_values(array_filter($dates, fn (CarbonImmutable $date) => $date >= $first && $date <= $last));
+    }
+
+    /**
      * Whether it is a Trial that has its dates (ADR 0015). A Trial without them behaves as a plain status.
      */
     public function hasTrialTerms(): bool
@@ -323,6 +370,16 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     public function prices(): HasMany
     {
         return $this->hasMany(SubscriptionPrice::class)->orderBy('effective_from')->orderBy('id');
+    }
+
+    /**
+     * Get the stored Payments of this Subscription (Recorded mode), oldest first.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('due_on')->orderBy('id');
     }
 
     /**
