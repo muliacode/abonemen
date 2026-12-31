@@ -91,13 +91,13 @@ What cancelling inside a Commitment is expected to cost: nothing, a fixed amount
 A new price for a Subscription that takes effect from a given date. Earlier payments keep the old price; Paid Payments are never rewritten.
 
 **Category**:
-The single group a Subscription belongs to, such as Streaming. A Household starts with a seeded, editable set.
+The single group a Subscription belongs to, such as Streaming. A Household starts with a seeded set, named in its creator's language; from then on the names are the Household's own text and are never translated again. One of them, Uncategorised, is the fallback: a Subscription with no Category goes there, and deleting a Category moves its Subscriptions there. The fallback can be renamed but not deleted. An Owner or Editor adds, renames and deletes Categories.
 
 **Tag**:
 A free label; a Subscription can have any number.
 
 **Payment method**:
-A Household-level label typed by the user, such as "Visa ending 42", that a Subscription is paid with. It holds no real card or bank details.
+A Household-level label typed by the user, such as "Visa ending 42", that a Subscription is paid with. It holds no real card or bank details, and something that looks like a card or account number is refused. Deleting one leaves its Subscriptions with no Payment method. An Owner or Editor adds, renames and deletes them.
 
 ### Payments and money
 
