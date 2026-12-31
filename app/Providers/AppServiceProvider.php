@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\ProtectedUserProvider;
+use App\Export\ExportRegistry;
 use App\Http\Middleware\EnsureInstanceAdmin;
 use App\Http\Middleware\RequireSecondFactor;
 use App\Support\KeyRing;
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(KeyRing::class);
         $this->app->scoped(PlatformSettings::class);
         $this->app->singleton(MailConfiguration::class);
+        $this->app->scoped(ExportRegistry::class);
     }
 
     /**

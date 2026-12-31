@@ -10,6 +10,7 @@
         'households.edit' => ['label' => __('Details'), 'test' => 'household-details-link'],
         'households.members' => ['label' => __('Members'), 'test' => 'household-members-link'],
         'households.categories' => ['label' => __('Categories and payment methods'), 'test' => 'household-categories-link'],
+        'households.export' => ['label' => __('Export'), 'test' => 'household-export-link'],
         'households.connections' => Gate::allows('update', $household) ? ['label' => __('Connections'), 'test' => 'household-connections-link'] : null,
     ]) as $route => $item)
         @php($current = request()->routeIs($route))

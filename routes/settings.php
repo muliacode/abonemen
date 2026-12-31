@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HouseholdExportController;
 use App\Http\Middleware\EnsureHouseholdMembership;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -33,6 +34,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('settings/households/{household}/connections', 'pages::households.connections')->name('households.connections');
         Route::livewire('settings/households/{household}/members', 'pages::households.members')->name('households.members');
         Route::livewire('settings/households/{household}/categories', 'pages::households.categories')->name('households.categories');
+        Route::livewire('settings/households/{household}/export', 'pages::households.export')->name('households.export');
+
+        // Reading and decrypting a whole Household is the heaviest request there is, so it is throttled.
+        Route::get('settings/households/{household}/export/{format}', HouseholdExportController::class)
+            ->whereIn('format', ['json', 'csv'])
+            ->middleware('throttle:20,1')
+            ->name('households.export.download');
     });
 });
 

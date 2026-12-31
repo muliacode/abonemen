@@ -1,0 +1,127 @@
+# Export format
+
+Abonemen can export a Household as **JSON** (one file) and as **CSV** (a ZIP file with one CSV file per list). Both use
+open formats, hold the same data and are described here. The page is **Household > Export**.
+
+The format has a version. It is `1`. A change that could break a program reading the older files, such as removing or
+renaming a column, raises it; adding a column or a list does not, so a reader must ignore what it does not know.
+
+## What goes in
+
+- Every User gets **what I can see**: the Subscriptions the User may read, and the Household's Categories, Payment
+  methods and Members, which every Member sees.
+- An Owner can instead choose **Whole Household**: everything in the Household, including anything hidden from other
+  Members. Until Visibility exists, the two hold the same.
+- Nothing from another Household. Nothing about a User behind a Member (no email address, no password). Nothing
+  stored on the platform for its operation.
+- Protected values (names, notes, URLs, prices) are decrypted for the User who asks, at the moment they ask, and
+  written only into their download. The response is never cached, and the file name holds no protected data.
+
+The Instance Admin has no export of a Household they do not belong to.
+
+## Lists
+
+| List (JSON key, CSV file) | One row per |
+| --- | --- |
+| `subscriptions` | Subscription the requester may read |
+| `categories` | Category of the Household |
+| `payment_methods` | Payment method of the Household |
+| `members` | Member of the Household |
+
+Each list is a table: the same columns in the same order in JSON and CSV. A text column that has no value is `null` in
+JSON and an empty cell in CSV.
+
+### `subscriptions`
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | integer | The Subscription's id in this export. Other lists refer to it. |
+| `name` | text | |
+| `notes` | text or null | |
+| `url` | text or null | The web address the User typed. |
+| `price` | text | The price of one payment as a plain decimal with the currency's own number of places: `12.99`, `1500` (yen), `1.234` (Kuwaiti dinar). Never localised. |
+| `price_minor` | integer | The same price in the currency's smallest unit (`1299`). |
+| `currency` | text | ISO 4217 code, such as `EUR`. |
+| `cycle_count`, `cycle_unit` | integer, text | How often it is paid: every `cycle_count` days, weeks, months or years (`day`, `week`, `month`, `year`). |
+| `cycle_start_date` | date | The date the current cycle counts from. |
+| `next_payment_date` | date | The next payment date, or the "renew by" date when it does not renew automatically. |
+| `renews_automatically` | boolean | |
+| `status` | text | `trial`, `active`, `paused`, `cancelled` or `ended`. |
+| `holder_id`, `holder` | integer, text | The Member who holds it, and how that Member is shown (nickname, otherwise name). |
+| `category_id`, `category` | integer, text | Its Category. |
+| `payment_method_id`, `payment_method` | integer or null, text or null | The Payment method it is paid with, if any. |
+| `created_at`, `updated_at` | timestamp | When it was added and last changed. |
+
+### `categories`
+
+`id`, `name`, `is_fallback` (boolean: the Category that Subscriptions without one fall back to).
+
+### `payment_methods`
+
+`id`, `name`. Only the label the User typed.
+
+### `members`
+
+`id`, `name`, `nickname` (text or null), `role` (`owner`, `editor` or `viewer`, or null for a Member nobody signs in as).
+
+## Types
+
+- **Dates** are `YYYY-MM-DD`. **Timestamps** are ISO 8601 in UTC, `2026-12-31T09:30:00Z`.
+- **Booleans** are `true` and `false` in both formats.
+- **Integers** are plain digits, in JSON as numbers.
+- **Text** is UTF-8.
+
+## JSON
+
+One JSON document ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)), UTF-8, with one record per line so that it is
+readable and a tool can read it by line.
+
+```json
+{
+  "format": "abonemen-export",
+  "version": 1,
+  "exported_at": "2026-12-31T09:30:00Z",
+  "scope": "visible",
+  "household": {"id": "01JGX...", "name": "The Smiths", "main_currency": "EUR", "timezone": "Europe/Amsterdam"},
+  "subscriptions": [
+    {"id": 7, "name": "Netflix", "price": "12.99", "price_minor": 1299, "currency": "EUR", "...": "..."}
+  ],
+  "categories": [],
+  "payment_methods": [],
+  "members": []
+}
+```
+
+- `format` is always `abonemen-export`; check it, then `version`.
+- `scope` is `visible` (what I can see) or `household` (whole Household).
+- `household.id` is the Household's ID, the one in its file name.
+- JSON is data, so text is written exactly as it was typed.
+
+## CSV
+
+A ZIP file with `subscriptions.csv`, `categories.csv`, `payment_methods.csv` and `members.csv`, following
+[RFC 4180](https://www.rfc-editor.org/rfc/rfc4180). The ZIP's comment is `abonemen-export version 1`. It is one file per
+list because a spreadsheet holds one table.
+
+- The first line is the column names. Commas separate cells, lines end in CRLF, and a cell with a comma, a double quote
+  or a line break is wrapped in double quotes, with a quote inside doubled.
+- **UTF-8 with no byte order mark**, always. Some spreadsheets guess the wrong encoding when they open a file by
+  double-clicking it; import it instead (in Excel: Data > From Text/CSV, File origin: UTF-8; in LibreOffice the import
+  dialog's Character set: UTF-8). A byte order mark would make the files start with three invisible bytes that other
+  programs read as part of the first column name.
+- **Formulas are neutralised.** A text cell that begins with `=`, `+`, `-`, `@`, a tab or a carriage return is written
+  with a single quote in front of it (`'=1+1`), so that a spreadsheet shows it as text instead of running it. This
+  follows OWASP's advice for CSV injection. It changes the text in the file: remove a leading `'` when reading it back. Numbers
+  and booleans are never text, so they are left alone.
+
+## File names
+
+`abonemen-<household id>-<date>.json` and `.zip`, and `abonemen-<household id>-whole-<date>.json` and `.zip` for a
+whole-Household export. The date is the Household's own calendar day. No name, note or other typed text is in a file name.
+
+## Adding a list (for developers)
+
+A list is an `App\Export\ExportPart`: a name, its columns and its rows. Add the class to `ExportRegistry::PARTS` and
+describe its columns here, and both formats and the page pick it up. A list that hangs off Subscriptions (a price history)
+starts its rows from `ExportContext::subscriptions()`, which holds only the Subscriptions the requester may read, so it
+follows Visibility with no change. A new column on Subscriptions is one line in `SubscriptionsPart::fields()`.
