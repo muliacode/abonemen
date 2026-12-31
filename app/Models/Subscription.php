@@ -47,6 +47,8 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable $cycle_start_date
  * @property bool $renews_automatically
  * @property SubscriptionStatus $status
+ * @property CarbonImmutable|null $resume_on
+ * @property CarbonImmutable|null $ends_on
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Household $household
@@ -57,7 +59,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'household_id', 'holder_id', 'category_id', 'payment_method_id', 'name', 'notes', 'url', 'price_minor', 'currency',
-    'cycle_count', 'cycle_unit', 'next_payment_date', 'cycle_start_date', 'renews_automatically', 'status',
+    'cycle_count', 'cycle_unit', 'next_payment_date', 'cycle_start_date', 'renews_automatically', 'status', 'resume_on', 'ends_on',
 ])]
 class Subscription extends Model implements HoldsWaitingProtectedValues
 {
@@ -81,6 +83,8 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
             'cycle_start_date' => 'date',
             'renews_automatically' => 'boolean',
             'status' => SubscriptionStatus::class,
+            'resume_on' => 'date',
+            'ends_on' => 'date',
         ];
     }
 
@@ -147,6 +151,32 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
         }
 
         $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * Keep only the Subscriptions that count as a cost on the day: Active ones, and Cancelled ones until their "ends on" date.
+     *
+     * Trials, Paused and Ended ones never count. The day is a plain date in the Household's own time zone.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeCountingAsCostOn(Builder $query, CarbonImmutable $day): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where('status', SubscriptionStatus::Active)
+            ->orWhere(fn (Builder $query) => $query->where('status', SubscriptionStatus::Cancelled)->whereDate('ends_on', '>', $day->format('Y-m-d'))));
+    }
+
+    /**
+     * Whether it counts as a cost on the day; the same rule as scopeCountingAsCostOn.
+     */
+    public function countsAsCostOn(CarbonImmutable $day): bool
+    {
+        return match ($this->status) {
+            SubscriptionStatus::Active => true,
+            SubscriptionStatus::Cancelled => $this->ends_on !== null && $this->ends_on->format('Y-m-d') > $day->format('Y-m-d'),
+            default => false,
+        };
     }
 
     /**

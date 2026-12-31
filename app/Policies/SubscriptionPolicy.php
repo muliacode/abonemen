@@ -63,6 +63,23 @@ class SubscriptionPolicy
     }
 
     /**
+     * Determine whether the user can move the Subscription through its lifecycle: pause, cancel, end, resume or undo a
+     * cancellation. It is changing the Subscription, so it follows the same scope as update.
+     */
+    public function changeLifecycle(User $user, Subscription $subscription): bool
+    {
+        return $this->update($user, $subscription);
+    }
+
+    /**
+     * Determine whether the user can copy the Subscription into a new one: they must be able to read it and to add one.
+     */
+    public function copy(User $user, Subscription $subscription): bool
+    {
+        return $this->view($user, $subscription) && $this->create($user, $subscription->household);
+    }
+
+    /**
      * Determine whether the user can choose any Member as the Holder, when adding or changing a Subscription.
      *
      * It has its own ability so that a role that changes only its own Subscriptions cannot hand them to someone else.
