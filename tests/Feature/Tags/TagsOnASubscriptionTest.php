@@ -204,6 +204,20 @@ class TagsOnASubscriptionTest extends TestCase
         $this->type($form, 'tag 1')->assertHasNoErrors();
     }
 
+    public function test_more_tags_than_the_limit_sent_in_one_save_are_refused_and_nothing_is_made(): void
+    {
+        $names = array_map(fn (int $number) => "Tag {$number}", range(1, SyncSubscriptionTags::MAX + 1));
+
+        $this->add()->set('tags', $names)->call('save')->assertHasErrors(['tagInput']);
+
+        $this->assertSame(0, Subscription::count());
+        $this->assertSame(0, Tag::count());
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        app(SyncSubscriptionTags::class)->handle($this->subscription(), $names);
+    }
+
     public function test_tampered_chips_are_read_again_as_names_of_tags(): void
     {
         $form = $this->add()->set('tags', ['Family', ' family ', '', str_repeat('b', 101)]);
@@ -285,13 +299,6 @@ class TagsOnASubscriptionTest extends TestCase
         $this->assertNotSame($foreign->id, $attached->id);
         $this->assertSame($this->household->id, $attached->household_id);
         $this->assertSame(0, $foreign->subscriptions()->count());
-    }
-
-    public function test_the_action_reports_which_names_are_new(): void
-    {
-        $this->tag('Family');
-
-        $this->assertSame(['Work', 'Kids'], app(SyncSubscriptionTags::class)->unknownNames($this->household, ['family', ' Work', 'work', 'Kids', '']));
     }
 
     public function test_tags_left_alone_when_the_details_say_nothing_about_them(): void

@@ -7,13 +7,14 @@ use App\Models\Member;
 use App\Models\Subscription;
 use App\Models\Tag;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Makes a Subscription carry exactly the Tags it was given by name, making any the Household does not have yet.
  *
  * A name is matched to an existing Tag ignoring case and surrounding spaces, so "family " is the Tag "Family" and never
  * a second one. Names are protected, so the matching happens in memory, under the Household's lists lock (ADR 0010).
- * Whether the person may make a new Tag is for the caller to decide, with unknownNames() and the manageTags ability.
+ * Whether the person may make a new Tag is for the caller to decide, with the manageTags ability.
  */
 class SyncSubscriptionTags
 {
@@ -32,6 +33,10 @@ class SyncSubscriptionTags
         DB::transaction(function () use ($subscription, $names) {
             $household = $subscription->household;
 
+            if (count($names) > self::MAX) {
+                throw new InvalidArgumentException('A Subscription carries at most '.self::MAX.' Tags.');
+            }
+
             // Two changes at once must not make the same Tag twice.
             $household->lockLists();
 
@@ -45,49 +50,18 @@ class SyncSubscriptionTags
                     continue;
                 }
 
-                $tag = $this->find(array_values($tags->all()), $name) ?? $tags->push(Tag::create(['household_id' => $household->getKey(), 'name' => $name]))->last();
+                $tag = $this->find(array_values($tags->all()), $name);
+
+                if ($tag === null) {
+                    $tag = Tag::create(['household_id' => $household->getKey(), 'name' => $name]);
+                    $tags->push($tag);
+                }
 
                 $ids[$tag->getKey()] = $tag->getKey();
             }
 
             $subscription->tags()->sync(array_values($ids));
         });
-    }
-
-    /**
-     * Get the names that no Tag of the Household goes by yet, each once.
-     *
-     * @param  list<string>  $names
-     * @return list<string>
-     */
-    public function unknownNames(Household $household, array $names): array
-    {
-        $known = array_values($household->tags()->get()->map(fn (Tag $tag) => $tag->name)->all());
-        $unknown = [];
-
-        foreach ($names as $name) {
-            $name = trim($name);
-
-            if ($name !== '' && ! $this->isIn($known, $name)) {
-                $known[] = $unknown[] = $name;
-            }
-        }
-
-        return $unknown;
-    }
-
-    /**
-     * @param  list<string>  $names
-     */
-    private function isIn(array $names, string $name): bool
-    {
-        foreach ($names as $other) {
-            if (Member::sameLabel($other, $name)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

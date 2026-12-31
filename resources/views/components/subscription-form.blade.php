@@ -193,7 +193,7 @@ new class extends Component {
      * Put what is typed in the Tags field on the Subscription as a chip. A name that matches a Tag the Household has takes
      * that Tag's own spelling; a new one is only made when the Subscription is saved.
      */
-    public function addTag(SyncSubscriptionTags $sync): void
+    public function addTag(): void
     {
         $this->resetErrorBag('tagInput');
         $this->tagAnnouncement = '';
@@ -206,7 +206,7 @@ new class extends Component {
 
         $this->tagInput = $name;
 
-        if ($problem = $this->tagProblem($name, $sync)) {
+        if ($problem = $this->tagProblem($name)) {
             $this->addError('tagInput', $problem);
 
             return;
@@ -250,7 +250,7 @@ new class extends Component {
     /**
      * Why a name cannot be put on the Subscription as a Tag, or null when it can.
      */
-    private function tagProblem(string $name, SyncSubscriptionTags $sync): ?string
+    private function tagProblem(string $name): ?string
     {
         $validator = Validator::make(['tagInput' => $name], ['tagInput' => ListItemRules::tagName()], [], ['tagInput' => __('Tags')]);
 
@@ -263,7 +263,7 @@ new class extends Component {
         }
 
         // Making a Tag is managing the Household's Tags; choosing one it has needs only the right to change the Subscription.
-        if (! $this->canManageTags && $sync->unknownNames($this->household, [$name]) !== []) {
+        if (! $this->canManageTags && ! $this->householdTags->contains(fn (Tag $tag) => Member::sameLabel($tag->name, $name))) {
             return __('You can only choose Tags that already exist.');
         }
 
@@ -283,7 +283,7 @@ new class extends Component {
         return $this->chip($name) !== null;
     }
 
-    public function save(SaveSubscription $save, SyncSubscriptionTags $sync): void
+    public function save(SaveSubscription $save): void
     {
         $subscription = $this->subscriptionId === null ? null : $this->subscription($this->subscriptionId);
 
@@ -298,7 +298,7 @@ new class extends Component {
 
         // A Tag that was typed but not yet added is added now, so that pressing Save never loses it.
         if (trim($this->tagInput) !== '') {
-            $this->addTag($sync);
+            $this->addTag();
 
             if ($this->getErrorBag()->has('tagInput')) {
                 return;
@@ -309,8 +309,14 @@ new class extends Component {
         $this->tags = collect($this->tags)->filter(fn ($name) => is_string($name))->map(fn (string $name) => trim($name))->filter(fn (string $name) => $name !== '')
             ->unique(fn (string $name) => mb_strtolower($name))->values()->all();
 
+        if (count($this->tags) > SyncSubscriptionTags::MAX) {
+            $this->addError('tagInput', __('A Subscription can have up to :max Tags.', ['max' => SyncSubscriptionTags::MAX]));
+
+            return;
+        }
+
         foreach ($this->tags as $name) {
-            if ($problem = $this->tagProblem($name, $sync)) {
+            if ($problem = $this->tagProblem($name)) {
                 $this->addError('tagInput', $problem);
 
                 return;
