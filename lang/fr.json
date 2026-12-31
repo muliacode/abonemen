@@ -728,7 +728,7 @@
     "The day the free period ends. The first payment is on this day.": "Le jour où la période gratuite se termine. Le premier paiement a lieu ce jour-là.",
     "The existing encrypted environment file is not in readable format. Use --force to overwrite it.": "The existing encrypted environment file is not in readable format. Use --force to overwrite it.",
     "The existing encryption key is required to update the encrypted environment file.": "The existing encryption key is required to update the encrypted environment file.",
-    "The export holds the Subscriptions, their price history and minimum terms, Categories, Payment methods and Members of this Household that you can see.": "L'export contient les abonnements, leur historique de prix et leurs durées minimales, les catégories, moyens de paiement et membres de ce foyer que vous pouvez voir.",
+    "The export holds the Subscriptions, their price history, minimum terms and payments, Categories, Payment methods and Members of this Household that you can see.": "L'export contient les abonnements, leur historique de prix, leurs durées minimales et leurs paiements, les catégories, moyens de paiement et membres de ce foyer que vous pouvez voir.",
     "The fee is only a warning when you cancel. It is never added to your totals.": "Les frais ne sont qu'un avertissement lors de la résiliation. Ils ne sont jamais ajoutés à vos totaux.",
     "The given data was invalid.": "La donnée renseignée est incorrecte.",
     "The households you belong to": "Les foyers auxquels vous appartenez",

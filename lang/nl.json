@@ -728,7 +728,7 @@
     "The day the free period ends. The first payment is on this day.": "De dag waarop de gratis periode eindigt. De eerste betaling is op deze dag.",
     "The existing encrypted environment file is not in readable format. Use --force to overwrite it.": "The existing encrypted environment file is not in readable format. Use --force to overwrite it.",
     "The existing encryption key is required to update the encrypted environment file.": "The existing encryption key is required to update the encrypted environment file.",
-    "The export holds the Subscriptions, their price history and minimum terms, Categories, Payment methods and Members of this Household that you can see.": "De export bevat de abonnementen, hun prijsgeschiedenis en minimumperiodes, categorieën, betaalmethoden en leden van dit huishouden die je kunt zien.",
+    "The export holds the Subscriptions, their price history, minimum terms and payments, Categories, Payment methods and Members of this Household that you can see.": "De export bevat de abonnementen, hun prijsgeschiedenis, minimumperiodes en betalingen, categorieën, betaalmethoden en leden van dit huishouden die je kunt zien.",
     "The fee is only a warning when you cancel. It is never added to your totals.": "De kosten zijn alleen een waarschuwing als je opzegt. Ze worden nooit bij je totalen opgeteld.",
     "The given data was invalid.": "De gegeven data was ongeldig.",
     "The households you belong to": "De huishoudens waartoe je behoort",
