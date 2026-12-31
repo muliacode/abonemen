@@ -165,6 +165,12 @@ new class extends Component
     }
 
     #[Computed]
+    public function hasPayments(): bool
+    {
+        return $this->model()->payments()->exists();
+    }
+
+    #[Computed]
     public function canCopy(): bool
     {
         $subscription = $this->model();
@@ -381,6 +387,11 @@ new class extends Component
             </div>
         @endif
     </dl>
+
+    {{-- Its stored Payments: a Household in Recorded mode, or one that has some left from when it was. --}}
+    @if ($household->isRecorded() || $this->hasPayments)
+        <livewire:payments-list :household="$household" :subscription="$row->id" />
+    @endif
 
     <livewire:subscription-prices :household="$household" :subscription="$row->id" />
 

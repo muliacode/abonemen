@@ -37,6 +37,13 @@
                     </flux:sidebar.item>
                 @endif
 
+                {{-- Only for a Household that records its payments, or still has some stored from when it did. --}}
+                @if ($user->currentHousehold && ($user->currentHousehold->isRecorded() || $user->currentHousehold->payments()->exists()))
+                    <flux:sidebar.item icon="check-circle" :href="route('payments.index', $user->currentHousehold)" :current="request()->routeIs('payments.*')" wire:navigate data-test="payments-link">
+                        {{ __('To confirm') }}
+                    </flux:sidebar.item>
+                @endif
+
                 @if ($user->currentHousehold)
                     <flux:sidebar.item icon="users" :href="route('households.edit', $user->currentHousehold)" :current="$inHousehold" wire:navigate data-test="household-link">
                         {{ __('Household') }}

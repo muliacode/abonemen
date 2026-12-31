@@ -5,6 +5,8 @@ namespace Tests\Concerns;
 use App\Actions\Households\CreatedInvite;
 use App\Actions\Households\CreateInvite;
 use App\Enums\HouseholdRole;
+use App\Enums\TrackingMode;
+use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\User;
 use DOMDocument;
@@ -27,7 +29,7 @@ trait RendersPages
         return array_combine(
             $names = [
                 'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'reset password', 'two-factor challenge',
-                'verify email', 'confirm password', 'dashboard', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
+                'verify email', 'confirm password', 'dashboard', 'to confirm', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
                 'households', 'household settings', 'household connections', 'household members', 'household categories', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
             ],
             array_map(fn (string $name) => [$name], $names),
@@ -73,6 +75,7 @@ trait RendersPages
             'verify email' => $this->actingAs(User::factory()->unverified()->create())->get(route('verification.notice')),
             'confirm password' => $this->actingAs($user)->get(route('password.confirm')),
             'dashboard' => $this->actingAs($user)->get(route('dashboard')),
+            'to confirm' => $this->actingAs($user)->get(route('payments.index', $this->recordedWithDuePayment($user)->household)),
             'subscriptions' => $this->actingAs($user)->get(route('subscriptions.index', $user->currentHousehold)),
             'add subscription' => $this->actingAs($user)->get(route('subscriptions.create', $user->currentHousehold)),
             'subscription' => $this->actingAs($user)->get(route('subscriptions.show', [$user->currentHousehold, $this->subscriptionOf($user)->id])),
@@ -108,6 +111,16 @@ trait RendersPages
             'holder_id' => $user->members()->where('household_id', $household->id)->value('id'),
             'category_id' => $household->fallbackCategory()->id,
         ]);
+    }
+
+    /**
+     * Put the User's Household in Recorded mode with one Due Payment waiting.
+     */
+    private function recordedWithDuePayment(User $user): Payment
+    {
+        $user->currentHousehold->update(['tracking_mode' => TrackingMode::Recorded, 'recorded_since' => now()]);
+
+        return Payment::factory()->create(['subscription_id' => $this->subscriptionOf($user)->id]);
     }
 
     private function inviteTo(User $owner): CreatedInvite

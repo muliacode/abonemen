@@ -115,10 +115,22 @@ A Household-level label typed by the user, such as "Visa ending 42", that a Subs
 ### Payments and money
 
 **Tracking mode**:
-A per-Household choice of how payments are handled: Projected (payments are only calculated from the cycle) or Recorded (each payment is also stored and managed). Switching to Recorded applies from the switch date forward only.
+A per-Household choice of how payments are handled: Projected (payments are only calculated from the cycle, today's behaviour and the default) or Recorded (each payment is also stored and managed). Only an Owner chooses it. Switching to Recorded applies from the switch date forward only, with no backfill. Switching back to Projected keeps every stored Payment and makes no new ones; switching to Recorded again starts again from that day. The dashboard figures are calculated in both modes.
 
 **Payment**:
-A single charge of a Subscription. In Recorded mode it is stored with a status of Due, Paid or Skipped, and an actual amount that defaults to the scheduled price; in Projected mode it is only calculated.
+A single charge of a Subscription. In Recorded mode it is stored with a status of Due, Paid or Skipped, and, once Paid, the actual amount, which starts as the scheduled price; in Projected mode it is only calculated.
+
+**Due Payment**:
+A stored Payment nobody has confirmed yet. One is made for each day a Subscription is charged, on that day in the Household's time zone, and it stays until someone marks it Paid or Skipped. It is worth the price valid on its day until it is Paid. Paused and Ended Subscriptions make none; a Trial makes its first on the day it starts billing.
+
+**Overdue**:
+A Due Payment whose day is before today, on the Household's own calendar day. A Payment due today is Due, not overdue. Overdue Due Payments stay listed until someone acts on them.
+
+**Paid** and **Skipped**:
+How a Due Payment is confirmed. Paid carries the amount that was really charged (the scheduled price unless the person types another) and is never changed by a later Price change. Skipped means nothing was charged. Either can be undone, which puts the Payment back to Due.
+
+**To confirm**:
+The Household's list of Due Payments, oldest first, each one tap from Paid. Owners and Editors confirm every Subscription's Payments, and a Contributor those of the Subscriptions they hold.
 
 **Monthly equivalent**:
 A Subscription's cost spread evenly per month, so a yearly 120 EUR plan counts as 10 EUR. It is the headline figure.

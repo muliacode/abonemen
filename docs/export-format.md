@@ -27,6 +27,7 @@ The Instance Admin has no export of a Household they do not belong to.
 | `subscriptions` | Subscription the requester may read |
 | `price_history` | Price a Subscription has had, from its first price on |
 | `commitments` | Subscription the requester may read that has a Commitment |
+| `payments` | Payment stored for a Subscription the requester may read (Recorded mode) |
 | `categories` | Category of the Household |
 | `payment_methods` | Payment method of the Household |
 | `members` | Member of the Household |
@@ -82,6 +83,21 @@ cancelling early is expected to cost: information only, never a payment, and not
 | `fee_amount`, `fee_amount_minor`, `fee_currency` | text, integer, text | For `fixed` only, written like a price (`45.00`, `4500`, `EUR`); otherwise null. |
 | `fee_percent` | text or null | For `share` only: the percentage as typed, such as `50` or `12.5`; otherwise null. |
 
+### `payments`
+
+One row per stored Payment of an exported Subscription. A Household that has never been in Recorded mode has none, and one that
+went back to Projected keeps the ones it has. Only a Paid Payment has an amount, and it is the amount that was really paid: a
+later Price change never alters it.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | integer | |
+| `subscription_id` | integer | The Subscription (`subscriptions.id`). |
+| `due_on` | date | The day the charge falls on. |
+| `status` | text | `due` (not confirmed yet), `paid` or `skipped`. |
+| `amount`, `amount_minor`, `currency` | text, integer, text | For `paid` only, written like a price (`10.89`, `1089`, `EUR`); otherwise null. |
+| `settled_at` | timestamp or null | When it was marked as Paid or Skipped; null while Due. |
+
 ### `categories`
 
 `id`, `name`, `is_fallback` (boolean: the Category that Subscriptions without one fall back to).
@@ -118,6 +134,7 @@ readable and a tool can read it by line.
   ],
   "price_history": [],
   "commitments": [],
+  "payments": [],
   "categories": [],
   "payment_methods": [],
   "members": []
@@ -131,7 +148,7 @@ readable and a tool can read it by line.
 
 ## CSV
 
-A ZIP file with `subscriptions.csv`, `price_history.csv`, `commitments.csv`, `categories.csv`, `payment_methods.csv` and `members.csv`, following
+A ZIP file with `subscriptions.csv`, `price_history.csv`, `commitments.csv`, `payments.csv`, `categories.csv`, `payment_methods.csv` and `members.csv`, following
 [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180). The ZIP's comment is `abonemen-export version 1`. It is one file per
 list because a spreadsheet holds one table.
 

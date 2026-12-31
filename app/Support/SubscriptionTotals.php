@@ -9,7 +9,6 @@ use App\Data\UpcomingPayment;
 use App\Models\Subscription;
 use App\ValueObjects\Money;
 use Carbon\CarbonImmutable;
-use DateTimeImmutable;
 
 /**
  * The figures behind the dashboard: the Monthly equivalent, what is Due this month and what is coming up.
@@ -111,20 +110,10 @@ class SubscriptionTotals
      */
     private function paymentDatesIn(Subscription $subscription, CarbonImmutable $first, CarbonImmutable $last): array
     {
-        $dates = [];
-
-        if (! $subscription->renews_automatically) {
-            $dates[] = CarbonImmutable::parse($subscription->next_payment_date->format('Y-m-d'));
-        } else {
-            $dates = array_map(
-                fn (DateTimeImmutable $date) => CarbonImmutable::parse($date->format('Y-m-d')),
-                $subscription->cycle()->datesInRange($subscription->cycle_start_date, $first, $last->addDay()),
-            );
-        }
-
-        return array_values(array_filter($dates, fn (CarbonImmutable $date) => $date >= $first
-            && $date <= $last
-            && $subscription->countsAsCostOn($date)));
+        return array_values(array_filter(
+            $subscription->paymentDatesIn($first, $last),
+            fn (CarbonImmutable $date) => $subscription->countsAsCostOn($date),
+        ));
     }
 
     /**

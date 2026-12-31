@@ -1,7 +1,10 @@
 <?php
 
+use App\Actions\Payments\ChangeTrackingMode;
+use App\Enums\TrackingMode;
 use App\Models\Household;
 use App\Rules\HouseholdSettingRules;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -19,6 +22,8 @@ new class extends Component
 
     public int|string $reminderLeadDays = '';
 
+    public string $trackingMode = '';
+
     /**
      * The confirmation shown next to the form until the User changes something again.
      */
@@ -33,9 +38,10 @@ new class extends Component
         $this->mainCurrency = $household->main_currency;
         $this->timezone = $household->timezone;
         $this->reminderLeadDays = $household->reminderLeadDays();
+        $this->trackingMode = $household->tracking_mode->value;
     }
 
-    public function updateHousehold(): void
+    public function updateHousehold(ChangeTrackingMode $changeTrackingMode): void
     {
         Gate::authorize('update', $this->household);
 
@@ -44,15 +50,22 @@ new class extends Component
             'mainCurrency' => HouseholdSettingRules::mainCurrency(),
             'timezone' => HouseholdSettingRules::timezone(),
             'reminderLeadDays' => HouseholdSettingRules::reminderLeadDays(),
+            'trackingMode' => HouseholdSettingRules::trackingMode(),
         ]);
 
-        $this->household->update([
-            'name' => $validated['name'],
-            'main_currency' => $validated['mainCurrency'],
-            'timezone' => $validated['timezone'],
-            // Only a number the Owner actually changed is stored, so saving the name alone keeps following the platform default.
-            ...((int) $validated['reminderLeadDays'] === $this->household->reminderLeadDays() ? [] : ['reminder_lead_days' => (int) $validated['reminderLeadDays']]),
-        ]);
+        // One save: the settings and the mode are never half applied.
+        DB::transaction(function () use ($validated, $changeTrackingMode) {
+            $this->household->update([
+                'name' => $validated['name'],
+                'main_currency' => $validated['mainCurrency'],
+                'timezone' => $validated['timezone'],
+                // Only a number the Owner actually changed is stored, so saving the name alone keeps following the platform default.
+                ...((int) $validated['reminderLeadDays'] === $this->household->reminderLeadDays() ? [] : ['reminder_lead_days' => (int) $validated['reminderLeadDays']]),
+            ]);
+
+            // Choosing Recorded starts it today; choosing Projected again keeps every stored Payment (ADR 0004, 0019).
+            $changeTrackingMode->handle($this->household, TrackingMode::from($validated['trackingMode']));
+        });
 
         $this->status = __('Household updated.');
     }
@@ -101,6 +114,16 @@ new class extends Component
 
                     <flux:input id="reminderLeadDays" wire:model="reminderLeadDays" type="number" min="1" :max="HouseholdSettingRules::MAX_REMINDER_LEAD_DAYS" step="1" inputmode="numeric" :label="__('Remind me X days before')" :description="__('How many days ahead Reminders are emailed and listed as needing your attention.')" required data-test="household-reminder-lead-days-input" />
 
+                    <flux:radio.group id="trackingMode" wire:model="trackingMode" :label="__('How do you track payments?')" data-test="household-tracking-mode">
+                        @foreach (TrackingMode::cases() as $mode)
+                            <flux:radio :value="$mode->value" :label="$mode->label()" :description="$mode->description()" data-test="household-tracking-mode-{{ $mode->value }}" />
+                        @endforeach
+                    </flux:radio.group>
+
+                    <p class="-mt-3 text-sm text-muted" data-test="household-tracking-mode-note">
+                        {{ __('Recorded starts today: earlier charges are not added. Switching back to Projected keeps the payments you already confirmed and adds no new ones.') }}
+                    </p>
+
                     <div class="flex items-center gap-4">
                         <flux:button variant="primary" type="submit" data-test="household-save-button">
                             {{ __('Save') }}
@@ -126,6 +149,10 @@ new class extends Component
                     <div>
                         <dt class="text-sm text-muted">{{ __('Remind me X days before') }}</dt>
                         <dd class="font-medium">{{ $household->reminderLeadDays() }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm text-muted">{{ __('How do you track payments?') }}</dt>
+                        <dd class="font-medium" data-test="household-tracking-mode-value">{{ $household->tracking_mode->label() }}</dd>
                     </div>
                 </dl>
             @endif

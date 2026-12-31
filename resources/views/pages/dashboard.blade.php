@@ -96,6 +96,11 @@ new #[Title('Dashboard')] class extends Component
             <section aria-labelledby="costs-heading" data-test="dashboard-costs">
                 <h2 id="costs-heading" class="mb-4 text-xl font-semibold">{{ __('What it costs') }}</h2>
 
+                {{-- Recorded mode keeps the figures as they are: calculated, so that they mean the same before and after a switch. --}}
+                @if ($household->isRecorded())
+                    <p class="-mt-2 mb-4 max-w-prose text-muted" data-test="dashboard-calculated-note">{{ __('These figures are worked out from prices and cycles, not from the payments you confirm.') }}</p>
+                @endif
+
                 @if ($totals === [])
                     <p class="rounded-xl border border-zinc-300 bg-surface p-6 text-muted" data-test="dashboard-no-costs">{{ __('Nothing is costing money right now.') }}</p>
                 @else
