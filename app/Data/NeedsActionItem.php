@@ -3,6 +3,7 @@
 namespace App\Data;
 
 use App\Enums\NeedsActionKind;
+use App\Models\Payment;
 use App\Models\Subscription;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
@@ -12,9 +13,14 @@ use DateTimeImmutable;
  * on and the day it is seen from.
  *
  * The date is the day to act by or the day the change happens: the cancel-by date, the day a free period ends, the "renew
- * by" date, the resume date or the day a cancelled Subscription ends. `days()` counts from today to it, and is negative
- * only for a "renew by" date that has passed. `reason()` says it in plain words, in the language in effect when it is
- * called, so the same item reads right on a screen and in a Reminder to someone with another language.
+ * by" date, the resume date, the day a cancelled Subscription ends, or, for an overdue Payment, the day the oldest one that
+ * nobody has confirmed was due. `days()` counts from today to it, and is negative only for a "renew by" date or an overdue
+ * Payment that has passed. `reason()` says it in plain words, in the language in effect when it is called, so the same item
+ * reads right on a screen and in a Reminder to someone with another language.
+ *
+ * An overdue-Payment item stands for all of a Subscription's overdue Payments at once (`payments`, oldest first), so that
+ * the list says one line per Subscription however many are late. In a Reminder it is made for one Payment's day and holds
+ * none, which reads as that single Payment.
  */
 readonly class NeedsActionItem
 {
@@ -23,6 +29,8 @@ readonly class NeedsActionItem
         public Subscription $subscription,
         public CarbonImmutable $date,
         public CarbonImmutable $today,
+        /** @var list<Payment> The overdue Payments an overdue-Payment item stands for, oldest first */
+        public array $payments = [],
     ) {
         //
     }
@@ -36,7 +44,8 @@ readonly class NeedsActionItem
     }
 
     /**
-     * Whether the date has passed. Only a "renew by" date can: the other dates move by themselves on their day.
+     * Whether the date has passed. Only a "renew by" date and an overdue Payment can: the other dates move by themselves
+     * on their day.
      */
     public function isOverdue(): bool
     {
@@ -65,7 +74,30 @@ readonly class NeedsActionItem
                 : __('Renew by :date. It does not renew by itself.', ['date' => $this->dayWords()]),
             NeedsActionKind::Resumes => __('Starts again :when. It counts as a cost again from then.', ['when' => $this->whenAndDate()]),
             NeedsActionKind::Ends => __('Ends :when. You can still change your mind before then.', ['when' => $this->whenAndDate()]),
+            NeedsActionKind::PaymentOverdue => $this->paymentOverdue(),
         };
+    }
+
+    /**
+     * Ask whether a payment went through, as one question about one Payment or about all of a Subscription's late ones.
+     */
+    private function paymentOverdue(): string
+    {
+        $subscription = $this->subscription;
+
+        if (count($this->payments) > 1) {
+            return __(':count payments of :name are overdue, the oldest was due on :date. Did they go through?', [
+                'count' => count($this->payments),
+                'name' => $subscription->name,
+                'date' => $this->longDate(),
+            ]);
+        }
+
+        return __('Payment of :amount for :name was due on :date. Did it go through?', [
+            'amount' => $subscription->priceOn($this->date)->format(app()->getLocale()),
+            'name' => $subscription->name,
+            'date' => $this->longDate(),
+        ]);
     }
 
     private function trialEnds(): string

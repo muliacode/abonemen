@@ -160,10 +160,10 @@ The plain statement of what a Connection sends: which messages, what data each h
 ### Reminders
 
 **Reminder**:
-A notice about an upcoming or overdue event: upcoming payment, cancel-by deadline, trial ending, resuming, or (Recorded mode only) an overdue Payment. Sent by email, once, to every Owner and to the User of the Subscription's Holder, only while the email Connection is on for the Household. A Subscription that does not renew by itself is told as "renew by", not "payment on". (ADR 0018)
+A notice about an upcoming or overdue event: upcoming payment, cancel-by deadline, trial ending, resuming, or (Recorded mode only) an overdue Payment. Sent by email, once, to every Owner and to the User of the Subscription's Holder, only while the email Connection is on for the Household. An overdue Payment is told on its first overdue day and once more a week later if it is still unconfirmed, then no more. A Subscription that does not renew by itself is told as "renew by", not "payment on". (ADR 0018)
 
 **Needs action**:
-The dashboard list of Trials ending or cancel-by dates approaching, Paused Subscriptions about to resume, Cancelled Subscriptions about to end, overdue Due Payments (Recorded mode), and Subscriptions that do not renew automatically whose payment date has passed. Nothing else. A Subscription is listed once, for its cancel-by date if it has one in reach and otherwise the date that falls first, when that date is within the Reminder lead time (a "renew by" date that has passed stays listed).
+The dashboard list of Trials ending or cancel-by dates approaching, Paused Subscriptions about to resume, Cancelled Subscriptions about to end, overdue Due Payments (Recorded mode, one line per Subscription, asked "did it go through?" and answered in place), and Subscriptions that do not renew automatically whose payment date has passed. Nothing else. A Subscription is listed once, for its cancel-by date if it has one in reach and otherwise the date that falls first, when that date is within the Reminder lead time (a "renew by" date that has passed stays listed).
 
 **Reminder lead time**:
 How many days before an event a Household wants to hear about it: when it joins the Needs action list and when a Reminder is sent. 3 days by default; an Owner can change it for their Household.

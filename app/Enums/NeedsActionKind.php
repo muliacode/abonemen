@@ -7,7 +7,7 @@ namespace App\Enums;
  * missed comes first.
  *
  * Reminders (#20) map these onto their own events: a cancel-by deadline, a trial ending, a resumption, an upcoming
- * "renew by".
+ * "renew by", an overdue Payment (Recorded mode, ADR 0017).
  */
 enum NeedsActionKind: string
 {
@@ -17,6 +17,7 @@ enum NeedsActionKind: string
     case RenewBy = 'renew-by';
     case Ends = 'ends';
     case Resumes = 'resumes';
+    case PaymentOverdue = 'payment-overdue';
 
     /**
      * Whether the date is the last day to cancel without being charged for the next period.
@@ -38,6 +39,7 @@ enum NeedsActionKind: string
             self::RenewBy => 3,
             self::Ends => 4,
             self::Resumes => 5,
+            self::PaymentOverdue => 6,
         };
     }
 }

@@ -5,7 +5,9 @@ namespace Tests\Unit;
 use App\Data\NeedsActionItem;
 use App\Enums\CycleUnit;
 use App\Enums\NeedsActionKind;
+use App\Enums\PaymentStatus;
 use App\Enums\SubscriptionStatus;
+use App\Models\Payment;
 use App\Models\Subscription;
 use App\Support\NeedsAction;
 use Carbon\CarbonImmutable;
@@ -260,6 +262,85 @@ class NeedsActionTest extends TestCase
         app()->setLocale('nl');
 
         $this->assertStringStartsNotWith('Starts again', $item->reason());
+    }
+
+    private function payment(Subscription $subscription, string $dueOn, PaymentStatus $status = PaymentStatus::Due): Payment
+    {
+        return (new Payment)->forceFill(['id' => ++$this->ids, 'subscription_id' => $subscription->id, 'due_on' => $dueOn, 'status' => $status])->setRelation('subscription', $subscription);
+    }
+
+    /**
+     * @param  list<Subscription>  $subscriptions
+     * @param  list<Payment>  $payments
+     * @return list<NeedsActionItem>
+     */
+    private function itemsWithPayments(array $subscriptions, array $payments): array
+    {
+        return (new NeedsAction)->items($subscriptions, $this->today, 3, $payments);
+    }
+
+    public function test_an_overdue_payment_is_an_item_dated_by_its_day_however_far_back(): void
+    {
+        $subscription = $this->subscription();
+
+        $items = $this->itemsWithPayments([$subscription], [$this->payment($subscription, '2027-01-05')]);
+
+        $this->assertCount(1, $items);
+        $this->assertSame(NeedsActionKind::PaymentOverdue, $items[0]->kind);
+        $this->assertSame('2027-01-05', $items[0]->date->format('Y-m-d'));
+        $this->assertTrue($items[0]->isOverdue());
+    }
+
+    public function test_a_payment_due_today_or_later_or_already_confirmed_is_not_overdue(): void
+    {
+        $subscription = $this->subscription();
+
+        $this->assertSame([], $this->itemsWithPayments([$subscription], [
+            $this->payment($subscription, '2027-03-10'),
+            $this->payment($subscription, '2027-03-12'),
+            $this->payment($subscription, '2027-03-01', PaymentStatus::Paid),
+            $this->payment($subscription, '2027-03-02', PaymentStatus::Skipped),
+        ]));
+    }
+
+    public function test_several_overdue_payments_of_one_subscription_are_one_item_dated_by_the_oldest(): void
+    {
+        $subscription = $this->subscription();
+        $other = $this->subscription();
+
+        $items = $this->itemsWithPayments([$subscription, $other], [
+            $this->payment($subscription, '2027-03-05'),
+            $this->payment($subscription, '2027-02-05'),
+            $this->payment($other, '2027-03-08'),
+            $this->payment($subscription, '2027-01-05'),
+        ]);
+
+        $this->assertCount(2, $items);
+        $this->assertSame($subscription->id, $items[0]->subscription->id);
+        $this->assertSame('2027-01-05', $items[0]->date->format('Y-m-d'));
+        $this->assertSame(['2027-01-05', '2027-02-05', '2027-03-05'], array_map(fn (Payment $payment) => $payment->due_on->format('Y-m-d'), $items[0]->payments));
+        $this->assertCount(1, $items[1]->payments);
+    }
+
+    public function test_an_overdue_payment_does_not_hide_a_deadline_nor_the_other_way_round(): void
+    {
+        $subscription = $this->trial('2027-03-12', '2027-03-12');
+
+        $items = $this->itemsWithPayments([$subscription], [$this->payment($subscription, '2027-03-01')]);
+
+        $this->assertSame([NeedsActionKind::PaymentOverdue, NeedsActionKind::TrialCancelBy], array_map(fn (NeedsActionItem $item) => $item->kind, $items));
+    }
+
+    public function test_the_overdue_payment_of_an_ended_subscription_is_still_asked_about(): void
+    {
+        $ended = $this->subscription(['status' => SubscriptionStatus::Ended]);
+
+        $this->assertCount(1, $this->itemsWithPayments([], [$this->payment($ended, '2027-03-01')]));
+    }
+
+    public function test_without_payments_nothing_about_payments_is_listed(): void
+    {
+        $this->assertSame([], $this->items([$this->subscription(['next_payment_date' => '2027-02-01'])]));
     }
 
     public function test_the_year_is_named_only_when_it_is_not_this_year(): void

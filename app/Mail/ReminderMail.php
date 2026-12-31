@@ -46,6 +46,8 @@ class ReminderMail extends HouseholdMail
             ReminderKind::TrialCancelBy, ReminderKind::CommitmentCancelBy => __(':name: cancel by :date', ['name' => $name, 'date' => $date]),
             ReminderKind::TrialEnds => __(':name: free trial ends on :date', ['name' => $name, 'date' => $date]),
             ReminderKind::Resumes => __(':name: starts again on :date', ['name' => $name, 'date' => $date]),
+            ReminderKind::PaymentOverdue => __(':name: did the payment of :date go through?', ['name' => $name, 'date' => $date]),
+            ReminderKind::PaymentOverdueAgain => __(':name: the payment of :date is still not confirmed', ['name' => $name, 'date' => $date]),
         });
     }
 
@@ -71,6 +73,14 @@ class ReminderMail extends HouseholdMail
      */
     private function reason(): string
     {
+        if ($this->kind === ReminderKind::PaymentOverdueAgain) {
+            return __('Payment of :amount for :name, due on :date, is still not confirmed. Did it go through?', [
+                'amount' => $this->subscription->priceOn($this->date)->format(app()->getLocale()),
+                'name' => $this->subscription->name,
+                'date' => $this->longDate(),
+            ]);
+        }
+
         $needsAction = $this->kind->needsActionKind();
 
         return $needsAction === null
@@ -98,6 +108,7 @@ class ReminderMail extends HouseholdMail
             ReminderKind::TrialCancelBy, ReminderKind::CommitmentCancelBy => __('Cancel by'),
             ReminderKind::TrialEnds => __('Free trial ends'),
             ReminderKind::Resumes => __('Starts again'),
+            ReminderKind::PaymentOverdue, ReminderKind::PaymentOverdueAgain => __('Due on'),
         };
     }
 

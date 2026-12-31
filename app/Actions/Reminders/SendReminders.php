@@ -23,6 +23,9 @@ use Throwable;
  * Sends the Reminders that are due, to whoever is due them, once (ADR 0018). The decision is `Reminders::due()`; this
  * only gathers what it needs, sends, and records.
  *
+ * An overdue Payment is asked about once on its first overdue day and once more a week later (ADR 0018); both are claimed
+ * like any other Reminder, under their own kinds.
+ *
  * Households are taken in turn, each on its own calendar day, and only those whose email Connection is on and whose
  * consent is current: that is asked again by the mail itself at the moment of sending (ADR 0007), so a Household that
  * switched email off a moment ago is skipped by whichever check sees it first.
@@ -83,12 +86,19 @@ class SendReminders
             ->with('prices')
             ->get();
 
+        // Only a Household that records its payments has overdue ones to ask about, and one that went back to Projected
+        // stops being asked (ADR 0019), so its Reminders stop. Payments older than a Reminder can still be due are left out.
+        $overdue = $household->isRecorded()
+            ? $household->payments()->overdueOn($today)->whereDate('due_on', '>=', $today->subDays(Reminders::OVERDUE_HORIZON)->format('Y-m-d'))->with('subscription.prices')->get()
+            : collect();
+
         $due = $this->reminders->due(
             $subscriptions,
             $this->audience->of($household),
             $today,
             $household->reminderLeadDays(),
-            SentReminder::keysFor($subscriptions->modelKeys(), $today),
+            SentReminder::keysFor([...$subscriptions->modelKeys(), ...$overdue->pluck('subscription_id')->unique()->all()], $today->subDays(Reminders::OVERDUE_HORIZON)),
+            $overdue,
         );
 
         $sent = 0;

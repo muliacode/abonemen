@@ -5,8 +5,10 @@ namespace Tests\Unit;
 use App\Data\DueReminder;
 use App\Data\ReminderRecipient;
 use App\Enums\CycleUnit;
+use App\Enums\PaymentStatus;
 use App\Enums\ReminderKind;
 use App\Enums\SubscriptionStatus;
+use App\Models\Payment;
 use App\Models\Subscription;
 use App\Support\NeedsAction;
 use App\Support\Reminders;
@@ -270,6 +272,132 @@ class RemindersTest extends TestCase
     public function test_nobody_to_tell_means_no_reminders(): void
     {
         $this->assertSame([], $this->due([$this->subscription(['next_payment_date' => '2027-03-11'])], []));
+    }
+
+    /**
+     * The Reminders for overdue Payments of Subscriptions held by Member 30, with the lead time irrelevant to them.
+     *
+     * @param  list<Payment>  $payments
+     * @param  list<string>  $sent
+     * @return list<DueReminder>
+     */
+    private function overdue(array $payments, array $sent = [], ?array $recipients = null): array
+    {
+        return (new Reminders(new NeedsAction))->due([], $recipients ?? $this->everyone(), $this->today, 3, $sent, $payments);
+    }
+
+    private function payment(Subscription $subscription, string $dueOn, PaymentStatus $status = PaymentStatus::Due): Payment
+    {
+        return (new Payment)->forceFill(['id' => ++$this->ids, 'subscription_id' => $subscription->id, 'due_on' => $dueOn, 'status' => $status])->setRelation('subscription', $subscription);
+    }
+
+    private function sentOf(Subscription $subscription, ReminderKind $kind, string $dueOn, int ...$users): array
+    {
+        return array_map(fn (int $user) => DueReminder::keyOf($subscription->id, $kind, $dueOn, $user), $users);
+    }
+
+    public function test_the_first_overdue_day_is_the_first_reminder_to_every_owner_and_the_holder(): void
+    {
+        $subscription = $this->subscription();
+
+        $this->assertSame(
+            ['payment-overdue 2027-03-09 #1 user 1', 'payment-overdue 2027-03-09 #1 user 2', 'payment-overdue 2027-03-09 #1 user 3'],
+            $this->summary($this->overdue([$this->payment($subscription, '2027-03-09')])),
+        );
+    }
+
+    public function test_a_payment_due_today_is_not_overdue_and_is_not_told_as_overdue(): void
+    {
+        $this->assertSame([], $this->overdue([$this->payment($this->subscription(), '2027-03-10')]));
+    }
+
+    public function test_a_payment_that_was_confirmed_is_never_told(): void
+    {
+        $subscription = $this->subscription();
+
+        $this->assertSame([], $this->overdue([
+            $this->payment($subscription, '2027-03-09', PaymentStatus::Paid),
+            $this->payment($subscription, '2027-03-08', PaymentStatus::Skipped),
+        ]));
+    }
+
+    public function test_the_first_reminder_stays_due_for_a_week_so_a_send_that_failed_is_tried_again_and_then_it_stops(): void
+    {
+        $subscription = $this->subscription();
+
+        // Due 2027-03-03: it is overdue by 7 days on the 10th, the last day the first reminder can go.
+        $this->assertCount(3, $this->overdue([$this->payment($subscription, '2027-03-03')]));
+        // Due 2027-03-02: 8 days, the first reminder is no longer sent when it never went out.
+        $this->assertSame([], $this->overdue([$this->payment($subscription, '2027-03-02')]));
+    }
+
+    public function test_the_first_reminder_is_never_sent_twice(): void
+    {
+        $subscription = $this->subscription();
+        $sent = $this->sentOf($subscription, ReminderKind::PaymentOverdue, '2027-03-09', self::OWNER, self::OTHER_OWNER, self::HOLDER);
+
+        $this->assertSame([], $this->overdue([$this->payment($subscription, '2027-03-09')], $sent));
+    }
+
+    public function test_one_follow_up_is_due_a_week_later_for_those_who_were_sent_the_first(): void
+    {
+        $subscription = $this->subscription();
+        $sent = $this->sentOf($subscription, ReminderKind::PaymentOverdue, '2027-03-02', self::OWNER, self::HOLDER);
+
+        // Due 2027-03-02, so 8 days overdue on 2027-03-10: the other Owner was never sent the first and is not sent this.
+        $this->assertSame(
+            ['payment-overdue-again 2027-03-02 #1 user 1', 'payment-overdue-again 2027-03-02 #1 user 3'],
+            $this->summary($this->overdue([$this->payment($subscription, '2027-03-02')], $sent)),
+        );
+    }
+
+    public function test_the_follow_up_is_never_sent_twice_and_nothing_follows_it(): void
+    {
+        $subscription = $this->subscription();
+        $first = $this->sentOf($subscription, ReminderKind::PaymentOverdue, '2027-03-02', self::OWNER);
+        $both = [...$first, ...$this->sentOf($subscription, ReminderKind::PaymentOverdueAgain, '2027-03-02', self::OWNER)];
+
+        $this->assertSame([], $this->overdue([$this->payment($subscription, '2027-03-02')], $both, [new ReminderRecipient(self::OWNER, true, 10)]));
+    }
+
+    public function test_the_follow_up_stays_due_for_a_week_and_then_the_payment_is_left_alone(): void
+    {
+        $subscription = $this->subscription();
+        $owner = [new ReminderRecipient(self::OWNER, true, 10)];
+
+        // 14 days overdue is the last day of the follow-up window, 15 is past it.
+        $this->assertCount(1, $this->overdue([$this->payment($subscription, '2027-02-24')], $this->sentOf($subscription, ReminderKind::PaymentOverdue, '2027-02-24', self::OWNER), $owner));
+        $this->assertSame([], $this->overdue([$this->payment($subscription, '2027-02-23')], $this->sentOf($subscription, ReminderKind::PaymentOverdue, '2027-02-23', self::OWNER), $owner));
+    }
+
+    public function test_a_stranger_is_not_told_about_what_someone_else_holds(): void
+    {
+        $subscription = $this->subscription(['holder_id' => 40]);
+
+        $this->assertSame(
+            ['payment-overdue 2027-03-09 #1 user 1', 'payment-overdue 2027-03-09 #1 user 2', 'payment-overdue 2027-03-09 #1 user 4'],
+            $this->summary($this->overdue([$this->payment($subscription, '2027-03-09')])),
+        );
+    }
+
+    public function test_each_overdue_payment_is_its_own_reminder(): void
+    {
+        $subscription = $this->subscription();
+        $owner = [new ReminderRecipient(self::OWNER, true, 10)];
+
+        $this->assertSame(
+            ['payment-overdue 2027-03-08 #1 user 1', 'payment-overdue 2027-03-09 #1 user 1'],
+            $this->summary($this->overdue([$this->payment($subscription, '2027-03-09'), $this->payment($subscription, '2027-03-08')], [], $owner)),
+        );
+    }
+
+    public function test_an_overdue_payment_never_replaces_the_subscriptions_deadline_reminder(): void
+    {
+        $subscription = $this->trial('2027-03-12', '2027-03-12');
+
+        $reminders = (new Reminders(new NeedsAction))->due([$subscription], [new ReminderRecipient(self::OWNER, true, 10)], $this->today, 3, [], [$this->payment($subscription, '2027-03-09')]);
+
+        $this->assertSame(['payment-overdue 2027-03-09 #1 user 1', 'trial-cancel-by 2027-03-12 #1 user 1'], $this->summary($reminders));
     }
 
     public function test_a_reminder_has_a_stable_key_made_of_subscription_kind_date_and_user(): void
