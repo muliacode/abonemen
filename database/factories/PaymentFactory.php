@@ -21,7 +21,7 @@ class PaymentFactory extends Factory
     {
         return [
             'subscription_id' => Subscription::factory(),
-            'household_id' => fn (array $attributes) => Subscription::findOrFail($attributes['subscription_id'])->household_id,
+            'household_id' => fn (array $attributes) => Subscription::query()->whereKey($attributes['subscription_id'])->value('household_id'),
             'due_on' => fake()->dateTimeBetween('-10 days', '+10 days')->format('Y-m-d'),
             'status' => PaymentStatus::Due,
         ];

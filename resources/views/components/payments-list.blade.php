@@ -256,9 +256,10 @@ new class extends Component {
     }
 }; ?>
 
-<section class="mt-10" aria-labelledby="payments-heading" data-test="payments-list">
+<section @class(['mt-10' => $this->forOneSubscription]) aria-labelledby="payments-heading" data-test="payments-list">
     <div class="mb-4">
-        <h2 id="payments-heading" class="text-lg font-semibold text-ink">{{ $this->forOneSubscription ? __('Payments') : __('To confirm') }}</h2>
+        {{-- On the "To confirm" page the page heading already says it. --}}
+        <h2 id="payments-heading" @class(['text-lg font-semibold text-ink', 'sr-only' => ! $this->forOneSubscription])>{{ $this->forOneSubscription ? __('Payments') : __('To confirm') }}</h2>
     </div>
 
     <x-error-summary :only="['payments']" />
@@ -332,7 +333,10 @@ new class extends Component {
         @endif
     @endif
 
-    <x-status-message :message="$status" class="mt-3" />
+    {{-- Only when there is something to say, so that the page has no empty gap (see docs/accessibility.md). --}}
+    @if (filled($status))
+        <x-status-message :message="$status" class="mt-3" wire:key="payments-status-{{ md5($status) }}" x-data x-init="$nextTick(() => $el.focus())" />
+    @endif
 
     {{-- Only for someone who can use it: a Viewer reads the list and has no buttons. --}}
     @if ($this->rows->contains('canConfirm', true))
