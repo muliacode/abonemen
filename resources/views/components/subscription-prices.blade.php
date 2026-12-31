@@ -87,8 +87,8 @@ new class extends Component {
 
         return $subscription->prices->map(fn (SubscriptionPrice $step) => [
             'id' => $step->id,
-            'from' => $step->effective_from->isoFormat('D MMMM YYYY'),
-            'price' => $step->price()->format(app()->getLocale()),
+            'from' => \App\ValueObjects\Formats::current()->date($step->effective_from),
+            'price' => $step->price()->format(\App\ValueObjects\Formats::current()),
             'standing' => $step->id === $current ? 'now' : ($step->effective_from->format('Y-m-d') > $today->format('Y-m-d') ? 'planned' : 'earlier'),
             'first' => $step->id === $first,
         ])->reverse()->values();

@@ -5,6 +5,7 @@ namespace App\Data;
 use App\Enums\NeedsActionKind;
 use App\Models\Payment;
 use App\Models\Subscription;
+use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 
@@ -21,6 +22,8 @@ use DateTimeImmutable;
  * An overdue-Payment item stands for all of a Subscription's overdue Payments at once (`payments`, oldest first), so that
  * the list says one line per Subscription however many are late. In a Reminder it is made for one Payment's day and holds
  * none, which reads as that single Payment.
+ *
+ * Dates are written in the formats it was given, or else in those of whoever the app is being shown to.
  */
 readonly class NeedsActionItem
 {
@@ -31,6 +34,7 @@ readonly class NeedsActionItem
         public CarbonImmutable $today,
         /** @var list<Payment> The overdue Payments an overdue-Payment item stands for, oldest first */
         public array $payments = [],
+        public ?Formats $formats = null,
     ) {
         //
     }
@@ -154,7 +158,7 @@ readonly class NeedsActionItem
     {
         $date ??= $this->date;
 
-        return $date->isoFormat($date->year === $this->today->year ? 'D MMMM' : 'D MMMM YYYY');
+        return ($this->formats ?? Formats::current())->date($date, withYear: $date->year !== $this->today->year);
     }
 
     public static function daysBetween(CarbonImmutable $from, CarbonImmutable $to): int

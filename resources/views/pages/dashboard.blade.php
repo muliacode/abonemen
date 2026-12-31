@@ -85,7 +85,7 @@ new #[Title('Dashboard')] class extends Component
         </div>
     @else
         @php
-            $locale = app()->getLocale();
+            $formats = \App\ValueObjects\Formats::current();
             $today = $this->today;
             $totals = $this->figures->totals;
         @endphp
@@ -111,11 +111,11 @@ new #[Title('Dashboard')] class extends Component
                                     <h3 class="mb-3 text-lg font-semibold">{{ __('Costs in :currency', ['currency' => $total->currency]) }}</h3>
                                 @endif
 
-                                <p class="text-2xl font-semibold tabular-nums" data-test="dashboard-monthly">{{ __('About :amount a month', ['amount' => $total->monthlyEquivalent->format($locale)]) }}</p>
+                                <p class="text-2xl font-semibold tabular-nums" data-test="dashboard-monthly">{{ __('About :amount a month', ['amount' => $total->monthlyEquivalent->format($formats)]) }}</p>
                                 <p class="mt-1 max-w-prose text-muted">{{ __('Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; Paused Subscriptions and Trials do not.', ['currency' => $total->currency]) }}</p>
 
-                                <p class="mt-6 text-xl font-semibold tabular-nums" data-test="dashboard-due-this-month">{{ __('This month you\'ll pay :amount', ['amount' => $total->dueThisMonth->format($locale)]) }}</p>
-                                <p class="mt-1 max-w-prose text-muted">{{ __('What is charged from :first to :last, as the payments fall.', ['first' => $today->startOfMonth()->isoFormat('D MMMM'), 'last' => $today->endOfMonth()->isoFormat('D MMMM YYYY')]) }}</p>
+                                <p class="mt-6 text-xl font-semibold tabular-nums" data-test="dashboard-due-this-month">{{ __('This month you\'ll pay :amount', ['amount' => $total->dueThisMonth->format($formats)]) }}</p>
+                                <p class="mt-1 max-w-prose text-muted">{{ __('What is charged from :first to :last, as the payments fall.', ['first' => $formats->date($today->startOfMonth(), withYear: false), 'last' => $formats->date($today->endOfMonth())]) }}</p>
                             </div>
                         @endforeach
                     </div>
@@ -131,7 +131,7 @@ new #[Title('Dashboard')] class extends Component
                         @foreach ($this->figures->willConvert as $trial)
                             <li wire:key="will-convert-{{ $trial->subscription->id }}" data-test="dashboard-trial">
                                 <a href="{{ route('subscriptions.show', [$household, $trial->subscription->id]) }}" wire:navigate class="font-medium text-ink underline-offset-2 hover:underline">{{ $trial->subscription->name }}</a>:
-                                {{ __(':price :cycle, from :date', ['price' => $trial->price->format($locale), 'cycle' => $trial->subscription->cycle()->label(), 'date' => $trial->startsOn->isoFormat($trial->startsOn->year === $today->year ? 'dddd D MMMM' : 'dddd D MMMM YYYY')]) }}
+                                {{ __(':price :cycle, from :date', ['price' => $trial->price->format($formats), 'cycle' => $trial->subscription->cycle()->label(), 'date' => $formats->date($trial->startsOn, withYear: $trial->startsOn->year !== $today->year, weekday: true)]) }}
                             </li>
                         @endforeach
                     </ul>
@@ -156,7 +156,7 @@ new #[Title('Dashboard')] class extends Component
                                 </div>
 
                                 <div class="sm:text-end">
-                                    <p class="font-medium tabular-nums">{{ $payment->price->format($locale) }} {{ $payment->subscription->cycle()->label() }}</p>
+                                    <p class="font-medium tabular-nums">{{ $payment->price->format($formats) }} {{ $payment->subscription->cycle()->label() }}</p>
                                     <p class="text-sm text-muted">
                                         {{ $payment->subscription->renews_automatically ? '' : __('Renew by').': ' }}<time datetime="{{ $payment->date->format('Y-m-d') }}">{{ $payment->date->isoFormat($payment->date->year === $today->year ? 'dddd D MMMM' : 'dddd D MMMM YYYY') }}</time>@if ($payment->date->format('Y-m-d') === $today->format('Y-m-d')) · {{ __('today') }}@endif
                                     </p>

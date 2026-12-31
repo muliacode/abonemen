@@ -7,6 +7,7 @@ use App\Exceptions\LifecycleException;
 use App\Models\Household;
 use App\Models\Subscription;
 use App\Support\SubscriptionLifecycle;
+use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Support\Facades\Gate;
@@ -211,7 +212,7 @@ new class extends Component
             return null;
         }
 
-        return $subscription->trial_ends_on->isoFormat('D MMMM YYYY');
+        return Formats::current()->date($subscription->trial_ends_on);
     }
 
     /**
@@ -278,7 +279,8 @@ new class extends Component
 
     private function doneMessage(LifecycleAction $action, Subscription $moved): string
     {
-        $date = fn (?CarbonImmutable $day) => $day?->isoFormat('D MMMM YYYY');
+        $formats = Formats::current();
+        $date = fn (?CarbonImmutable $day) => $day === null ? null : $formats->date($day);
 
         return match ($action) {
             LifecycleAction::Pause => __('Paused until :date.', ['date' => $date($moved->resume_on)]),

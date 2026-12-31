@@ -8,6 +8,7 @@ use App\Models\Household;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Rules\SubscriptionRules;
+use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
 use Illuminate\Support\Collection;
@@ -141,17 +142,18 @@ new class extends Component {
     {
         $today = $this->today();
         $user = Auth::user();
+        $formats = Formats::current();
         $allowed = [];
 
-        return $this->query()->limit(self::LIMIT)->get()->map(function (Payment $payment) use ($today, $user, &$allowed) {
+        return $this->query()->limit(self::LIMIT)->get()->map(function (Payment $payment) use ($today, $user, $formats, &$allowed) {
             $subscription = $payment->subscription;
 
             return [
                 'id' => $payment->id,
                 'subscriptionId' => $subscription->id,
                 'name' => $subscription->name,
-                'due' => $payment->due_on->isoFormat('D MMMM YYYY'),
-                'amount' => $payment->amount()?->format(app()->getLocale()),
+                'due' => $formats->date($payment->due_on),
+                'amount' => $payment->amount()?->format($formats),
                 'status' => $payment->status,
                 'overdue' => $payment->isOverdueOn($today),
                 'canConfirm' => $allowed[$subscription->id] ??= $user->can('confirmPayment', $subscription),

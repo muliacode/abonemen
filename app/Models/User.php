@@ -4,8 +4,15 @@ namespace App\Models;
 
 use App\Casts\ProtectedAttribute;
 use App\Concerns\HasHouseholds;
+use App\Enums\DateFormat;
 use App\Enums\Locale;
+use App\Enums\NumberFormat;
+use App\Enums\Theme;
+use App\Enums\TimeFormat;
+use App\Enums\WeekStart;
 use App\Support\BlindIndex;
+use App\ValueObjects\Formats;
+use BackedEnum;
 use Closure;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -31,6 +38,11 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property string $email_index
  * @property Locale|null $locale
+ * @property Theme|null $theme
+ * @property NumberFormat|null $number_format
+ * @property DateFormat|null $date_format
+ * @property WeekStart|null $week_starts_on
+ * @property TimeFormat|null $time_format
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property bool $is_instance_admin
@@ -45,7 +57,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read Collection<int, Household> $households
  * @property-read Collection<int, Member> $members
  */
-#[Fillable(['name', 'email', 'password', 'locale', 'current_household_id'])]
+#[Fillable(['name', 'email', 'password', 'locale', 'theme', 'number_format', 'date_format', 'week_starts_on', 'time_format', 'current_household_id'])]
 #[Hidden(['email_index', 'password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, PasskeyUser
 {
@@ -108,6 +120,82 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             get: fn (?string $value) => $value === null ? null : Locale::tryFrom($value),
             set: fn (Locale|string|null $value) => $value instanceof Locale ? $value->value : $value,
         );
+    }
+
+    /**
+     * How the user wants the app to look. No choice reads as following their device.
+     *
+     * @return Attribute<Theme|null, Theme|string|null>
+     */
+    protected function theme(): Attribute
+    {
+        return $this->choice(Theme::class);
+    }
+
+    /**
+     * How the user wants numbers written. No choice reads as their language's habit.
+     *
+     * @return Attribute<NumberFormat|null, NumberFormat|string|null>
+     */
+    protected function numberFormat(): Attribute
+    {
+        return $this->choice(NumberFormat::class);
+    }
+
+    /**
+     * How the user wants dates written. No choice reads as their language's habit.
+     *
+     * @return Attribute<DateFormat|null, DateFormat|string|null>
+     */
+    protected function dateFormat(): Attribute
+    {
+        return $this->choice(DateFormat::class);
+    }
+
+    /**
+     * The day the user's weeks start on. No choice reads as their language's habit.
+     *
+     * @return Attribute<WeekStart|null, WeekStart|string|null>
+     */
+    protected function weekStartsOn(): Attribute
+    {
+        return $this->choice(WeekStart::class);
+    }
+
+    /**
+     * How the user wants the time of day written. No choice reads as their language's habit.
+     *
+     * @return Attribute<TimeFormat|null, TimeFormat|string|null>
+     */
+    protected function timeFormat(): Attribute
+    {
+        return $this->choice(TimeFormat::class);
+    }
+
+    /**
+     * Read a stored choice as its enum, and write one back as its value.
+     *
+     * Like the language, a stored value the app no longer knows reads as no choice, so it can never lock the user out.
+     *
+     * @template TChoice of BackedEnum
+     *
+     * @param  class-string<TChoice>  $enum
+     * @return Attribute<TChoice|null, TChoice|string|null>
+     */
+    private function choice(string $enum): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value) => $value === null ? null : $enum::tryFrom($value),
+            set: fn (BackedEnum|string|null $value) => $value instanceof BackedEnum ? $value->value : $value,
+        );
+    }
+
+    /**
+     * Get how the user reads numbers, dates and times: their own choices, and their language's habits for the rest.
+     */
+    public function formats(): Formats
+    {
+        return Formats::forUser($this);
     }
 
     /**

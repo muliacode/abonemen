@@ -12,4 +12,20 @@
 @fonts
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+{{-- A signed-in User's theme is theirs, not the device's: the server drew <html> with it, and this keeps what Flux reads
+     from the browser's storage equal to it, before the first paint and before Flux's own script below runs. A guest has
+     no choice yet, so the device's own is kept. --}}
+@auth
+    <script>
+        try {
+            @if (in_array(auth()->user()->theme, [\App\Enums\Theme::Light, \App\Enums\Theme::Dark], true))
+                window.localStorage.setItem('flux.appearance', '{{ auth()->user()->theme->value }}')
+            @else
+                window.localStorage.removeItem('flux.appearance')
+            @endif
+        } catch (error) {
+            // Storage is blocked: the server's class on <html> stands.
+        }
+    </script>
+@endauth
 @fluxAppearance

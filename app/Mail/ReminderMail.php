@@ -6,6 +6,7 @@ use App\Data\NeedsActionItem;
 use App\Enums\ReminderKind;
 use App\Models\Household;
 use App\Models\Subscription;
+use App\ValueObjects\Formats;
 use App\ValueObjects\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Mail\Mailables\Content;
@@ -31,6 +32,7 @@ class ReminderMail extends HouseholdMail
         public readonly ReminderKind $kind,
         public readonly CarbonImmutable $date,
         public readonly CarbonImmutable $today,
+        public readonly ?Formats $formats = null,
     ) {
         parent::__construct($household);
     }
@@ -61,7 +63,7 @@ class ReminderMail extends HouseholdMail
         return new Content(html: 'mail.reminder', text: 'mail.reminder-text', with: [
             'reason' => $this->reason(),
             'name' => $this->subscription->name,
-            'amount' => $amount?->format(app()->getLocale()),
+            'amount' => $amount?->format($this->readAs()),
             'dateLabel' => $this->dateLabel(),
             'dateText' => $this->longDate(),
             'url' => route('subscriptions.show', ['current_household' => $this->household->ulid, 'subscription' => $this->subscription->getKey()]),
@@ -85,7 +87,7 @@ class ReminderMail extends HouseholdMail
 
         return $needsAction === null
             ? __('A payment is coming up on :date.', ['date' => $this->longDate()])
-            : (new NeedsActionItem($needsAction, $this->subscription, $this->date, $this->today))->reason();
+            : (new NeedsActionItem($needsAction, $this->subscription, $this->date, $this->today, $this->readAs()))->reason();
     }
 
     /**
@@ -117,6 +119,15 @@ class ReminderMail extends HouseholdMail
      */
     private function longDate(): string
     {
-        return $this->date->isoFormat('D MMMM YYYY');
+        return $this->readAs()->date($this->date);
+    }
+
+    /**
+     * How the recipient reads numbers and dates: the formats they were sent with, or else their language's habits.
+     * The language is the one in effect, which is the recipient's while the message is being written.
+     */
+    private function readAs(): Formats
+    {
+        return $this->formats ?? Formats::automatic(app()->getLocale());
     }
 }

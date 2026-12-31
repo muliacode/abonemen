@@ -171,6 +171,16 @@ How many days before an event a Household wants to hear about it: when it joins 
 **Follow**:
 A standing request by a User to receive Reminders for the whole Household, one Member, or one Subscription. Possible only for what that User can see.
 
+### Appearance and formats
+
+**Theme**:
+How a User wants the app to look: Light, Dark, or Follow my device (the default). A personal setting; it never touches a Household. A high-contrast theme is not yet built.
+_Avoid_: Skin, mode (a Household's tracking mode is Projected or Recorded)
+
+**Formats**:
+How a User reads numbers, dates and times: the number format (which marks separate decimals and thousands), the date format (the order of day, month and year), the first day of the week and a 12 or 24-hour clock. Personal settings that default to the habits of the User's language. They change how a figure or a day is written on a screen or in an email to that User, never what is stored, and never an Export, which keeps ISO dates and plain decimals.
+_Avoid_: Locale (that is the language), region
+
 ### Export
 
 **Export**:

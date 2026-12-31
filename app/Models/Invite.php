@@ -6,6 +6,7 @@ use App\Casts\ProtectedAttribute;
 use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\HouseholdRole;
+use App\ValueObjects\Formats;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,7 +117,7 @@ class Invite extends Model implements HoldsWaitingProtectedValues
      */
     public function lastDay(): string
     {
-        return $this->expires_at->copy()->setTimezone($this->household->timezone)->translatedFormat('j F Y');
+        return Formats::current()->date($this->expires_at->copy()->setTimezone($this->household->timezone));
     }
 
     /**
