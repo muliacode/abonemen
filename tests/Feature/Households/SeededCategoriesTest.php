@@ -9,6 +9,7 @@ use App\Models\Household;
 use App\Models\User;
 use App\Support\DefaultCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,23 @@ class SeededCategoriesTest extends TestCase
         $this->assertContains('Muziek', $this->names($household));
         $this->assertContains('Verzekeringen', $this->names($household));
         $this->assertNotContains('Music', $this->names($household));
+    }
+
+    public function test_creating_a_household_from_the_screen_seeds_it_in_the_creators_language(): void
+    {
+        $creator = User::factory()->withHousehold()->create(['locale' => 'fr']);
+
+        Livewire::actingAs($creator)->test('create-household-modal')
+            ->set('name', 'Maison')
+            ->set('mainCurrency', 'EUR')
+            ->set('timezone', 'Europe/Paris')
+            ->call('createHousehold')
+            ->assertHasNoErrors();
+
+        $household = Household::all()->first(fn (Household $household) => $household->name === 'Maison');
+
+        $this->assertContains('Musique', $this->names($household));
+        $this->assertContains('Sans catégorie', $this->names($household));
     }
 
     public function test_a_creator_without_a_chosen_language_gets_the_current_language(): void

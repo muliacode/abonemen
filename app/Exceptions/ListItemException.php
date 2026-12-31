@@ -23,7 +23,7 @@ final class ListItemException extends RuntimeException
      */
     public static function nameTaken(string $name): self
     {
-        return new self("There is already one called \"{$name}\".", self::NAME_TAKEN, $name);
+        return new self('The name is already used in this list.', self::NAME_TAKEN, $name);
     }
 
     /**

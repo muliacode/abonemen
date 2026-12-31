@@ -194,7 +194,7 @@ class CategoriesAndPaymentMethodsTest extends TestCase
     {
         $editor = $this->userWith(HouseholdRole::Editor);
 
-        foreach (['4111 1111 1111 1111', '4111-1111-1111-1111', 'My card 4111111111111111', '123456789012'] as $number) {
+        foreach (['4111 1111 1111 1111', '4111-1111-1111-1111', 'My card 4111111111111111', '123456789012', 'NL91 ABNA 0417 1643 00'] as $number) {
             $this->list('payment-method', $editor)->set('newName', $number)->call('add')->assertHasErrors('newName');
         }
 
@@ -208,7 +208,10 @@ class CategoriesAndPaymentMethodsTest extends TestCase
         $editor = $this->userWith(HouseholdRole::Editor);
         $fallback = $this->household->fallbackCategory();
 
-        $this->list('category', $editor)->assertDontSeeHtml('data-test="category-delete-button" ')->assertSeeHtml('data-test="fallback-note"');
+        $list = $this->list('category', $editor)->assertSeeHtml('data-test="fallback-note"');
+
+        // Every Category has a delete button but the fallback.
+        $this->assertSame($this->household->categories()->count() - 1, substr_count($list->html(), 'data-test="category-delete-button"'));
 
         $this->list('category', $editor)->call('confirmDelete', $fallback->id)->call('delete')->assertHasErrors('delete');
 
@@ -235,6 +238,20 @@ class CategoriesAndPaymentMethodsTest extends TestCase
         app(DeleteCategory::class)->handle($category);
 
         $this->assertNull($this->category('Music'));
+    }
+
+    public function test_renaming_an_item_deleted_in_the_meantime_is_refused_instead_of_saying_saved(): void
+    {
+        $editor = $this->userWith(HouseholdRole::Editor);
+        $category = $this->category('Music');
+
+        $list = $this->list('category', $editor)->call('edit', $category->id)->set('editName', 'Songs');
+
+        Category::whereKey($category->id)->delete();
+
+        $list->call('saveEdit')->assertNotFound();
+
+        $this->assertNull($this->category('Songs'));
     }
 
     public function test_an_item_of_another_household_is_not_found_whatever_id_is_sent(): void

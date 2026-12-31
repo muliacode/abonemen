@@ -11,6 +11,7 @@ use App\Models\Household;
 use App\Models\PaymentMethod;
 use App\Rules\ListItemRules;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
@@ -60,7 +61,7 @@ new class extends Component {
     {
         $this->authorizeChange();
 
-        $validated = $this->validate(['newName' => $this->rules_()]);
+        $validated = $this->validate(['newName' => $this->nameRules()]);
 
         try {
             $this->saver()->create($this->household, $validated['newName']);
@@ -88,8 +89,13 @@ new class extends Component {
 
     public function cancelEdit(): void
     {
+        $id = $this->editingId;
+
         $this->editingId = null;
         $this->resetValidation();
+
+        // The field being edited goes away, so focus goes back to the button that opened it.
+        $this->js("setTimeout(() => document.querySelector('[data-edit-id=\"{$this->kind}-{$id}\"]')?.focus(), 50)");
     }
 
     public function saveEdit(): void
@@ -98,7 +104,7 @@ new class extends Component {
 
         $item = $this->find((int) $this->editingId);
 
-        $validated = $this->validate(['editName' => $this->rules_()]);
+        $validated = $this->validate(['editName' => $this->nameRules()]);
 
         try {
             $this->saver()->rename($item, $validated['editName']);
@@ -123,7 +129,7 @@ new class extends Component {
         Flux::modal('delete-'.$this->kind)->show();
     }
 
-    public function delete(): void
+    public function delete(DeleteCategory $deleteCategory, DeletePaymentMethod $deletePaymentMethod): void
     {
         $this->authorizeChange();
 
@@ -132,8 +138,8 @@ new class extends Component {
 
         try {
             $item instanceof Category
-                ? app(DeleteCategory::class)->handle($item)
-                : app(DeletePaymentMethod::class)->handle($item);
+                ? $deleteCategory->handle($item)
+                : $deletePaymentMethod->handle($item);
         } catch (ListItemException $exception) {
             $this->addError('delete', $exception->userMessage());
 
@@ -170,6 +176,17 @@ new class extends Component {
             ->values();
     }
 
+    /**
+     * The name of the Category Subscriptions fall back to, read only while a delete is being confirmed.
+     */
+    #[Computed]
+    public function fallbackName(): string
+    {
+        return $this->deletingId === null
+            ? ''
+            : (string) Category::where('household_id', $this->household->id)->where('is_fallback', true)->first()?->name;
+    }
+
     #[Computed]
     public function deleting(): Category|PaymentMethod|null
     {
@@ -181,6 +198,7 @@ new class extends Component {
      *
      * @return array<string, string>
      */
+    #[Computed]
     public function copy(): array
     {
         return $this->kind === 'category' ? [
@@ -218,7 +236,7 @@ new class extends Component {
     /**
      * @return array<int, mixed>
      */
-    private function rules_(): array
+    private function nameRules(): array
     {
         return $this->isCategory() ? ListItemRules::categoryName() : ListItemRules::paymentMethodLabel();
     }
@@ -228,7 +246,7 @@ new class extends Component {
         return $this->isCategory() ? app(SaveCategory::class) : app(SavePaymentMethod::class);
     }
 
-    private function query(): \Illuminate\Database\Eloquent\Builder
+    private function query(): Builder
     {
         return $this->isCategory()
             ? Category::where('household_id', $this->household->id)
@@ -245,13 +263,13 @@ new class extends Component {
 
     private function afterChange(string $message): void
     {
-        unset($this->items, $this->deleting);
+        unset($this->items, $this->deleting, $this->fallbackName);
 
         $this->status = $message;
     }
 }; ?>
 
-@php($copy = $this->copy())
+@php($copy = $this->copy)
 
 <section aria-labelledby="{{ $kind }}-heading" class="space-y-4" data-test="{{ $kind }}-list">
     <div>
@@ -297,16 +315,16 @@ new class extends Component {
 
                             @if ($this->canChange)
                                 <div class="flex shrink-0 gap-2">
-                                    <flux:button size="sm" icon="pencil" wire:click="edit({{ $item->id }})" :aria-label="__('Rename :name', ['name' => $item->name])" data-test="{{ $kind }}-edit-button" />
+                                    <flux:button size="sm" icon="pencil" wire:click="edit({{ $item->id }})" :aria-label="__('Rename :name', ['name' => $item->name])" data-edit-id="{{ $kind }}-{{ $item->id }}" data-test="{{ $kind }}-edit-button" />
 
-                                    @unless ($item instanceof \App\Models\Category && $item->is_fallback)
+                                    @unless ($item instanceof Category && $item->is_fallback)
                                         <flux:button size="sm" icon="trash" wire:click="confirmDelete({{ $item->id }})" :aria-label="__('Delete :name', ['name' => $item->name])" data-test="{{ $kind }}-delete-button" />
                                     @endunless
                                 </div>
                             @endif
                         </div>
 
-                        @if ($item instanceof \App\Models\Category && $item->is_fallback)
+                        @if ($item instanceof Category && $item->is_fallback)
                             <p class="mt-1 text-sm text-muted" data-test="fallback-note">{{ __('Subscriptions without a Category are kept here. You can rename it, but not delete it.') }}</p>
                         @endif
                     @endif
@@ -325,7 +343,7 @@ new class extends Component {
 
                     <flux:subheading>
                         @if ($kind === 'category')
-                            {{ __('Its Subscriptions move to :fallback.', ['fallback' => $household->fallbackCategory()->name]) }}
+                            {{ __('Its Subscriptions move to :fallback.', ['fallback' => $this->fallbackName]) }}
                         @else
                             {{ __('Subscriptions paid with it are left with no Payment method.') }}
                         @endif

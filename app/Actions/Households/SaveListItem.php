@@ -51,6 +51,10 @@ abstract class SaveListItem
             $name = trim($name);
 
             $item->household->lockLists();
+
+            // Another change may have deleted it while this one waited for the lock.
+            $item = $this->model()::whereKey($item->getKey())->firstOrFail();
+
             $this->ensureNameFree($item->household, $name, $item);
 
             $item->update(['name' => $name]);
