@@ -27,7 +27,7 @@ class SaveSubscription
         return DB::transaction(function () use ($household, $details) {
             $references = $this->checkedReferences($household, $details);
 
-            $nextPaymentDate = $this->upToDate($household, $details, SubscriptionStatus::Active);
+            $nextPaymentDate = $this->upToDate($household, $details, SubscriptionStatus::Active, $details->nextPaymentDate, $details->nextPaymentDate);
 
             return Subscription::create([
                 'household_id' => $household->getKey(),
@@ -60,12 +60,13 @@ class SaveSubscription
 
             // The cycle counts on from the date that was typed. Saving something else must not move it: a monthly cycle
             // that began on the 31st and sits on the 28th for a short month still returns to the 31st.
+            $start = $sameSchedule ? $subscription->cycle_start_date : $details->nextPaymentDate;
 
             $subscription->update([
                 ...$references,
                 ...$this->values($details),
-                'next_payment_date' => $sameSchedule ? $subscription->next_payment_date : $this->upToDate($household, $details, $subscription->status),
-                'cycle_start_date' => $sameSchedule ? $subscription->cycle_start_date : $details->nextPaymentDate,
+                'next_payment_date' => $this->upToDate($household, $details, $subscription->status, $start, $sameSchedule ? $subscription->next_payment_date : $details->nextPaymentDate),
+                'cycle_start_date' => $start,
             ]);
 
             return $subscription;
@@ -130,20 +131,20 @@ class SaveSubscription
     }
 
     /**
-     * Get the next payment date, moved forward if the date that was typed has already passed in the Household's time zone.
+     * Get the date to store as the next payment date: the given one, moved forward by the cycle (counted from its
+     * start) if it has already passed in the Household's time zone.
      *
      * A date typed in the past, such as the day a plan began, would otherwise wait for the next run of the advance
      * command. A Subscription that does not renew automatically keeps its date: it is the day it must be renewed by.
      */
-    private function upToDate(Household $household, SubscriptionDetails $details, SubscriptionStatus $status): DateTimeImmutable
+    private function upToDate(Household $household, SubscriptionDetails $details, SubscriptionStatus $status, DateTimeImmutable $start, DateTimeImmutable $date): DateTimeImmutable
     {
-        $typed = $details->nextPaymentDate;
         $today = CarbonImmutable::now($household->timezone)->format('Y-m-d');
 
-        if (! $details->renewsAutomatically || ! $status->advancesNextPaymentDate() || $typed->format('Y-m-d') >= $today) {
-            return $typed;
+        if (! $details->renewsAutomatically || ! $status->advancesNextPaymentDate() || $date->format('Y-m-d') >= $today) {
+            return $date;
         }
 
-        return $details->cycle->firstOnOrAfter($typed, new DateTimeImmutable($today));
+        return $details->cycle->firstOnOrAfter($start, new DateTimeImmutable($today));
     }
 }

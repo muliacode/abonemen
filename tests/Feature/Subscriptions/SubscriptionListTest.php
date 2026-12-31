@@ -27,9 +27,17 @@ class SubscriptionListTest extends TestCase
         $this->makeHousehold();
     }
 
+    /**
+     * Open the list. The search is typed in, not carried in the address: a search can hold a protected value.
+     */
     private function list(?User $as = null, array $query = []): Testable
     {
-        return Livewire::withQueryParams($query)->actingAs($as ?? $this->owner)->test('pages::subscriptions.index', ['current_household' => $this->household]);
+        $search = $query['q'] ?? null;
+        unset($query['q']);
+
+        $list = Livewire::withQueryParams($query)->actingAs($as ?? $this->owner)->test('pages::subscriptions.index', ['current_household' => $this->household]);
+
+        return $search === null ? $list : $list->set('search', $search);
     }
 
     /**
@@ -166,6 +174,16 @@ class SubscriptionListTest extends TestCase
         $this->assertSame(['Paid one'], $this->names($this->list(query: ['paid-with' => (string) $method->id])));
         $this->assertCount(4, $this->names($this->list(query: ['paid-with' => 'none'])));
         $this->assertSame(['Partner one'], $this->names($this->list(query: ['holder' => (string) $partner->id, 'status' => 'active'])));
+    }
+
+    public function test_what_is_searched_for_is_not_put_in_the_address(): void
+    {
+        $this->subscription(['name' => 'Netflix']);
+
+        $html = $this->list(query: ['q' => 'netflix'])->html();
+
+        $this->assertStringNotContainsString('q=netflix', $html);
+        $this->assertStringNotContainsString('"as":"q"', $html);
     }
 
     public function test_clearing_the_search_and_filters_shows_everything_again(): void

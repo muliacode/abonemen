@@ -94,6 +94,19 @@ class EditingAndDeletingASubscriptionTest extends TestCase
         $this->assertSame('2027-01-31', $subscription->cycle_start_date->toDateString());
     }
 
+    public function test_switching_to_automatic_renewal_moves_a_date_that_has_passed(): void
+    {
+        $this->travelTo('2027-03-10 12:00:00');
+        $subscription = $this->subscription(['renews_automatically' => false, 'cycle_start_date' => '2027-01-31', 'next_payment_date' => '2027-01-31']);
+
+        $this->edit($subscription, $this->owner)->set('renewsAutomatically', true)->call('save')->assertHasNoErrors();
+
+        $subscription->refresh();
+
+        $this->assertSame('2027-03-31', $subscription->next_payment_date->toDateString());
+        $this->assertSame('2027-01-31', $subscription->cycle_start_date->toDateString());
+    }
+
     public function test_typing_a_new_date_starts_the_cycle_from_it(): void
     {
         $subscription = $this->subscription(['cycle_start_date' => '2027-01-31', 'next_payment_date' => '2027-02-28']);

@@ -25,7 +25,8 @@ new #[Title('Subscriptions')] class extends Component
     #[Locked]
     public Household $household;
 
-    #[Url(as: 'q', history: true)]
+    // Deliberately not in the URL: what is typed here can be a protected name or note, and addresses end up in logs,
+    // referrers and browser history.
     public string $search = '';
 
     #[Url]

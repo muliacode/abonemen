@@ -2,6 +2,7 @@
 
 namespace App\Actions\Subscriptions;
 
+use App\Enums\SubscriptionStatus;
 use App\Models\Household;
 use App\Models\Subscription;
 use Carbon\CarbonImmutable;
@@ -33,7 +34,7 @@ class AdvanceNextPaymentDates
 
             Subscription::query()
                 ->where('household_id', $household->id)
-                ->where('status', 'active')
+                ->where('status', SubscriptionStatus::Active)
                 ->where('renews_automatically', true)
                 ->whereDate('next_payment_date', '<', $today)
                 ->eachById(function (Subscription $subscription) use ($today, &$moved) {
