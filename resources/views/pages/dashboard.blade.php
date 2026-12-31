@@ -90,6 +90,8 @@ new #[Title('Dashboard')] class extends Component
             $totals = $this->figures->totals;
         @endphp
 
+        <livewire:needs-action :household="$household" />
+
         <div class="space-y-10">
             <section aria-labelledby="costs-heading" data-test="dashboard-costs">
                 <h2 id="costs-heading" class="mb-4 text-xl font-semibold">{{ __('What it costs') }}</h2>

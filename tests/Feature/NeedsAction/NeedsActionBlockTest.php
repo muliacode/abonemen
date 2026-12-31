@@ -85,7 +85,8 @@ class NeedsActionBlockTest extends TestCase
         $this->subscription(['name' => 'Far away', 'status' => SubscriptionStatus::Paused, 'resume_on' => '2027-06-01']);
         $this->subscription(['name' => 'Gone', 'status' => SubscriptionStatus::Ended, 'ends_on' => '2027-03-11']);
 
-        $this->dashboard()
+        // The block alone: the rest of the dashboard lists upcoming payments, which is not what is under test.
+        Livewire::actingAs($this->owner)->test('needs-action', ['household' => $this->household])
             ->assertSeeInOrder(['By hand one', 'Cancelled one', 'Trial one', 'Term one', 'Paused one'])
             ->assertDontSee('Ordinary payment')
             ->assertDontSee('Far away')
