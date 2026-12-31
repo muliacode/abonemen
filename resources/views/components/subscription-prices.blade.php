@@ -131,16 +131,16 @@ new class extends Component {
             <tbody class="divide-y divide-zinc-300">
                 @foreach ($this->steps as $step)
                     <tr wire:key="price-step-{{ $step['id'] }}" data-test="price-step">
-                        <th scope="row" class="p-4 text-start font-medium">
+                        <th scope="row" class="p-4 text-start font-medium tabular-nums">
                             {{ $step['from'] }}
                             @if ($step['first'])
                                 <span class="block text-sm font-normal text-muted">{{ __('First price') }}</span>
                             @endif
                         </th>
-                        <td class="p-4 font-medium whitespace-nowrap">{{ $step['price'] }}</td>
+                        <td class="p-4 font-medium whitespace-nowrap tabular-nums">{{ $step['price'] }}</td>
                         <td class="p-4 text-sm text-muted">
                             @if ($step['standing'] === 'now')
-                                <span class="font-medium text-success">{{ __('Valid now') }}</span>
+                                <span class="inline-flex items-center gap-1 font-medium text-success"><flux:icon name="check-circle" variant="mini" class="shrink-0" />{{ __('Valid now') }}</span>
                             @elseif ($step['standing'] === 'planned')
                                 {{ __('Planned') }}
                             @endif
@@ -167,7 +167,7 @@ new class extends Component {
 
                 {{-- Only needed when the vendor moves to another currency, so it stays out of the way. --}}
                 <div x-data="{ other: @js($changeCurrency) }" class="space-y-4">
-                    <flux:button type="button" variant="subtle" size="sm" icon="chevron-down" x-on:click="other = ! other; $wire.set('changeCurrency', other)" x-bind:aria-expanded="other.toString()" aria-controls="price-change-currency-panel" data-test="price-change-other-currency">
+                    <flux:button type="button" variant="subtle" size="sm" icon="chevron-down" x-on:click="other = ! other; $wire.set('changeCurrency', other, false)" x-bind:aria-expanded="other.toString()" aria-controls="price-change-currency-panel" data-test="price-change-other-currency">
                         {{ __('The currency changes too') }}
                     </flux:button>
 

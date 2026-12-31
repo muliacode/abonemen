@@ -19,3 +19,5 @@ What this means for later work:
 - A Paid Payment in Recorded mode stores its own actual amount and is never rewritten by a Price change; only the scheduled price follows the history.
 - To add up money over time, load the Household's Subscriptions with `prices` and call `priceOn()` per payment date, grouped by currency (ADR 0010).
 - An export includes `$subscription->prices` (date, price, currency) as the price history.
+
+Known and accepted: the first row is dated the day the cycle began when the Subscription was added. Changing the next payment date later does not move it, because a date before the first row already takes the first price, so no total changes. The price and currency typed on the edit form correct the price valid today in place; they are for fixing a typo, and a real change of price or currency is a Price change.

@@ -256,6 +256,36 @@ class PriceChangesTest extends TestCase
         $this->assertSame('1499 EUR', $this->priceOn($subscription, '2027-06-01'));
     }
 
+    public function test_the_edit_form_starts_from_the_price_valid_today_even_before_the_stored_copy_caught_up(): void
+    {
+        $subscription = $this->newSubscription('9.99', '2027-01-10');
+
+        // A change that started today, whose copy on the Subscription has not been brought up to date yet.
+        SubscriptionPrice::create([
+            'household_id' => $this->household->id,
+            'subscription_id' => $subscription->id,
+            'effective_from' => '2027-03-15',
+            'price_minor' => 1299,
+            'currency' => 'USD',
+        ]);
+
+        $this->assertSame(999, $subscription->fresh()->price_minor);
+
+        Livewire::actingAs($this->owner)
+            ->test('subscription-form', ['household' => $this->household, 'subscription' => $subscription->id])
+            ->assertSet('price', '12.99')
+            ->assertSet('currency', 'USD')
+            ->set('name', 'Netflix Premium')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $subscription->refresh();
+
+        $this->assertSame('Netflix Premium', $subscription->name);
+        $this->assertSame('1299 USD', $subscription->price_minor.' '.$subscription->currency);
+        $this->assertSame(2, $subscription->prices()->count());
+    }
+
     public function test_the_history_lists_every_price_newest_first_and_says_which_is_valid_now(): void
     {
         $subscription = $this->newSubscription('9.99', '2027-01-10');

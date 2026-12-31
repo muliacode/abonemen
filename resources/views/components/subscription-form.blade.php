@@ -8,7 +8,9 @@ use App\Models\Household;
 use App\Models\Member;
 use App\Models\Subscription;
 use App\Rules\SubscriptionRules;
+use App\ValueObjects\Money;
 use App\ValueObjects\Cycle;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -75,8 +77,11 @@ new class extends Component {
 
         $this->subscriptionId = $model->id;
         $this->name = $model->name;
-        $this->price = $this->priceText($model);
-        $this->currency = $model->currency;
+        // The price valid today, from the history: the stored copy may be an hour behind a change that has just started.
+        $current = $model->priceOn(CarbonImmutable::now($household->timezone));
+
+        $this->price = $this->priceText($current);
+        $this->currency = $current->currency;
         $this->cycleCount = (string) $model->cycle_count;
         $this->cycleUnit = $model->cycle_unit->value;
         $this->nextPaymentDate = $model->next_payment_date->format('Y-m-d');
@@ -195,7 +200,7 @@ new class extends Component {
 
     private function subscription(int $id): Subscription
     {
-        return $this->household->subscriptions()->findOrFail($id);
+        return $this->household->subscriptions()->with('prices')->findOrFail($id);
     }
 
     private function ownMemberId(): ?int
@@ -206,10 +211,10 @@ new class extends Component {
     /**
      * The price as it is typed: "9.99", without trailing zeros past the currency's decimals.
      */
-    private function priceText(Subscription $subscription): string
+    private function priceText(Money $price): string
     {
-        $digits = Currencies::getFractionDigits($subscription->currency);
-        $minor = (string) $subscription->price_minor;
+        $digits = Currencies::getFractionDigits($price->currency);
+        $minor = (string) $price->minor;
 
         if ($digits === 0) {
             return $minor;
