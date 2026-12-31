@@ -437,7 +437,11 @@ class SendRemindersTest extends TestCase
         foreach ([$email->getTextBody(), $email->getHtmlBody()] as $body) {
             $this->assertStringContainsStringIgnoringCase('renew by', $body);
             $this->assertStringNotContainsStringIgnoringCase('payment on', $body);
+            $this->assertStringNotContainsString('00:00:00', $body, 'The date must be written for a person.');
         }
+
+        $this->assertStringContainsString('Renew by: 12 March 2027', $email->getTextBody());
+        $this->assertMatchesRegularExpression('#Renew by</th>\s*<td>12 March 2027</td>#', $email->getHtmlBody());
     }
 
     public function test_cancel_by_deadlines_trial_ends_and_resumptions_are_each_reminded_once(): void

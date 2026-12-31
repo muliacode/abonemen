@@ -4,7 +4,7 @@
 @if ($amount !== null)
 {{ __('Amount') }}: {!! $amount !!}
 @endif
-{!! $dateLabel !!}: {!! $date !!}
+{!! $dateLabel !!}: {!! $dateText !!}
 
 {{ __('Open the Subscription:') }}
 {!! $url !!}

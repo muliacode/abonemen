@@ -20,7 +20,7 @@
         @endif
         <tr>
             <th scope="row" align="left">{{ $dateLabel }}</th>
-            <td>{{ $date }}</td>
+            <td>{{ $dateText }}</td>
         </tr>
     </table>
 

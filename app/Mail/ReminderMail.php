@@ -53,12 +53,15 @@ class ReminderMail extends HouseholdMail
     {
         $amount = $this->amount();
 
+        // Public properties of a mailable are view data too and win over the same name here, so none of these is called
+        // `date`, `kind`, `subscription` or `today`.
+
         return new Content(html: 'mail.reminder', text: 'mail.reminder-text', with: [
             'reason' => $this->reason(),
             'name' => $this->subscription->name,
             'amount' => $amount?->format(app()->getLocale()),
             'dateLabel' => $this->dateLabel(),
-            'date' => $this->longDate(),
+            'dateText' => $this->longDate(),
             'url' => route('subscriptions.show', ['current_household' => $this->household->ulid, 'subscription' => $this->subscription->getKey()]),
         ]);
     }
