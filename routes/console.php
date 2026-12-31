@@ -17,3 +17,7 @@ Schedule::command('subscriptions:apply-lifecycle')->hourly()->withoutOverlapping
 // A Commitment with a renewal length rolls on to its next term on the day it ends, in the Household's time zone.
 // Idempotent, so a missed or repeated run changes nothing wrongly.
 Schedule::command('subscriptions:roll-commitments')->hourly()->withoutOverlapping();
+
+// Reminders are sent from here, for each Household on its own day and only while its email connection is on. Each one is
+// claimed before it is sent, so a repeated or overlapping run sends nothing twice.
+Schedule::command('reminders:send')->hourly()->withoutOverlapping();

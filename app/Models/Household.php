@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
  * @property string $name
  * @property string $main_currency
  * @property string $timezone
+ * @property int|null $reminder_lead_days
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Member> $members
@@ -32,7 +33,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, PaymentMethod> $paymentMethods
  * @property-read Collection<int, Subscription> $subscriptions
  */
-#[Fillable(['name', 'main_currency', 'timezone'])]
+#[Fillable(['name', 'main_currency', 'timezone', 'reminder_lead_days'])]
 #[Hidden(['data_key'])]
 class Household extends Model implements HoldsWaitingProtectedValues
 {
@@ -122,15 +123,14 @@ class Household extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * Get how many days before an event the Household wants to hear about it: when "needs action" lists it and, later,
-     * when Reminders are sent.
+     * Get how many days before an event the Household wants to hear about it: when "needs action" lists it and when
+     * Reminders are sent.
      *
-     * Every Household has the platform default for now. The Owner's own choice (#20) replaces this body with a column,
-     * and nothing that asks keeps its own number.
+     * The Owner's own choice, or the platform default (3 days) until they make one. Nothing that asks keeps its own number.
      */
     public function reminderLeadDays(): int
     {
-        return (int) config('abonemen.reminder_lead_days');
+        return $this->reminder_lead_days ?? (int) config('abonemen.reminder_lead_days');
     }
 
     /**

@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Mail;
+
+use App\Data\NeedsActionItem;
+use App\Enums\ReminderKind;
+use App\Models\Household;
+use App\Models\Subscription;
+use App\ValueObjects\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+
+/**
+ * A Reminder to one person about one event of one Subscription (ADR 0018).
+ *
+ * It says what it is about, the Subscription, the amount and the date, so that it can be acted on without opening the
+ * app, and links to the Subscription's own page. It carries the name and the price, which is exactly what the email
+ * Disclosure says Reminders carry, and nothing else of the Household: no notes, no address of the service, no names of
+ * people. It has no images, no tracking and no link that leaves the app.
+ *
+ * It is written when it is sent, in the recipient's language, and only after the Household's email Connection has
+ * allowed it (HouseholdMail). It holds the Subscription itself, never a copy of its words, so that nothing readable
+ * waits anywhere in between.
+ */
+class ReminderMail extends HouseholdMail
+{
+    public function __construct(
+        Household $household,
+        public readonly Subscription $subscription,
+        public readonly ReminderKind $kind,
+        public readonly CarbonImmutable $date,
+        public readonly CarbonImmutable $today,
+    ) {
+        parent::__construct($household);
+    }
+
+    public function envelope(): Envelope
+    {
+        $name = $this->subscription->name;
+        $date = $this->longDate();
+
+        return new Envelope(subject: match ($this->kind) {
+            ReminderKind::Payment => __(':name: payment on :date', ['name' => $name, 'date' => $date]),
+            ReminderKind::RenewBy => __(':name: renew by :date', ['name' => $name, 'date' => $date]),
+            ReminderKind::TrialCancelBy, ReminderKind::CommitmentCancelBy => __(':name: cancel by :date', ['name' => $name, 'date' => $date]),
+            ReminderKind::TrialEnds => __(':name: free trial ends on :date', ['name' => $name, 'date' => $date]),
+            ReminderKind::Resumes => __(':name: starts again on :date', ['name' => $name, 'date' => $date]),
+        });
+    }
+
+    public function content(): Content
+    {
+        $amount = $this->amount();
+
+        return new Content(html: 'mail.reminder', text: 'mail.reminder-text', with: [
+            'reason' => $this->reason(),
+            'name' => $this->subscription->name,
+            'amount' => $amount?->format(app()->getLocale()),
+            'dateLabel' => $this->dateLabel(),
+            'date' => $this->longDate(),
+            'url' => route('subscriptions.show', ['current_household' => $this->household->ulid, 'subscription' => $this->subscription->getKey()]),
+        ]);
+    }
+
+    /**
+     * Say what is going on and what to do, in plain words.
+     */
+    private function reason(): string
+    {
+        $needsAction = $this->kind->needsActionKind();
+
+        return $needsAction === null
+            ? __('A payment is coming up on :date.', ['date' => $this->longDate()])
+            : (new NeedsActionItem($needsAction, $this->subscription, $this->date, $this->today))->reason();
+    }
+
+    /**
+     * Get what the event costs: the price valid on the day, or what the first payment after a free period will be.
+     * Nothing when nothing will be charged, such as a free trial that stops by itself.
+     */
+    private function amount(): ?Money
+    {
+        return match ($this->kind) {
+            ReminderKind::TrialCancelBy, ReminderKind::TrialEnds => $this->subscription->firstPaidPrice(),
+            default => $this->subscription->priceOn($this->date),
+        };
+    }
+
+    private function dateLabel(): string
+    {
+        return match ($this->kind) {
+            ReminderKind::Payment => __('Payment on'),
+            ReminderKind::RenewBy => __('Renew by'),
+            ReminderKind::TrialCancelBy, ReminderKind::CommitmentCancelBy => __('Cancel by'),
+            ReminderKind::TrialEnds => __('Free trial ends'),
+            ReminderKind::Resumes => __('Starts again'),
+        };
+    }
+
+    /**
+     * The date with its year, because an email is read later and elsewhere than a screen.
+     */
+    private function longDate(): string
+    {
+        return $this->date->isoFormat('D MMMM YYYY');
+    }
+}

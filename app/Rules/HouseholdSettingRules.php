@@ -8,6 +8,11 @@ use Symfony\Component\Intl\Currencies;
 class HouseholdSettingRules
 {
     /**
+     * The most days ahead an Owner can ask to be told: a month.
+     */
+    public const MAX_REMINDER_LEAD_DAYS = 30;
+
+    /**
      * Get the validation rules for a household's name.
      *
      * @return array<int, mixed>
@@ -35,5 +40,15 @@ class HouseholdSettingRules
     public static function timezone(): array
     {
         return ['required', 'string', 'timezone:all'];
+    }
+
+    /**
+     * Get the validation rules for how many days before an event Reminders go out.
+     *
+     * @return array<int, mixed>
+     */
+    public static function reminderLeadDays(): array
+    {
+        return ['required', 'integer', 'min:1', 'max:'.self::MAX_REMINDER_LEAD_DAYS];
     }
 }

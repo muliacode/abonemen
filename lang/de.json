@@ -913,5 +913,20 @@
     "results": "Ergebnissen",
     "to": "bis",
     "today": "heute",
-    "tomorrow": "morgen"
+    "tomorrow": "morgen",
+    ":name: payment on :date": ":name: Zahlung am :date",
+    ":name: renew by :date": ":name: verlängern bis :date",
+    ":name: cancel by :date": ":name: kündigen bis :date",
+    ":name: free trial ends on :date": ":name: kostenlose Testphase endet am :date",
+    ":name: starts again on :date": ":name: beginnt wieder am :date",
+    "A payment is coming up on :date.": "Am :date steht eine Zahlung an.",
+    "Payment on": "Zahlung am",
+    "Free trial ends": "Kostenlose Testphase endet",
+    "Starts again": "Beginnt wieder",
+    "Subscription": "Abonnement",
+    "Amount": "Betrag",
+    "Open the Subscription:": "Abonnement öffnen:",
+    "You get this email because you are an Owner of this Household or the Holder of this Subscription.": "Du erhältst diese E-Mail, weil du Eigentümer dieses Haushalts oder Inhaber dieses Abonnements bist.",
+    "Remind me X days before": "Erinnere mich X Tage vorher",
+    "How many days ahead Reminders are emailed and listed as needing your attention.": "Wie viele Tage im Voraus Erinnerungen per E-Mail verschickt und als aufmerksamkeitsbedürftig aufgeführt werden."
 }

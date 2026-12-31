@@ -35,8 +35,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | How many days before an event a Household is told about it: the "needs
-    | action" list shows what falls within this many days. Every Household uses
-    | this value until an Owner can choose their own (Reminders, #20).
+    | action" list shows what falls within this many days, and Reminders are sent
+    | that long ahead. Every Household uses this value until an Owner chooses
+    | their own on the Household settings page.
     |
     */
 

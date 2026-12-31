@@ -1,0 +1,17 @@
+# Reminders are decided by one pure module and claimed before they are sent
+
+Who is sent which Reminder, and when, is decided in one place, `Reminders::due(subscriptions, recipients, today, leadDays, alreadySent)`. It reads nothing from the database or the clock and looks only at plain columns, so no protected value is decrypted while deciding. It builds on "needs action" (ADR 0017) and returns `DueReminder`s: a kind, the Subscription, the day the event falls on and one User. The command, the audience and the mail are thin around it.
+
+The scheduled command `reminders:send` runs hourly and takes each Household on its own calendar day (like ADR 0012), only those whose email Connection is on. Each Reminder is claimed with an insert into `reminders_sent` (unique on Subscription, kind, event date and User) before it is sent, and the claim is given back when nothing left, so two runs at once, or one run twice, cannot both send it, and a failed or gated send is tried again while the event is still ahead.
+
+Decisions that are easy to undo and so worth writing down:
+
+- **The gate is not new.** Reminders extend `HouseholdMail`, so `Connections::allows()` is asked again as the mail leaves (ADR 0007). The command also asks first, to skip a Household cheaply; withdrawn consent between the two sends nothing and records nothing.
+- **One event per Subscription at a time**, its cancel-by deadline before anything else, as on the list. What is told is what "needs action" lists (a trial's cancel-by date, a commitment's, a trial ending, a Paused Subscription resuming, a "renew by" date) plus the payment of an Active Subscription that renews by itself, which the list leaves out because nothing is asked of anyone. The day a Cancelled Subscription ends is not told, and neither is a "renew by" date that has passed: a Reminder is for what is ahead.
+- **The ledger key is the event, not the lead time.** Changing the lead time never sends anything twice. A payment that moves to a new date, or a new term, is a new event and is told again.
+- **Recipients are every Owner, and the User of the Subscription's Holder.** Someone who qualifies both ways is told once. A Holder without a User tells nobody extra; the Owners are still told.
+- **Whether a User wants Reminders is one named seam**, `ReminderAudience::hasTurnedRemindersOff()`, which answers false until personal Reminder settings and Follows (#25) exist. They plug in there and nothing else changes.
+- **Sent at once and never queued**, like an invitation. A queued message would keep the name and price of a Subscription in the jobs table, and a failed one in the failed-jobs table. A failure is logged as its kind and the ids only; no message is ever logged.
+- **Not in the night.** Nothing is sent before 08:00 on the Household's own clock, even though the window opens at midnight.
+- **What is in the email** is exactly what the Disclosure says (the Subscription's name, its price and currency, and the date) plus a link to the Subscription in the app. Not the Household's name, nobody's name, no notes, no address of the service, no images, no tracking and no link that leaves the app. It is written when it is sent, in the recipient's language, in text and simple HTML.
+- **The lead time is a nullable column** on `households`, between 1 and 30 days; empty means the platform default (3). Only an Owner changes it (the existing "update the Household" permission).
