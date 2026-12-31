@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
  * The scheduled command calls applyDue.
  *
  * Where the tickets that build on this one plug in:
- * - Trials (#15, ADR 0014): its rules for a Trial are in refusal(), its automatic moves are rows in AUTOMATIC. A
+ * - Trials (#15, ADR 0015): its rules for a Trial are in refusal(), its automatic moves are rows in AUTOMATIC. A
  *   cancelled Trial stays a Trial until its end date, so that it never counts as a cost before it has to.
  * - Commitments (#17): the expected early-cancellation fee is a line in warnings() for the Cancel action, and the
  *   commitment end date is what suggestedDate() offers when the fee is every remaining payment.
@@ -409,7 +409,7 @@ class SubscriptionLifecycle
     /**
      * The status the move leads to. A Trial that a person cancels (or whose cancellation they undo) stays a Trial until
      * its free period is over: it is not a cost yet, and on that day the scheduled move makes it Cancelled or Ended
-     * (ADR 0014).
+     * (ADR 0015).
      */
     private function statusAfter(Subscription $subscription, LifecycleAction $action, bool $automatic): SubscriptionStatus
     {

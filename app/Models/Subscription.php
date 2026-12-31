@@ -260,7 +260,7 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * Whether it is a Trial that has its dates (ADR 0014). A Trial without them behaves as a plain status.
+     * Whether it is a Trial that has its dates (ADR 0015). A Trial without them behaves as a plain status.
      */
     public function hasTrialTerms(): bool
     {
