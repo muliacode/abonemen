@@ -20,6 +20,8 @@ class ExportRegistry
         PaymentsPart::class,
         CategoriesPart::class,
         PaymentMethodsPart::class,
+        TagsPart::class,
+        SubscriptionTagsPart::class,
         MembersPart::class,
     ];
 

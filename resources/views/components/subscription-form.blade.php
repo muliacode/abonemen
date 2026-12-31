@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Subscriptions\SaveSubscription;
+use App\Actions\Subscriptions\SyncSubscriptionTags;
 use App\Data\SubscriptionDetails;
 use App\Data\TrialDetails;
 use App\Enums\CycleUnit;
@@ -8,7 +9,9 @@ use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionException;
 use App\Models\Household;
 use App\Models\Member;
+use App\Models\Tag;
 use App\Models\Subscription;
+use App\Rules\ListItemRules;
 use App\Rules\SubscriptionRules;
 use App\ValueObjects\Commitment;
 use App\ValueObjects\EarlyCancellationFee;
@@ -18,6 +21,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -75,6 +79,18 @@ new class extends Component {
     public string $url = '';
 
     public string $notes = '';
+
+    /**
+     * The names of the Tags it carries, as chips, and what is being typed for the next one. A Tag the Household does not
+     * have yet is made when the Subscription is saved. What was just added or removed is said aloud in $tagAnnouncement.
+     *
+     * @var list<string>
+     */
+    public array $tags = [];
+
+    public string $tagInput = '';
+
+    public string $tagAnnouncement = '';
 
     /**
      * The minimum term: the day it ends, for how many months it renews by itself (optional), and the fee for cancelling
@@ -144,6 +160,7 @@ new class extends Component {
         $this->renewsAutomatically = $model->renews_automatically;
         $this->url = (string) $model->url;
         $this->notes = (string) $model->notes;
+        $this->tags = $model->tags->map(fn (Tag $tag) => $tag->name)->sortBy(fn (string $name) => mb_strtolower($name))->values()->all();
         $this->fillCommitment($model->commitment());
 
         if ($model->hasTrialTerms()) {
@@ -172,6 +189,100 @@ new class extends Component {
         $this->feeCurrency = null;
     }
 
+    /**
+     * Put what is typed in the Tags field on the Subscription as a chip. A name that matches a Tag the Household has takes
+     * that Tag's own spelling; a new one is only made when the Subscription is saved.
+     */
+    public function addTag(): void
+    {
+        $this->resetErrorBag('tagInput');
+        $this->tagAnnouncement = '';
+
+        $name = trim($this->tagInput);
+
+        if ($name === '') {
+            return;
+        }
+
+        $this->tagInput = $name;
+
+        if ($problem = $this->tagProblem($name)) {
+            $this->addError('tagInput', $problem);
+
+            return;
+        }
+
+        $this->tagInput = '';
+
+        $known = $this->householdTags->first(fn (Tag $tag) => Member::sameLabel($tag->name, $name));
+        $name = $known?->name ?? $name;
+
+        if ($chip = $this->chip($name)) {
+            $this->tagAnnouncement = __(':name is already there.', ['name' => $chip]);
+
+            return;
+        }
+
+        $this->tags[] = $name;
+        $this->tagAnnouncement = __('Added the Tag :name.', ['name' => $name]);
+    }
+
+    /**
+     * Take a chip off the Subscription. Nothing is deleted: the Tag stays in the Household.
+     */
+    public function removeTag(int $index): void
+    {
+        $name = $this->tags[$index] ?? null;
+
+        if ($name === null) {
+            return;
+        }
+
+        unset($this->tags[$index]);
+        $this->tags = array_values($this->tags);
+        $this->resetErrorBag('tagInput');
+        $this->tagAnnouncement = __('Removed the Tag :name.', ['name' => $name]);
+
+        // The button that was pressed is gone, so focus goes back to the field.
+        $this->js("setTimeout(() => document.getElementById('tagInput')?.focus(), 50)");
+    }
+
+    /**
+     * Why a name cannot be put on the Subscription as a Tag, or null when it can.
+     */
+    private function tagProblem(string $name): ?string
+    {
+        $validator = Validator::make(['tagInput' => $name], ['tagInput' => ListItemRules::tagName()], [], ['tagInput' => __('Tags')]);
+
+        if ($validator->fails()) {
+            return $validator->errors()->first();
+        }
+
+        if (! $this->hasTag($name) && count($this->tags) >= SyncSubscriptionTags::MAX) {
+            return __('A Subscription can have up to :max Tags.', ['max' => SyncSubscriptionTags::MAX]);
+        }
+
+        // Making a Tag is managing the Household's Tags; choosing one it has needs only the right to change the Subscription.
+        if (! $this->canManageTags && ! $this->householdTags->contains(fn (Tag $tag) => Member::sameLabel($tag->name, $name))) {
+            return __('You can only choose Tags that already exist.');
+        }
+
+        return null;
+    }
+
+    /**
+     * The chip that already goes by the name, spelled as it is on the Subscription.
+     */
+    private function chip(string $name): ?string
+    {
+        return collect($this->tags)->first(fn (string $tag) => Member::sameLabel($tag, $name));
+    }
+
+    private function hasTag(string $name): bool
+    {
+        return $this->chip($name) !== null;
+    }
+
     public function save(SaveSubscription $save): void
     {
         $subscription = $this->subscriptionId === null ? null : $this->subscription($this->subscriptionId);
@@ -183,6 +294,33 @@ new class extends Component {
         // Only someone who may choose any Holder can pick one; the others keep their own, or the Subscription's.
         if (! $this->canChooseHolder) {
             $this->holderId = $subscription?->holder_id ?? $this->ownMemberId();
+        }
+
+        // A Tag that was typed but not yet added is added now, so that pressing Save never loses it.
+        if (trim($this->tagInput) !== '') {
+            $this->addTag();
+
+            if ($this->getErrorBag()->has('tagInput')) {
+                return;
+            }
+        }
+
+        // The chips are a public property, so they are read again as what they must be: the names of Tags.
+        $this->tags = collect($this->tags)->filter(fn ($name) => is_string($name))->map(fn (string $name) => trim($name))->filter(fn (string $name) => $name !== '')
+            ->unique(fn (string $name) => mb_strtolower($name))->values()->all();
+
+        if (count($this->tags) > SyncSubscriptionTags::MAX) {
+            $this->addError('tagInput', __('A Subscription can have up to :max Tags.', ['max' => SyncSubscriptionTags::MAX]));
+
+            return;
+        }
+
+        foreach ($this->tags as $name) {
+            if ($problem = $this->tagProblem($name)) {
+                $this->addError('tagInput', $problem);
+
+                return;
+            }
         }
 
         // The rest of the minimum term only means something once there is a day it ends.
@@ -241,6 +379,7 @@ new class extends Component {
                 cancelBy: new DateTimeImmutable($validated['trialCancelBy']),
                 converts: $validated['trialOutcome'] === 'converts',
             ) : null,
+            tagNames: $this->tags,
         );
 
         try {
@@ -300,12 +439,41 @@ new class extends Component {
     }
 
     /**
+     * @return Collection<int, Tag>
+     */
+    #[Computed]
+    public function householdTags(): Collection
+    {
+        return $this->household->tags()->get()->sortBy(fn (Tag $tag) => mb_strtolower($tag->name))->values();
+    }
+
+    /**
+     * The Household's Tags not yet on the Subscription, offered while typing.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function tagSuggestions(): array
+    {
+        return $this->householdTags->map(fn (Tag $tag) => $tag->name)->reject(fn (string $name) => $this->hasTag($name))->values()->all();
+    }
+
+    /**
+     * Whether a Tag the Household does not have yet can be made from here.
+     */
+    #[Computed]
+    public function canManageTags(): bool
+    {
+        return Gate::allows('manageTags', $this->household);
+    }
+
+    /**
      * Whether "More details" starts open: when changing a Subscription, or when something in it needs fixing.
      */
     public function opensDetails(): bool
     {
         return $this->subscriptionId !== null
-            || $this->getErrorBag()->hasAny(['holderId', 'categoryId', 'paymentMethodId', 'url', 'notes', 'commitmentEndsOn', 'commitmentRenewalMonths', 'feeKind', 'feeValue']);
+            || $this->getErrorBag()->hasAny(['holderId', 'categoryId', 'paymentMethodId', 'tagInput', 'url', 'notes', 'commitmentEndsOn', 'commitmentRenewalMonths', 'feeKind', 'feeValue']);
     }
 
     /**
@@ -385,7 +553,7 @@ new class extends Component {
 
     private function subscription(int $id): Subscription
     {
-        return $this->household->subscriptions()->with('prices')->findOrFail($id);
+        return $this->household->subscriptions()->with(['prices', 'tags'])->findOrFail($id);
     }
 
     private function ownMemberId(): ?int
@@ -494,6 +662,37 @@ new class extends Component {
                     <flux:select.option :value="$method->id">{{ $method->name }}</flux:select.option>
                 @endforeach
             </flux:select>
+
+            {{-- Tags are chips: type one and press Enter (or Add), pick one the Household has from the suggestions, and remove one
+                 with its own button. Everything is a real control, so it works by keyboard, and the list says in words what
+                 changed. There is no colour to tell Tags apart. --}}
+            <div class="space-y-3" data-test="subscription-tags">
+                <flux:input id="tagInput" error:id="error-tagInput" wire:model="tagInput" wire:keydown.enter.prevent="addTag" list="subscription-tag-suggestions" :label="__('Tags')" :description="__('Free labels to group Subscriptions across Categories. Type one and press Enter.')" autocomplete="off" data-test="subscription-tag-input" />
+
+                <datalist id="subscription-tag-suggestions">
+                    @foreach ($this->tagSuggestions as $suggestion)
+                        <option value="{{ $suggestion }}"></option>
+                    @endforeach
+                </datalist>
+
+                <flux:button type="button" variant="filled" size="sm" icon="plus" wire:click="addTag" data-test="subscription-tag-add">{{ __('Add Tag') }}</flux:button>
+
+                @if ($tags !== [])
+                    <ul class="flex flex-wrap gap-2" aria-label="{{ __('Tags on this Subscription') }}" data-test="subscription-tag-chips">
+                        @foreach ($tags as $index => $tag)
+                            <li wire:key="tag-{{ md5($tag) }}" class="flex items-center gap-1 rounded-full border border-zinc-300 bg-surface ps-3 text-sm" data-test="subscription-tag-chip">
+                                <span class="break-words">{{ $tag }}</span>
+                                <button type="button" wire:click="removeTag({{ $index }})" class="flex size-11 items-center justify-center rounded-full" aria-label="{{ __('Remove the Tag :name', ['name' => $tag]) }}" data-test="subscription-tag-remove">
+                                    <flux:icon name="x-mark" variant="mini" />
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                {{-- Said aloud when a Tag is added or removed: a screen reader would not otherwise know the list changed. --}}
+                <p role="status" class="sr-only" data-test="subscription-tag-announcement">{{ $tagAnnouncement }}</p>
+            </div>
 
             <flux:checkbox id="renewsAutomatically" wire:model="renewsAutomatically" :label="__('Renews automatically')" :description="__('Switch this off for something you renew by hand, such as a domain name.')" data-test="subscription-renews-automatically" />
 

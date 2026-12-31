@@ -7,10 +7,11 @@ use App\Models\Category;
 use App\Models\Household;
 use App\Models\Member;
 use App\Models\PaymentMethod;
+use App\Models\Tag;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The one place a Category or a Payment method is made or renamed, so that its name stays unique within its Household.
+ * The one place a Category, a Payment method or a Tag is made or renamed, so that its name stays unique within its Household.
  *
  * Names are stored protected, so the database cannot enforce this: the Household row is locked and the names are
  * compared in memory (ignoring case and surrounding spaces).
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 abstract class SaveListItem
 {
     /**
-     * @return class-string<Category|PaymentMethod>
+     * @return class-string<Category|PaymentMethod|Tag>
      */
     abstract protected function model(): string;
 
@@ -27,7 +28,7 @@ abstract class SaveListItem
      *
      * @throws ListItemException when another one already goes by the name
      */
-    public function create(Household $household, string $name): Category|PaymentMethod
+    public function create(Household $household, string $name): Category|PaymentMethod|Tag
     {
         return DB::transaction(function () use ($household, $name) {
             $name = trim($name);
@@ -45,7 +46,7 @@ abstract class SaveListItem
      *
      * @throws ListItemException when another one already goes by the new name
      */
-    public function rename(Category|PaymentMethod $item, string $name): Category|PaymentMethod
+    public function rename(Category|PaymentMethod|Tag $item, string $name): Category|PaymentMethod|Tag
     {
         return DB::transaction(function () use ($item, $name) {
             $name = trim($name);
@@ -66,12 +67,12 @@ abstract class SaveListItem
     /**
      * @throws ListItemException when an item other than the given one already goes by the name
      */
-    private function ensureNameFree(Household $household, string $name, Category|PaymentMethod|null $except = null): void
+    private function ensureNameFree(Household $household, string $name, Category|PaymentMethod|Tag|null $except = null): void
     {
         $taken = $this->model()::where('household_id', $household->getKey())
             ->when($except, fn ($query) => $query->whereKeyNot($except->getKey()))
             ->get()
-            ->first(fn (Category|PaymentMethod $other) => Member::sameLabel($other->name, $name));
+            ->first(fn (Category|PaymentMethod|Tag $other) => Member::sameLabel($other->name, $name));
 
         if ($taken) {
             throw ListItemException::nameTaken($taken->name);

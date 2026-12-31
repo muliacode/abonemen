@@ -109,4 +109,16 @@ class HouseholdPolicy
     {
         return $user->hasHouseholdPermission($household, HouseholdPermission::WriteData, PermissionScope::All);
     }
+
+    /**
+     * Determine whether the user can add, rename and delete the household's Tags, which includes making a new one while
+     * editing a Subscription.
+     *
+     * Everyone in the household can see them. Choosing existing Tags on a Subscription needs only the permission to
+     * change that Subscription, not this.
+     */
+    public function manageTags(User $user, Household $household): bool
+    {
+        return $user->hasHouseholdPermission($household, HouseholdPermission::WriteData, PermissionScope::All);
+    }
 }

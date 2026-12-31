@@ -50,6 +50,7 @@ class RawDatabaseTest extends TestCase
         $household->members()->create(['name' => 'Kleine Fenna']);
         $household->categories()->create(['name' => 'Sportschool Windmolen']);
         $household->paymentMethods()->create(['name' => 'Pinpas Windmolenbank']);
+        $household->tags()->create(['name' => 'Zomervakantie Tulpenveld']);
         $mark = User::factory()->create(['name' => 'Mark Dekker', 'email' => 'mark.dekker@example.org']);
         $other = Household::factory()->withUser($mark)->create(['name' => 'Appartement Dekker']);
         $other->members()->create(['name' => 'Ayu Wulandari']);
@@ -64,7 +65,7 @@ class RawDatabaseTest extends TestCase
             'sanne.visser', 'sanne.visser@example.com', 'mark.dekker', 'mark.dekker@example.org', 'example.com', 'example.org',
             'Sanne Visser', 'Visser', 'Mark Dekker',
             'Villa Zonnebloem', 'Zonnebloem', 'Appartement Dekker',
-            'Sportschool Windmolen', 'Pinpas Windmolenbank', 'Windmolen',
+            'Sportschool Windmolen', 'Pinpas Windmolenbank', 'Windmolen', 'Zomervakantie Tulpenveld', 'Tulpenveld',
             'Daan Oosterhuis', 'Oosterhuis', 'Kleine Fenna', 'Ayu Wulandari', 'Wulandari',
             'smtp-secret-pw', 'smtp-user-name', 'smtp.private.example', 'post@abonemen.example',
         ];

@@ -9,7 +9,7 @@ renaming a column, raises it; adding a column or a list does not, so a reader mu
 ## What goes in
 
 - Every User gets **what I can see**: the Subscriptions the User may read, and the Household's Categories, Payment
-  methods and Members, which every Member sees.
+  methods, Tags and Members, which every Member sees, and which Tags each exported Subscription carries.
 - An Owner can instead choose **Whole Household**: everything in the Household, including anything hidden from other
   Members. Until Visibility exists, the two hold the same.
 - Commitments (the minimum term of a Subscription and its early-cancellation fee) are in their own list, `commitments`.
@@ -30,6 +30,8 @@ The Instance Admin has no export of a Household they do not belong to.
 | `payments` | Payment stored for a Subscription the requester may read (Recorded mode) |
 | `categories` | Category of the Household |
 | `payment_methods` | Payment method of the Household |
+| `tags` | Tag of the Household |
+| `subscription_tags` | Tag on a Subscription the requester may read |
 | `members` | Member of the Household |
 
 Each list is a table: the same columns in the same order in JSON and CSV. A text column that has no value is `null` in
@@ -106,6 +108,20 @@ later Price change never alters it.
 
 `id`, `name`. Only the label the User typed.
 
+### `tags`
+
+`id`, `name`. Only the name the User typed. Every Tag of the Household is here, including one no exported Subscription carries.
+
+### `subscription_tags`
+
+One row for each Tag a Subscription carries, so a Subscription with three Tags has three rows. Only the Tags of the Subscriptions in the export are here, so a Tag
+on a Subscription hidden from the requester is not.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `subscription_id` | integer | The Subscription (`subscriptions.id`). |
+| `tag_id` | integer | Its Tag (`tags.id`). |
+
 ### `members`
 
 `id`, `name`, `nickname` (text or null), `role` (`owner`, `editor` or `viewer`, or null for a Member nobody signs in as).
@@ -137,6 +153,8 @@ readable and a tool can read it by line.
   "payments": [],
   "categories": [],
   "payment_methods": [],
+  "tags": [],
+  "subscription_tags": [],
   "members": []
 }
 ```
@@ -148,7 +166,7 @@ readable and a tool can read it by line.
 
 ## CSV
 
-A ZIP file with `subscriptions.csv`, `price_history.csv`, `commitments.csv`, `payments.csv`, `categories.csv`, `payment_methods.csv` and `members.csv`, following
+A ZIP file with `subscriptions.csv`, `price_history.csv`, `commitments.csv`, `payments.csv`, `categories.csv`, `payment_methods.csv`, `tags.csv`, `subscription_tags.csv` and `members.csv`, following
 [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180). The ZIP's comment is `abonemen-export version 1`. It is one file per
 list because a spreadsheet holds one table.
 

@@ -35,6 +35,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, Member> $members
  * @property-read Collection<int, Category> $categories
  * @property-read Collection<int, PaymentMethod> $paymentMethods
+ * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, Subscription> $subscriptions
  * @property-read Collection<int, Payment> $payments
  */
@@ -122,6 +123,16 @@ class Household extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
+     * Get the Tags: free labels Subscriptions can carry.
+     *
+     * @return HasMany<Tag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
+    }
+
+    /**
      * Get the Subscriptions of this household.
      *
      * @return HasMany<Subscription, $this>
@@ -195,7 +206,7 @@ class Household extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * Hold every other change to this household's Categories or Payment methods back until the current transaction ends.
+     * Hold every other change to this household's Categories, Payment methods or Tags back until the current transaction ends.
      *
      * Their names are protected, so a name being unique is checked in memory, and changes must not interleave. Call it
      * first inside a transaction.

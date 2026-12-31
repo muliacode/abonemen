@@ -36,7 +36,7 @@ new #[Title('Export')] class extends Component
 <section class="w-full">
     <x-pages::households.layout :household="$household" :heading="__('Export')" :subheading="__('Take your data with you, in formats any program can read.')">
         <form method="get" class="space-y-6" data-test="export-form">
-            <p class="text-ink">{{ __('The export holds the Subscriptions, their price history, minimum terms and payments, Categories, Payment methods and Members of this Household that you can see.') }}</p>
+            <p class="text-ink">{{ __('The export holds the Subscriptions, their price history, minimum terms and payments, Categories, Payment methods, Tags and Members of this Household that you can see.') }}</p>
 
             @if ($this->canExportWhole)
                 <fieldset class="space-y-3">
