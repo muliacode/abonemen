@@ -222,8 +222,8 @@ new class extends Component {
     private function fillFromEnded(Subscription $ended): void
     {
         // Only an Ended one can be copied, and only by someone who may read it and add one.
-        abort_unless($ended->status === SubscriptionStatus::Ended, 404);
         Gate::authorize('copy', $ended);
+        abort_unless($ended->status === SubscriptionStatus::Ended, 404);
 
         $this->copiedFrom = $ended->name;
         $this->name = $ended->name;

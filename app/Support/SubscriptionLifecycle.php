@@ -189,8 +189,8 @@ class SubscriptionLifecycle
                     ->where('household_id', $household->id)
                     ->where('status', $status)
                     ->whereDate($column, '<=', $today->format('Y-m-d'))
-                    ->eachById(function (Subscription $subscription) use ($action, $today, &$moved) {
-                        $moved += $this->move($subscription, $action, null, $today);
+                    ->eachById(function (Subscription $subscription) use ($action, $column, $today, &$moved) {
+                        $moved += $this->move($subscription, $action, null, $today, $column);
                     });
             }
         });
@@ -230,13 +230,17 @@ class SubscriptionLifecycle
     /**
      * Change the stored Subscription for the move, only if it still has the status it was read with.
      *
+     * An automatic move also names the date column that made it due, and only goes ahead while that date has still
+     * come: someone may have set a new resume date in the meantime.
+     *
      * @return int 1 when it moved, 0 when it had already changed
      */
-    private function move(Subscription $subscription, LifecycleAction $action, ?string $date, CarbonImmutable $today): int
+    private function move(Subscription $subscription, LifecycleAction $action, ?string $date, CarbonImmutable $today, ?string $dueColumn = null): int
     {
         return Subscription::query()
             ->whereKey($subscription->getKey())
             ->where('status', $subscription->status)
+            ->when($dueColumn, fn ($query, $column) => $query->whereDate($column, '<=', $today->format('Y-m-d')))
             ->update([
                 'status' => $action->target()->value,
                 ...$this->changes($subscription, $action, $date, $today),

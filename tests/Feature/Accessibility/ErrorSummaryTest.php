@@ -47,6 +47,20 @@ class ErrorSummaryTest extends TestCase
         $this->assertSummaryLinksToInvalidFields($this->parse($html), ['name', 'email']);
     }
 
+    public function test_a_failed_lifecycle_dialog_lists_the_date_in_a_summary(): void
+    {
+        $user = User::factory()->withHousehold()->create();
+        $subscription = $this->subscriptionOf($user);
+
+        $html = Livewire::actingAs($user)->test('pages::subscriptions.show', ['current_household' => $user->currentHousehold, 'subscription' => $subscription->id])
+            ->call('start', 'pause')
+            ->set('date', '')
+            ->call('confirm')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['date'], 'lifecycle-');
+    }
+
     public function test_a_failed_registration_lists_each_invalid_field_in_a_summary(): void
     {
         $this->openRegistration();

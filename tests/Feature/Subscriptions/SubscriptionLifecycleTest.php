@@ -105,7 +105,7 @@ class SubscriptionLifecycleTest extends TestCase
     {
         $cases = [
             [SubscriptionStatus::Active, LifecycleAction::Resume, 'Only a paused Subscription can be resumed.'],
-            [SubscriptionStatus::Active, LifecycleAction::UndoCancel, 'Only a cancelled Subscription can be un-cancelled.'],
+            [SubscriptionStatus::Active, LifecycleAction::UndoCancel, 'Only a cancelled Subscription can have its cancellation undone.'],
             [SubscriptionStatus::Active, LifecycleAction::Activate, 'Only a trial can be marked as active.'],
             [SubscriptionStatus::Paused, LifecycleAction::Pause, 'Only an active Subscription can be paused.'],
             [SubscriptionStatus::Cancelled, LifecycleAction::Cancel, 'A Subscription that is already cancelled cannot be cancelled again.'],

@@ -86,7 +86,7 @@ final class LifecycleException extends RuntimeException
             LifecycleAction::Cancel => __('A Subscription that is already cancelled cannot be cancelled again.'),
             LifecycleAction::End => __('This Subscription has already ended.'),
             LifecycleAction::Resume => __('Only a paused Subscription can be resumed.'),
-            LifecycleAction::UndoCancel => __('Only a cancelled Subscription can be un-cancelled.'),
+            LifecycleAction::UndoCancel => __('Only a cancelled Subscription can have its cancellation undone.'),
         };
     }
 }

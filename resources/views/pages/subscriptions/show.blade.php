@@ -313,7 +313,7 @@ new class extends Component
 
         {{-- Only when there is something to say, so that the panel has no empty gap (see docs/accessibility.md). --}}
         @if (filled($status))
-            <x-status-message :message="$status" />
+            <x-status-message :message="$status" wire:key="lifecycle-status-{{ md5($status) }}" x-data x-init="$nextTick(() => $el.focus())" />
         @endif
     </section>
 
@@ -388,7 +388,7 @@ new class extends Component
                             name="date"
                             type="date"
                             :label="$pending === \App\Enums\LifecycleAction::Pause ? __('Starts again on') : __('Ends on')"
-                            :description="$pending === \App\Enums\LifecycleAction::Pause ? __('The day it becomes active again.') : __('The last day it counts as a cost.')"
+                            :description="$pending === \App\Enums\LifecycleAction::Pause ? __('The day it becomes active again.') : __('The day it ends. It counts as a cost until then.')"
                             required
                             data-test="lifecycle-date"
                         />
