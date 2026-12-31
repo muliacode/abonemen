@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Actions\Households\CreatedInvite;
 use App\Actions\Households\CreateInvite;
 use App\Enums\HouseholdRole;
+use App\Models\Subscription;
 use App\Models\User;
 use DOMDocument;
 use DOMXPath;
@@ -26,7 +27,7 @@ trait RendersPages
         return array_combine(
             $names = [
                 'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'reset password', 'two-factor challenge',
-                'verify email', 'confirm password', 'dashboard', 'profile', 'security', 'appearance', 'language',
+                'verify email', 'confirm password', 'dashboard', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
                 'households', 'household settings', 'household connections', 'household members', 'household categories', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
             ],
             array_map(fn (string $name) => [$name], $names),
@@ -72,6 +73,10 @@ trait RendersPages
             'verify email' => $this->actingAs(User::factory()->unverified()->create())->get(route('verification.notice')),
             'confirm password' => $this->actingAs($user)->get(route('password.confirm')),
             'dashboard' => $this->actingAs($user)->get(route('dashboard')),
+            'subscriptions' => $this->actingAs($user)->get(route('subscriptions.index', $user->currentHousehold)),
+            'add subscription' => $this->actingAs($user)->get(route('subscriptions.create', $user->currentHousehold)),
+            'subscription' => $this->actingAs($user)->get(route('subscriptions.show', [$user->currentHousehold, $this->subscriptionOf($user)->id])),
+            'edit subscription' => $this->actingAs($user)->get(route('subscriptions.edit', [$user->currentHousehold, $this->subscriptionOf($user)->id])),
             'profile' => $this->actingAs($user)->get(route('profile.edit')),
             'security' => $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit')),
             'appearance' => $this->actingAs($user)->get(route('appearance.edit')),
@@ -91,6 +96,17 @@ trait RendersPages
             'instance connections' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.connections')),
             'instance general' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.general')),
         };
+    }
+
+    private function subscriptionOf(User $user): Subscription
+    {
+        $household = $user->currentHousehold;
+
+        return Subscription::factory()->create([
+            'household_id' => $household->id,
+            'holder_id' => $user->members()->where('household_id', $household->id)->value('id'),
+            'category_id' => $household->fallbackCategory()->id,
+        ]);
     }
 
     private function inviteTo(User $owner): CreatedInvite

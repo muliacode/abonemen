@@ -74,7 +74,7 @@ class InviteController extends Controller
         }
 
         return redirect()
-            ->route('dashboard', ['current_household' => $member->household->ulid])
+            ->route('subscriptions.index', ['current_household' => $member->household->ulid])
             ->with('confirmation', __('You joined :household.', ['household' => $member->household->name]));
     }
 

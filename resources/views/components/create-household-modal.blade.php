@@ -40,7 +40,7 @@ new class extends Component {
 
         session()->flash('confirmation', __('Household created.'));
 
-        $this->redirectRoute('dashboard', ['current_household' => $household->ulid], navigate: true);
+        $this->redirectRoute('subscriptions.index', ['current_household' => $household->ulid], navigate: true);
     }
 }; ?>
 

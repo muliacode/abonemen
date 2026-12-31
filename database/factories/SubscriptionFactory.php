@@ -1,0 +1,47 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Enums\CycleUnit;
+use App\Enums\SubscriptionStatus;
+use App\Models\Category;
+use App\Models\Household;
+use App\Models\Member;
+use App\Models\Subscription;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<Subscription>
+ */
+class SubscriptionFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * The Holder and the Category belong to the same Household as the Subscription.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        $date = fake()->dateTimeBetween('+1 day', '+25 days')->format('Y-m-d');
+
+        return [
+            'household_id' => Household::factory(),
+            'holder_id' => fn (array $attributes) => Member::factory()->create(['household_id' => $attributes['household_id']])->id,
+            'category_id' => fn (array $attributes) => Category::factory()->create(['household_id' => $attributes['household_id']])->id,
+            'payment_method_id' => null,
+            'name' => fake()->unique()->words(2, true),
+            'notes' => null,
+            'url' => null,
+            'price_minor' => fake()->numberBetween(199, 4999),
+            'currency' => 'EUR',
+            'cycle_count' => 1,
+            'cycle_unit' => CycleUnit::Month,
+            'next_payment_date' => $date,
+            'cycle_start_date' => $date,
+            'renews_automatically' => true,
+            'status' => SubscriptionStatus::Active,
+        ];
+    }
+}

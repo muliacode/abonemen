@@ -62,6 +62,13 @@ _Avoid_: Subscriber, owner, account holder
 **Visibility**:
 Which Viewers and Contributors can see a Subscription: the Household's default (Visible to everyone, or Hidden from Viewers and Contributors), optionally overridden per Subscription. Roles with the Permission to see Restricted Subscriptions (Owner and Editor by default) see everything, and a Holder always sees what they hold.
 
+**Cycle**:
+How often a Subscription is paid: every N days, weeks, months or years. A monthly cycle that starts on the 31st falls on the last day of shorter months and returns to the 31st; a yearly one from 29 February falls on 28 February in common years.
+_Avoid_: Frequency, interval, billing period
+
+**Next payment date**:
+The date of a Subscription's next payment. It moves on by itself once it has passed, on the Household's own calendar day, except when the Subscription does not renew automatically: then it is the "renew by" date and stays until a person acts on it.
+
 **Subscription status**:
 Where a Subscription is in its lifecycle: Trial, Active, Paused, Cancelled or Ended.
 

@@ -9,6 +9,7 @@ use App\Enums\HouseholdRole;
 use App\Exceptions\MemberException;
 use App\Models\Household;
 use App\Models\Member;
+use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -204,22 +205,17 @@ class MemberRulesTest extends TestCase
 
     public function test_a_member_that_holds_subscriptions_cannot_be_removed(): void
     {
-        // Subscriptions arrive with their own ticket (#13), which implements Member::holdsSubscriptions() for real
-        // and replaces this stand-in with a Member that really holds one.
-        $holder = new class extends Member
-        {
-            protected $table = 'members';
-
-            public function holdsSubscriptions(): bool
-            {
-                return true;
-            }
-        };
         $child = app(SaveMember::class)->create($this->household, 'Robin');
-        $holder = $holder->newQuery()->findOrFail($child->id);
+        Subscription::factory()->create([
+            'household_id' => $this->household->id,
+            'holder_id' => $child->id,
+            'category_id' => $this->household->fallbackCategory()->id,
+        ]);
+
+        $this->assertTrue($child->holdsSubscriptions());
 
         try {
-            app(RemoveMember::class)->handle($holder);
+            app(RemoveMember::class)->handle($child);
             $this->fail('A Member must hand over its Subscriptions first.');
         } catch (MemberException $exception) {
             $this->assertSame(MemberException::HOLDS_SUBSCRIPTIONS, $exception->reason);
@@ -227,8 +223,19 @@ class MemberRulesTest extends TestCase
         }
     }
 
-    public function test_no_member_holds_subscriptions_until_subscriptions_exist(): void
+    public function test_a_member_that_holds_nothing_can_be_removed_once_it_has_handed_its_subscriptions_over(): void
     {
-        $this->assertFalse($this->ownerMember()->holdsSubscriptions());
+        $child = app(SaveMember::class)->create($this->household, 'Robin');
+        $subscription = Subscription::factory()->create([
+            'household_id' => $this->household->id,
+            'holder_id' => $child->id,
+            'category_id' => $this->household->fallbackCategory()->id,
+        ]);
+
+        $subscription->update(['holder_id' => $this->ownerMember()->id]);
+
+        $this->assertFalse($child->fresh()->holdsSubscriptions());
+        app(RemoveMember::class)->handle($child->fresh());
+        $this->assertModelMissing($child);
     }
 }

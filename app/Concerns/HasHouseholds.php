@@ -71,13 +71,14 @@ trait HasHouseholds
     }
 
     /**
-     * Get the page the user lands on: their current household's dashboard,
+     * Get the page the user lands on: their current household's Subscriptions (the dashboard is still a placeholder
+     * until #18 builds it, and then lands here instead),
      * or the households page when they do not belong to one yet.
      */
     public function homeUrl(): string
     {
         return $this->currentHousehold
-            ? route('dashboard', ['current_household' => $this->currentHousehold->ulid])
+            ? route('subscriptions.index', ['current_household' => $this->currentHousehold->ulid])
             : route('households.index');
     }
 

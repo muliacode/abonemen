@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, Member> $members
  * @property-read Collection<int, Category> $categories
  * @property-read Collection<int, PaymentMethod> $paymentMethods
+ * @property-read Collection<int, Subscription> $subscriptions
  */
 #[Fillable(['name', 'main_currency', 'timezone'])]
 #[Hidden(['data_key'])]
@@ -98,6 +99,16 @@ class Household extends Model implements HoldsWaitingProtectedValues
     public function paymentMethods(): HasMany
     {
         return $this->hasMany(PaymentMethod::class);
+    }
+
+    /**
+     * Get the Subscriptions of this household.
+     *
+     * @return HasMany<Subscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
     }
 
     /**

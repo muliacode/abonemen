@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Policies;
+
+use App\Enums\HouseholdPermission;
+use App\Enums\PermissionScope;
+use App\Models\Household;
+use App\Models\Subscription;
+use App\Models\User;
+
+/**
+ * Who may do what with a Household's Subscriptions. Every ability follows the scope of an existing permission
+ * (data.read, data.write), so the Contributor role, which holds data.write only for its own Subscriptions, needs
+ * no change here: it is a role with other scopes.
+ */
+class SubscriptionPolicy
+{
+    /**
+     * Determine whether the user can see the Household's Subscription list. The list itself shows only what they may read
+     * (see Subscription::scopeReadableBy).
+     */
+    public function viewAny(User $user, Household $household): bool
+    {
+        return $user->householdPermissionScopes($household, HouseholdPermission::ReadData) !== [];
+    }
+
+    /**
+     * Determine whether the user can read the Subscription.
+     *
+     * Visibility does not exist yet, so every Subscription is visible: a role that reads the visible ones reads all.
+     */
+    public function view(User $user, Subscription $subscription): bool
+    {
+        $scopes = $user->householdPermissionScopes($subscription->household, HouseholdPermission::ReadData);
+
+        return $this->reaches($scopes, $user, $subscription, [PermissionScope::All, PermissionScope::Visible]);
+    }
+
+    /**
+     * Determine whether the user can add a Subscription to the Household.
+     */
+    public function create(User $user, Household $household): bool
+    {
+        return $user->householdPermissionScopes($household, HouseholdPermission::WriteData) !== [];
+    }
+
+    /**
+     * Determine whether the user can change the Subscription.
+     */
+    public function update(User $user, Subscription $subscription): bool
+    {
+        $scopes = $user->householdPermissionScopes($subscription->household, HouseholdPermission::WriteData);
+
+        return $this->reaches($scopes, $user, $subscription, [PermissionScope::All]);
+    }
+
+    /**
+     * Determine whether the user can delete the Subscription for good.
+     */
+    public function delete(User $user, Subscription $subscription): bool
+    {
+        return $this->update($user, $subscription);
+    }
+
+    /**
+     * Determine whether the user can choose any Member as the Holder, when adding or changing a Subscription.
+     *
+     * It has its own ability so that a role that changes only its own Subscriptions cannot hand them to someone else.
+     */
+    public function assignHolder(User $user, Household $household): bool
+    {
+        return $user->hasHouseholdPermission($household, HouseholdPermission::WriteData, PermissionScope::All);
+    }
+
+    /**
+     * Whether one of the scopes reaches the Subscription: one of the given "everything" scopes, or Own when they hold it.
+     *
+     * @param  list<PermissionScope>  $scopes
+     * @param  list<PermissionScope>  $everything
+     */
+    private function reaches(array $scopes, User $user, Subscription $subscription, array $everything): bool
+    {
+        foreach ($everything as $scope) {
+            if (in_array($scope, $scopes, true)) {
+                return true;
+            }
+        }
+
+        return in_array(PermissionScope::Own, $scopes, true) && $subscription->isHeldBy($user);
+    }
+}
