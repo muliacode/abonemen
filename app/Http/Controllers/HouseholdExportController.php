@@ -17,7 +17,8 @@ class HouseholdExportController extends Controller
 {
     public function __invoke(Request $request, Household $household, string $format, HouseholdExport $export): StreamedResponse
     {
-        $scope = ExportScope::tryFrom($request->string('scope', ExportScope::Visible->value)->toString());
+        $requested = $request->input('scope', ExportScope::Visible->value);
+        $scope = is_string($requested) ? ExportScope::tryFrom($requested) : null;
 
         abort_if($scope === null, 404);
 
