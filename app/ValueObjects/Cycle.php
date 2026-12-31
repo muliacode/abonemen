@@ -94,15 +94,27 @@ final readonly class Cycle
      */
     public function paymentsInRange(DateTimeImmutable $start, DateTimeImmutable $from, DateTimeImmutable $until): int
     {
+        return count($this->datesInRange($start, $from, $until));
+    }
+
+    /**
+     * Get the dates of the payments from the first date up to, but not including, the last, oldest first.
+     *
+     * Like paymentsInRange, but for when each payment is wanted on its own, such as to price it by date.
+     *
+     * @return list<DateTimeImmutable>
+     */
+    public function datesInRange(DateTimeImmutable $start, DateTimeImmutable $from, DateTimeImmutable $until): array
+    {
         [$start, $from, $until] = [self::calendarDate($start), self::calendarDate($from), self::calendarDate($until)];
 
-        $payments = 0;
+        $dates = [];
 
-        for ($occurrence = $this->firstOccurrenceOnOrAfter($start, $from); $this->dateOf($start, $occurrence) < $until; $occurrence++) {
-            $payments++;
+        for ($occurrence = $this->firstOccurrenceOnOrAfter($start, $from); ($date = $this->dateOf($start, $occurrence)) < $until; $occurrence++) {
+            $dates[] = $date;
         }
 
-        return $payments;
+        return $dates;
     }
 
     /**

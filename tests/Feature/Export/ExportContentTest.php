@@ -109,7 +109,7 @@ class ExportContentTest extends TestCase
             ['id' => $this->household->ulid, 'name' => 'The Smiths', 'main_currency' => 'EUR', 'timezone' => 'Europe/Amsterdam'],
             $export['household'],
         );
-        $this->assertSame(['subscriptions', 'price_history', 'categories', 'payment_methods', 'members'], array_slice(array_keys($export), 5));
+        $this->assertSame(['subscriptions', 'price_history', 'commitments', 'categories', 'payment_methods', 'members'], array_slice(array_keys($export), 5));
 
         $this->assertCount(1, $export['subscriptions']);
         $this->assertSame([
@@ -162,7 +162,7 @@ class ExportContentTest extends TestCase
         $zip = $this->download('csv')->assertOk()->streamedContent();
         $read = $this->unzip($zip);
 
-        $this->assertSame(['subscriptions.csv', 'price_history.csv', 'categories.csv', 'payment_methods.csv', 'members.csv'], array_keys($read['files']));
+        $this->assertSame(['subscriptions.csv', 'price_history.csv', 'commitments.csv', 'categories.csv', 'payment_methods.csv', 'members.csv'], array_keys($read['files']));
         $this->assertSame('abonemen-export version 1', $read['comment']);
 
         $rows = $this->csvRows($read['files']['subscriptions.csv']);
@@ -432,6 +432,49 @@ class ExportContentTest extends TestCase
         $this->assertNotContains($elsewhere->id, array_column($this->jsonExport($this->owner, 'household')['price_history'], 'subscription_id'));
     }
 
+    public function test_the_commitments_hold_the_term_and_the_fee_of_each_subscription_that_has_one(): void
+    {
+        $fixed = $this->netflix(['commitment_ends_on' => '2027-09-20', 'commitment_renewal_months' => 12, 'commitment_fee' => ['type' => 'fixed', 'minor' => 4550, 'currency' => 'EUR']]);
+        $share = $this->netflix(['commitment_ends_on' => '2027-10-01', 'commitment_fee' => ['type' => 'share', 'hundredths' => 1250]]);
+        $none = $this->netflix(['commitment_ends_on' => '2027-11-01']);
+        $this->netflix();
+
+        $rows = $this->jsonExport()['commitments'];
+
+        $this->assertSame([
+            ['subscription_id' => $fixed->id, 'ends_on' => '2027-09-20', 'renewal_months' => 12, 'fee_kind' => 'fixed', 'fee_amount' => '45.50', 'fee_amount_minor' => 4550, 'fee_currency' => 'EUR', 'fee_percent' => null],
+            ['subscription_id' => $share->id, 'ends_on' => '2027-10-01', 'renewal_months' => null, 'fee_kind' => 'share', 'fee_amount' => null, 'fee_amount_minor' => null, 'fee_currency' => null, 'fee_percent' => '12.5'],
+            ['subscription_id' => $none->id, 'ends_on' => '2027-11-01', 'renewal_months' => null, 'fee_kind' => 'none', 'fee_amount' => null, 'fee_amount_minor' => null, 'fee_currency' => null, 'fee_percent' => null],
+        ], $rows);
+
+        $csv = $this->csvExport()['commitments'];
+
+        $this->assertSame(['subscription_id', 'ends_on', 'renewal_months', 'fee_kind', 'fee_amount', 'fee_amount_minor', 'fee_currency', 'fee_percent'], $csv[0]);
+        $this->assertSame([(string) $fixed->id, '2027-09-20', '12', 'fixed', '45.50', '4550', 'EUR', ''], $csv[1]);
+        $this->assertCount(4, $csv);
+    }
+
+    public function test_the_commitments_follow_the_same_read_scope_and_household_as_the_subscriptions(): void
+    {
+        $user = User::factory()->create();
+        $this->household->members()->create(['name' => $user->name, 'user_id' => $user->id]);
+        $role = Role::create(['name' => 'self-only', 'guard_name' => 'web', 'household_id' => $this->household->id]);
+        $role->givePermissionTo(Permission::findOrCreate(HouseholdPermission::ReadData->named(PermissionScope::Own), 'web'));
+        $user->assignHouseholdRole($this->household, 'self-only');
+        $user = $user->fresh();
+
+        $mine = $this->netflix(['holder_id' => $this->memberOf($user)->id, 'commitment_ends_on' => '2027-09-20']);
+        $notMine = $this->netflix(['commitment_ends_on' => '2027-09-20']);
+
+        $other = Household::factory()->create();
+        $otherOwner = $this->userWith(HouseholdRole::Owner, $other);
+        $elsewhere = $this->subscription(['holder_id' => $this->memberOf($otherOwner, $other)->id, 'category_id' => $other->fallbackCategory()->id, 'commitment_ends_on' => '2027-09-20'], $other);
+
+        $this->assertSame([$mine->id], array_column($this->jsonExport($user)['commitments'], 'subscription_id'));
+        $this->assertSame([$mine->id, $notMine->id], array_column($this->jsonExport($this->owner, 'household')['commitments'], 'subscription_id'));
+        $this->assertNotContains($elsewhere->id, array_column($this->jsonExport($this->owner, 'household')['commitments'], 'subscription_id'));
+    }
+
     public function test_the_lifecycle_dates_are_exported(): void
     {
         $this->netflix(['status' => SubscriptionStatus::Paused, 'resume_on' => '2027-03-01']);
@@ -451,7 +494,7 @@ class ExportContentTest extends TestCase
         {
             public function name(): string
             {
-                return 'commitments';
+                return 'insurances';
             }
 
             public function columns(): array
@@ -469,9 +512,9 @@ class ExportContentTest extends TestCase
         });
 
         $json = $this->jsonExport();
-        $this->assertSame([['subscription_id' => 1, 'fee' => 1299]], $json['commitments']);
-        $this->assertSame('commitments', array_key_last($json));
-        $this->assertArrayHasKey('commitments', $this->csvExport());
+        $this->assertSame([['subscription_id' => 1, 'fee' => 1299]], $json['insurances']);
+        $this->assertSame('insurances', array_key_last($json));
+        $this->assertArrayHasKey('insurances', $this->csvExport());
     }
 
     public function test_a_context_cannot_be_made_for_someone_who_may_not_export(): void

@@ -9,12 +9,15 @@ use App\Enums\CycleUnit;
 use App\Enums\HouseholdPermission;
 use App\Enums\PermissionScope;
 use App\Enums\SubscriptionStatus;
+use App\ValueObjects\Commitment;
 use App\ValueObjects\Cycle;
+use App\ValueObjects\EarlyCancellationFee;
 use App\ValueObjects\Money;
 use App\ValueObjects\PriceHistory;
 use App\ValueObjects\PricePoint;
 use Carbon\CarbonImmutable;
 use Database\Factories\SubscriptionFactory;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,6 +52,9 @@ use Illuminate\Support\Carbon;
  * @property SubscriptionStatus $status
  * @property CarbonImmutable|null $resume_on
  * @property CarbonImmutable|null $ends_on
+ * @property CarbonImmutable|null $commitment_ends_on
+ * @property int|null $commitment_renewal_months
+ * @property array<string, int|string>|null $commitment_fee
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Household $household
@@ -60,6 +66,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'household_id', 'holder_id', 'category_id', 'payment_method_id', 'name', 'notes', 'url', 'price_minor', 'currency',
     'cycle_count', 'cycle_unit', 'next_payment_date', 'cycle_start_date', 'renews_automatically', 'status', 'resume_on', 'ends_on',
+    'commitment_ends_on', 'commitment_renewal_months', 'commitment_fee',
 ])]
 class Subscription extends Model implements HoldsWaitingProtectedValues
 {
@@ -85,6 +92,9 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
             'status' => SubscriptionStatus::class,
             'resume_on' => 'date',
             'ends_on' => 'date',
+            'commitment_ends_on' => 'date',
+            'commitment_renewal_months' => 'integer',
+            'commitment_fee' => ProtectedAttribute::class.':household,,json',
         ];
     }
 
@@ -126,6 +136,65 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     public function priceOn(DateTimeInterface $date): Money
     {
         return $this->priceHistory()->on($date);
+    }
+
+    /**
+     * Get its Commitment (the minimum term), or null when it has none.
+     */
+    public function commitment(): ?Commitment
+    {
+        if ($this->commitment_ends_on === null) {
+            return null;
+        }
+
+        return new Commitment(
+            new DateTimeImmutable($this->commitment_ends_on->format('Y-m-d')),
+            $this->commitment_renewal_months,
+            $this->commitment_fee === null ? EarlyCancellationFee::none() : EarlyCancellationFee::fromArray($this->commitment_fee),
+        );
+    }
+
+    /**
+     * Get what ending on the date is expected to cost in early-cancellation fee, or null when there is no Commitment
+     * or the amount is not known (a share of payments in more than one currency).
+     *
+     * This is information to show before cancelling, and the one way to ask for it. It is never added to a price, a
+     * payment or a total: nothing that adds up money reads the Commitment.
+     */
+    public function expectedEarlyCancellationFee(DateTimeInterface $endsOn): ?Money
+    {
+        return $this->commitment()?->expectedFee(
+            $this->cycle(),
+            new DateTimeImmutable($this->cycle_start_date->format('Y-m-d')),
+            $this->priceHistory(),
+            new DateTimeImmutable($endsOn->format('Y-m-d')),
+        );
+    }
+
+    /**
+     * Get the dates on or after the day by which it must be cancelled to avoid being charged for the next period, each
+     * under the name of what sets it, so that a list can say why. Empty when nothing is ahead or it can no longer be cancelled.
+     *
+     * - 'commitment': the commitment end date, while it is today or still ahead.
+     *
+     * A Trial's cancel-by date (#15) is added here as a second entry, so that "needs action" and Reminders ask this one
+     * method and take the earliest.
+     *
+     * @return array<string, CarbonImmutable>
+     */
+    public function cancelByDates(CarbonImmutable $today): array
+    {
+        if (! in_array($this->status, [SubscriptionStatus::Trial, SubscriptionStatus::Active, SubscriptionStatus::Paused], true)) {
+            return [];
+        }
+
+        $dates = [];
+
+        if ($this->commitment_ends_on !== null && $this->commitment_ends_on->format('Y-m-d') >= $today->format('Y-m-d')) {
+            $dates['commitment'] = $this->commitment_ends_on;
+        }
+
+        return $dates;
     }
 
     /**

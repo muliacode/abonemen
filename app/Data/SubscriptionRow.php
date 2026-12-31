@@ -37,6 +37,8 @@ readonly class SubscriptionRow
         public ?string $url,
         public bool $showsNextDate = true,
         public ?string $statusNote = null,
+        public ?string $commitmentTerm = null,
+        public ?string $commitmentFee = null,
     ) {
         //
     }
@@ -71,7 +73,50 @@ readonly class SubscriptionRow
             url: $subscription->url,
             showsNextDate: in_array($subscription->status, [SubscriptionStatus::Active, SubscriptionStatus::Trial], true),
             statusNote: self::statusNote($subscription),
+            commitmentTerm: self::commitmentTerm($subscription, $today),
+            commitmentFee: self::commitmentFee($subscription, $locale),
         );
+    }
+
+    /**
+     * Say how long the minimum term runs, when there is one: "Until 1 June 2027. Renews for 12 months."
+     */
+    private static function commitmentTerm(Subscription $subscription, string $today): ?string
+    {
+        $commitment = $subscription->commitment();
+
+        if ($commitment === null) {
+            return null;
+        }
+
+        $end = CarbonImmutable::instance($commitment->endsOn)->isoFormat('D MMMM YYYY');
+
+        $term = $commitment->endsOn->format('Y-m-d') < $today
+            ? __('Ended on :date.', ['date' => $end])
+            : __('Until :date.', ['date' => $end]);
+
+        return $commitment->renewalMonths === null
+            ? $term
+            : $term.' '.trans_choice('Renews for :count month.|Renews for :count months.', $commitment->renewalMonths);
+    }
+
+    /**
+     * Say what cancelling inside the minimum term costs, in the plain words it was given in. It is information only and is
+     * never added to a total.
+     */
+    private static function commitmentFee(Subscription $subscription, string $locale): ?string
+    {
+        $fee = $subscription->commitment()?->fee;
+
+        if ($fee === null) {
+            return null;
+        }
+
+        return match ($fee->kind()) {
+            'fixed' => $fee->fixedAmount()->format($locale),
+            'share' => __(':percent% of the remaining payments', ['percent' => $fee->percent()]),
+            default => __('None'),
+        };
     }
 
     /**

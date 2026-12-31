@@ -335,6 +335,21 @@ class ErrorSummaryTest extends TestCase
         $this->assertSummaryLinksToInvalidFields($this->parse($html), ['name', 'price', 'nextPaymentDate']);
     }
 
+    public function test_a_subscription_with_a_fee_but_no_minimum_term_end_names_the_fields_in_the_summary(): void
+    {
+        $editor = User::factory()->withHousehold()->create();
+
+        $html = Livewire::actingAs($editor)->test('subscription-form', ['household' => $editor->currentHousehold])
+            ->set('name', 'Adobe')
+            ->set('price', '15.00')
+            ->set('nextPaymentDate', '2027-03-20')
+            ->set('feeKind', 'fixed')
+            ->call('save')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['commitmentEndsOn', 'feeValue']);
+    }
+
     public function test_adding_a_member_without_a_name_names_the_name_field_in_the_summary(): void
     {
         $owner = User::factory()->withHousehold()->create();

@@ -9,6 +9,8 @@ use App\Models\Household;
 use App\Models\Member;
 use App\Models\Subscription;
 use App\Rules\SubscriptionRules;
+use App\ValueObjects\Commitment;
+use App\ValueObjects\EarlyCancellationFee;
 use App\ValueObjects\Money;
 use App\ValueObjects\Cycle;
 use Carbon\CarbonImmutable;
@@ -59,6 +61,25 @@ new class extends Component {
     public string $notes = '';
 
     /**
+     * The minimum term: the day it ends, for how many months it renews by itself (optional), and the fee for cancelling
+     * inside it: none, a fixed amount or a share of the remaining payments, with the one value that kind needs.
+     */
+    public string $commitmentEndsOn = '';
+
+    public string $commitmentRenewalMonths = '';
+
+    public string $feeKind = 'none';
+
+    public string $feeValue = '';
+
+    /**
+     * The currency a fixed fee is in. A new fee takes the currency of the price; one that was stored keeps its own, so
+     * that saving something else after a Price change to another currency never re-reads the fee in it.
+     */
+    #[Locked]
+    public ?string $feeCurrency = null;
+
+    /**
      * The name of the ended Subscription this one is being copied from, when it is; shown so that it is clear where the
      * values come from.
      */
@@ -107,6 +128,15 @@ new class extends Component {
         $this->renewsAutomatically = $model->renews_automatically;
         $this->url = (string) $model->url;
         $this->notes = (string) $model->notes;
+        $this->fillCommitment($model->commitment());
+    }
+
+    /**
+     * Choosing the kind of fee again starts it afresh, in the currency of the price.
+     */
+    public function updatedFeeKind(): void
+    {
+        $this->feeCurrency = null;
     }
 
     public function save(SaveSubscription $save): void
@@ -122,6 +152,9 @@ new class extends Component {
             $this->holderId = $subscription?->holder_id ?? $this->ownMemberId();
         }
 
+        // The rest of the minimum term only means something once there is a day it ends.
+        $termGiven = filled($this->commitmentRenewalMonths) || $this->feeKind !== 'none';
+
         $validated = $this->validate([
             'name' => SubscriptionRules::name(),
             'price' => SubscriptionRules::price($this->currency),
@@ -134,7 +167,15 @@ new class extends Component {
             'paymentMethodId' => SubscriptionRules::paymentMethod($this->household),
             'url' => SubscriptionRules::url(),
             'notes' => SubscriptionRules::notes(),
-        ]);
+            'commitmentEndsOn' => SubscriptionRules::commitmentEnd($termGiven),
+            'commitmentRenewalMonths' => SubscriptionRules::commitmentRenewalMonths(),
+            'feeKind' => SubscriptionRules::feeKind(),
+            ...match ($this->feeKind) {
+                'fixed' => ['feeValue' => SubscriptionRules::feeAmount($this->feeCurrency ?? $this->currency)],
+                'share' => ['feeValue' => SubscriptionRules::feeShare()],
+                default => [],
+            },
+        ], ['commitmentEndsOn.required' => __('Enter the day the minimum term ends.')]);
 
         $details = new SubscriptionDetails(
             name: trim($validated['name']),
@@ -147,6 +188,7 @@ new class extends Component {
             notes: filled($validated['notes']) ? $validated['notes'] : null,
             url: filled($validated['url']) ? $validated['url'] : null,
             renewsAutomatically: $this->renewsAutomatically,
+            commitment: $this->commitmentFrom($validated),
         );
 
         try {
@@ -211,7 +253,7 @@ new class extends Component {
     public function opensDetails(): bool
     {
         return $this->subscriptionId !== null
-            || $this->getErrorBag()->hasAny(['holderId', 'categoryId', 'paymentMethodId', 'url', 'notes']);
+            || $this->getErrorBag()->hasAny(['holderId', 'categoryId', 'paymentMethodId', 'url', 'notes', 'commitmentEndsOn', 'commitmentRenewalMonths', 'feeKind', 'feeValue']);
     }
 
     /**
@@ -245,6 +287,48 @@ new class extends Component {
         if ($this->canChooseHolder) {
             $this->holderId = $ended->holder_id;
         }
+    }
+
+    /**
+     * Put what the Subscription has on the form as it is typed.
+     */
+    private function fillCommitment(?Commitment $commitment): void
+    {
+        if ($commitment === null) {
+            return;
+        }
+
+        $this->commitmentEndsOn = $commitment->endsOn->format('Y-m-d');
+        $this->commitmentRenewalMonths = (string) $commitment->renewalMonths;
+        $this->feeKind = $commitment->fee->kind();
+        $this->feeCurrency = $commitment->fee->fixedAmount()?->currency;
+        $this->feeValue = match ($this->feeKind) {
+            'fixed' => $this->priceText($commitment->fee->fixedAmount()),
+            'share' => (string) $commitment->fee->percent(),
+            default => '',
+        };
+    }
+
+    /**
+     * Read the validated minimum term, or null when no end date was given.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function commitmentFrom(array $validated): ?Commitment
+    {
+        if (blank($validated['commitmentEndsOn'])) {
+            return null;
+        }
+
+        return new Commitment(
+            new DateTimeImmutable($validated['commitmentEndsOn']),
+            filled($validated['commitmentRenewalMonths']) ? (int) $validated['commitmentRenewalMonths'] : null,
+            match ($validated['feeKind']) {
+                'fixed' => EarlyCancellationFee::fixed(SubscriptionRules::money($validated['feeValue'], $this->feeCurrency ?? $validated['currency'])),
+                'share' => SubscriptionRules::share($validated['feeValue']),
+                default => EarlyCancellationFee::none(),
+            },
+        );
     }
 
     private function subscription(int $id): Subscription
@@ -342,6 +426,31 @@ new class extends Component {
             <flux:input id="url" error:id="error-url" wire:model="url" type="url" :label="__('Web address')" :description="__('For example the page where you can cancel it.')" autocomplete="off" data-test="subscription-url" />
 
             <flux:textarea id="notes" error:id="error-notes" wire:model="notes" rows="3" :label="__('Notes')" data-test="subscription-notes" />
+
+            {{-- A quiet section: nothing here is needed, and the fee is only asked for once a kind is chosen. --}}
+            <fieldset class="space-y-4 rounded-xl border border-zinc-300 p-4" data-test="subscription-minimum-term">
+                <legend class="px-1 text-base font-semibold">{{ __('Minimum term') }}</legend>
+
+                <p class="text-sm text-muted">{{ __('Some plans cannot be cancelled for free before a certain day. Leave this empty if yours can.') }}</p>
+
+                <flux:input id="commitmentEndsOn" error:id="error-commitmentEndsOn" wire:model="commitmentEndsOn" type="date" :label="__('Minimum term ends on')" data-test="subscription-commitment-ends-on" />
+
+                <flux:input id="commitmentRenewalMonths" error:id="error-commitmentRenewalMonths" wire:model="commitmentRenewalMonths" type="number" min="1" max="120" inputmode="numeric" :label="__('Renews automatically for … months')" :description="__('Optional. Leave empty if it does not renew by itself.')" data-test="subscription-commitment-renewal-months" />
+
+                <flux:radio.group id="feeKind" wire:model.live="feeKind" :label="__('Fee if I cancel early')" data-test="subscription-fee-kind">
+                    <flux:radio value="none" :label="__('None')" />
+                    <flux:radio value="fixed" :label="__('A fixed amount')" />
+                    <flux:radio value="share" :label="__('A share of the remaining payments')" />
+                </flux:radio.group>
+
+                @if ($feeKind === 'fixed')
+                    <flux:input id="feeValue" error:id="error-feeValue" wire:model="feeValue" inputmode="decimal" :label="__('Fee')" :description="__('In :currency.', ['currency' => $feeCurrency ?? $currency])" autocomplete="off" data-test="subscription-fee-value" />
+                @elseif ($feeKind === 'share')
+                    <flux:input id="feeValue" error:id="error-feeValue" wire:model="feeValue" inputmode="decimal" :label="__('Share, in percent')" :description="__('Use 100 if cancelling early means paying everything that is left.')" autocomplete="off" data-test="subscription-fee-value" />
+                @endif
+
+                <p class="text-sm text-muted">{{ __('The fee is only a warning when you cancel. It is never added to your totals.') }}</p>
+            </fieldset>
         </div>
     </div>
 

@@ -16,6 +16,7 @@ class ExportRegistry
     public const PARTS = [
         SubscriptionsPart::class,
         PriceHistoryPart::class,
+        CommitmentsPart::class,
         CategoriesPart::class,
         PaymentMethodsPart::class,
         MembersPart::class,

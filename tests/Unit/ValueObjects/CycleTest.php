@@ -277,4 +277,15 @@ class CycleTest extends TestCase
             range(0, $count - 1),
         );
     }
+
+    public function test_the_dates_in_a_range_are_each_payment_from_the_first_date_up_to_but_not_including_the_last(): void
+    {
+        $cycle = new Cycle(1, CycleUnit::Month);
+        $start = new DateTimeImmutable('2026-01-31');
+
+        $dates = array_map(fn (DateTimeImmutable $date) => $date->format('Y-m-d'), $cycle->datesInRange($start, new DateTimeImmutable('2026-02-01'), new DateTimeImmutable('2026-05-31')));
+
+        $this->assertSame(['2026-02-28', '2026-03-31', '2026-04-30'], $dates);
+        $this->assertSame([], $cycle->datesInRange($start, new DateTimeImmutable('2026-05-31'), new DateTimeImmutable('2026-05-31')));
+    }
 }
