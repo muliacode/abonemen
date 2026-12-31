@@ -148,3 +148,9 @@ The dashboard list of Trials ending or cancel-by dates approaching, Paused Subsc
 
 **Follow**:
 A standing request by a User to receive Reminders for the whole Household, one Member, or one Subscription. Possible only for what that User can see.
+
+### Export
+
+**Export**:
+A download of a Household's data in open formats: JSON, and CSV as a ZIP file with one file per list. It holds only what the requesting User may read, decrypted for them at that moment, and never anything of another Household. An Owner may instead export the whole Household. The formats and their version are in `docs/export-format.md`.
+_Avoid_: Backup (a platform-wide, Instance Admin matter), report

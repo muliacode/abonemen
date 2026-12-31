@@ -69,6 +69,27 @@ class HouseholdPolicy
     }
 
     /**
+     * Determine whether the user can export what they may read of the household.
+     *
+     * It follows the permission to read, so whoever may read anything may take it with them. What goes into the export is
+     * decided by the same read scope as the lists (see App\Export\ExportContext).
+     */
+    public function export(User $user, Household $household): bool
+    {
+        return $this->readData($user, $household);
+    }
+
+    /**
+     * Determine whether the user can export the whole household, whatever is hidden from others.
+     *
+     * That is the Owner's: the permission to manage the household.
+     */
+    public function exportWhole(User $user, Household $household): bool
+    {
+        return $this->export($user, $household) && $this->update($user, $household);
+    }
+
+    /**
      * Determine whether the user can add, rename and delete the household's Categories.
      *
      * Everyone in the household can see them. Changing them takes the permission to change all of the household's
