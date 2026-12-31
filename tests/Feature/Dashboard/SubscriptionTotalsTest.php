@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Dashboard;
 
+use App\Data\DashboardFigures;
 use App\Enums\CycleUnit;
 use App\Enums\SubscriptionStatus;
 use App\Models\Subscription;
@@ -44,9 +45,9 @@ class SubscriptionTotalsTest extends TestCase
         ]);
     }
 
-    private function figures(?CarbonImmutable $today = null): \App\Data\DashboardFigures
+    private function figures(?CarbonImmutable $today = null): DashboardFigures
     {
-        return (new SubscriptionTotals)->of(Subscription::query()->with('prices')->get(), $today ?? $this->today);
+        return app(SubscriptionTotals::class)->of(Subscription::query()->with('prices')->get(), $today ?? $this->today);
     }
 
     /**

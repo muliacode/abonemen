@@ -2,11 +2,16 @@
 
 namespace Tests\Feature\Dashboard;
 
+use App\Data\ConvertingTrial;
 use App\Enums\CycleUnit;
 use App\Enums\HouseholdRole;
 use App\Enums\SubscriptionStatus;
 use App\Models\Household;
+use App\Models\Subscription;
 use App\Models\User;
+use App\Support\TrialConversions;
+use App\ValueObjects\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -156,5 +161,38 @@ class DashboardPageTest extends TestCase
     public function test_someone_outside_the_household_is_refused(): void
     {
         $this->actingAs(User::factory()->withHousehold()->create())->get(route('dashboard', $this->household))->assertForbidden();
+    }
+
+    public function test_trials_set_to_convert_are_a_quiet_line_outside_the_totals(): void
+    {
+        $this->add('Netflix', 1000);
+        $trial = $this->subscription(['name' => 'Disney', 'price_minor' => 1199, 'status' => SubscriptionStatus::Trial]);
+
+        // The resolver (#15) tells which Trials convert; the page only prints what it is given.
+        $this->app->instance(TrialConversions::class, new class($trial) extends TrialConversions
+        {
+            public function __construct(private Subscription $trial) {}
+
+            public function of(Subscription $subscription): ?ConvertingTrial
+            {
+                return $subscription->is($this->trial)
+                    ? new ConvertingTrial($subscription, CarbonImmutable::parse('2026-06-22'), Money::ofMinor(1199, 'EUR'))
+                    : null;
+            }
+        });
+
+        $this->dashboard()
+            ->assertSee('Will start billing')
+            ->assertSee('Disney')
+            ->assertSee('11.99 EUR every month, from Monday 22 June')
+            ->assertSee('About 10.00 EUR a month')
+            ->assertDontSee('About 21.99');
+    }
+
+    public function test_the_trial_line_is_left_out_when_no_trial_will_convert(): void
+    {
+        $this->add('Netflix', 1000);
+
+        $this->dashboard()->assertDontSee('Will start billing');
     }
 }

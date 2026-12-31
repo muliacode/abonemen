@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Data\ConvertingTrial;
 use App\Data\CurrencyTotal;
 use App\Data\DashboardFigures;
 use App\Data\UpcomingPayment;
@@ -20,7 +21,8 @@ use DateTimeImmutable;
  * (the price valid on the day the money is for) and the cycle arithmetic by Cycle (a year is 1/12 a month, 52/12 and
  * 365/12 for weeks and days).
  *
- * Trials are not here: they are not a cost until they start billing (see the Trial line of the dashboard).
+ * Trials are not in the totals: they are not a cost until they start billing. The ones set to convert are listed apart,
+ * as information (see TrialConversions).
  *
  * Where payments fall: an automatically renewing Subscription pays on its cycle, counted from the day the cycle began;
  * one that is renewed by hand has a single date, its "renew by" date. Past payments this month count as due this month
@@ -33,6 +35,11 @@ class SubscriptionTotals
      */
     public const COMING_UP_DAYS = 30;
 
+    public function __construct(private TrialConversions $trials)
+    {
+        //
+    }
+
     /**
      * @param  iterable<Subscription>  $subscriptions  With their prices loaded
      * @param  CarbonImmutable  $today  The calendar day in the Household's time zone
@@ -44,6 +51,7 @@ class SubscriptionTotals
         $monthly = [];
         $due = [];
         $comingUp = [];
+        $willConvert = [];
 
         foreach ($subscriptions as $subscription) {
             if ($subscription->countsAsCostOn($today)) {
@@ -58,9 +66,15 @@ class SubscriptionTotals
             if ($next = $this->nextPayment($subscription, $today)) {
                 $comingUp[] = $next;
             }
+
+            if ($trial = $this->trials->of($subscription)) {
+                $willConvert[] = $trial;
+            }
         }
 
         usort($comingUp, fn (UpcomingPayment $a, UpcomingPayment $b) => [$a->date, mb_strtolower($a->subscription->name)] <=> [$b->date, mb_strtolower($b->subscription->name)]);
+
+        usort($willConvert, fn (ConvertingTrial $a, ConvertingTrial $b) => [$a->startsOn, mb_strtolower($a->subscription->name)] <=> [$b->startsOn, mb_strtolower($b->subscription->name)]);
 
         $currencies = array_unique([...array_keys($monthly), ...array_keys($due)]);
         sort($currencies);
@@ -72,6 +86,7 @@ class SubscriptionTotals
                 Money::ofMinor($due[$currency] ?? 0, $currency),
             ), $currencies),
             comingUp: $comingUp,
+            willConvert: $willConvert,
         );
     }
 
