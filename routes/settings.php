@@ -32,6 +32,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('settings/households/{household}', 'pages::households.edit')->name('households.edit');
         Route::livewire('settings/households/{household}/connections', 'pages::households.connections')->name('households.connections');
         Route::livewire('settings/households/{household}/members', 'pages::households.members')->name('households.members');
+        Route::livewire('settings/households/{household}/categories', 'pages::households.categories')->name('households.categories');
     });
 });
 

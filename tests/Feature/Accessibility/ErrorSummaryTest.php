@@ -6,6 +6,7 @@ use App\Actions\Households\CreatedInvite;
 use App\Actions\Households\CreateInvite;
 use App\Enums\Connection;
 use App\Enums\HouseholdRole;
+use App\Models\PaymentMethod;
 use App\Models\User;
 use App\Support\Connections;
 use DOMElement;
@@ -282,6 +283,31 @@ class ErrorSummaryTest extends TestCase
             ->html();
 
         $this->assertSummaryLinksToInvalidFields($this->parse($html), ['confirmed']);
+    }
+
+    public function test_adding_a_category_without_a_name_names_the_name_field_in_the_summary(): void
+    {
+        $editor = User::factory()->withHousehold()->create();
+
+        $html = Livewire::actingAs($editor)->test('household-list', ['household' => $editor->currentHousehold, 'kind' => 'category'])
+            ->call('add')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['newName'], 'category-');
+    }
+
+    public function test_renaming_a_payment_method_to_a_card_number_names_the_field_in_the_summary(): void
+    {
+        $editor = User::factory()->withHousehold()->create();
+        $method = PaymentMethod::factory()->for($editor->currentHousehold)->create();
+
+        $html = Livewire::actingAs($editor)->test('household-list', ['household' => $editor->currentHousehold, 'kind' => 'payment-method'])
+            ->call('edit', $method->id)
+            ->set('editName', '4111 1111 1111 1111')
+            ->call('saveEdit')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['editName'], 'payment-method-edit-');
     }
 
     public function test_adding_a_member_without_a_name_names_the_name_field_in_the_summary(): void

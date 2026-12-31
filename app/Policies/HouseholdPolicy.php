@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\HouseholdPermission;
+use App\Enums\PermissionScope;
 use App\Models\Household;
 use App\Models\User;
 
@@ -65,5 +66,26 @@ class HouseholdPolicy
     public function writeData(User $user, Household $household): bool
     {
         return $user->householdPermissionScopes($household, HouseholdPermission::WriteData) !== [];
+    }
+
+    /**
+     * Determine whether the user can add, rename and delete the household's Categories.
+     *
+     * Everyone in the household can see them. Changing them takes the permission to change all of the household's
+     * data, which the Owner and the Editor hold.
+     */
+    public function manageCategories(User $user, Household $household): bool
+    {
+        return $user->hasHouseholdPermission($household, HouseholdPermission::WriteData, PermissionScope::All);
+    }
+
+    /**
+     * Determine whether the user can add, rename and delete the household's Payment methods.
+     *
+     * It has its own ability so that a role can be given one without the other later, without touching any check.
+     */
+    public function managePaymentMethods(User $user, Household $household): bool
+    {
+        return $user->hasHouseholdPermission($household, HouseholdPermission::WriteData, PermissionScope::All);
     }
 }
