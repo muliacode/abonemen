@@ -31,7 +31,7 @@ class AuthenticationTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect("/{$user->currentHousehold->ulid}/subscriptions");
+            ->assertRedirect("/{$user->currentHousehold->ulid}/dashboard");
 
         $this->assertAuthenticated();
     }
@@ -46,7 +46,7 @@ class AuthenticationTest extends TestCase
         ])->assertRedirect(route('households.index', absolute: false));
     }
 
-    public function test_passkey_login_response_redirects_to_the_current_household_subscriptions(): void
+    public function test_passkey_login_response_redirects_to_the_current_household_dashboard(): void
     {
         $user = User::factory()->withHousehold()->create();
 
@@ -59,7 +59,7 @@ class AuthenticationTest extends TestCase
         $jsonResponse = app(PasskeyLoginResponse::class)->toResponse($request);
 
         $this->assertSame(
-            route('subscriptions.index', ['current_household' => $user->currentHousehold->ulid]),
+            route('dashboard', ['current_household' => $user->currentHousehold->ulid]),
             $jsonResponse->getData()->redirect,
         );
     }

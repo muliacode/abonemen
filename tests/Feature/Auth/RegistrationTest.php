@@ -68,7 +68,7 @@ class RegistrationTest extends TestCase
         $household = $user->currentHousehold;
 
         $response->assertSessionHasNoErrors()
-            ->assertRedirect(route('subscriptions.index', ['current_household' => $household->ulid], absolute: false));
+            ->assertRedirect(route('dashboard', ['current_household' => $household->ulid], absolute: false));
 
         $this->assertAuthenticatedAs($user);
         $this->assertSame("John Doe's household", $household->name);
