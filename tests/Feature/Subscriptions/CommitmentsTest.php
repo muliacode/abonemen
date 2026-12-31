@@ -10,10 +10,12 @@ use App\Models\Category;
 use App\Models\Household;
 use App\Models\Member;
 use App\Models\Subscription;
+use App\Models\User;
 use App\Support\SubscriptionLifecycle;
 use App\ValueObjects\Money;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
@@ -54,12 +56,12 @@ class CommitmentsTest extends TestCase
         ]);
     }
 
-    private function form(?Subscription $subscription = null, ?\App\Models\User $as = null): Testable
+    private function form(?Subscription $subscription = null, ?User $as = null): Testable
     {
         return Livewire::actingAs($as ?? $this->owner)->test('subscription-form', ['household' => $this->household, 'subscription' => $subscription?->id]);
     }
 
-    private function page(Subscription $subscription, ?\App\Models\User $as = null): Testable
+    private function page(Subscription $subscription, ?User $as = null): Testable
     {
         return Livewire::actingAs($as ?? $this->owner)->test('pages::subscriptions.show', ['current_household' => $this->household, 'subscription' => $subscription->id]);
     }
@@ -455,7 +457,7 @@ class CommitmentsTest extends TestCase
         $this->artisan('subscriptions:roll-commitments')->expectsOutputToContain('Rolled 1 Commitment(s) forward.')->assertSuccessful();
 
         $this->assertSame('2028-03-10', Subscription::sole()->commitment_ends_on->format('Y-m-d'));
-        $this->assertTrue(collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->contains(fn ($event) => str_contains($event->command, 'subscriptions:roll-commitments')));
+        $this->assertTrue(collect(app(Schedule::class)->events())->contains(fn ($event) => str_contains($event->command, 'subscriptions:roll-commitments')));
     }
 
     public function test_rolling_needs_no_household_key(): void

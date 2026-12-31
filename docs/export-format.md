@@ -12,7 +12,7 @@ renaming a column, raises it; adding a column or a list does not, so a reader mu
   methods and Members, which every Member sees.
 - An Owner can instead choose **Whole Household**: everything in the Household, including anything hidden from other
   Members. Until Visibility exists, the two hold the same.
-- Commitments are not in version 1 yet: they arrive with their own list when Commitments exist.
+- Commitments (the minimum term of a Subscription and its early-cancellation fee) are in their own list, `commitments`.
 - Nothing from another Household. Nothing about a User behind a Member (no email address, no password). Nothing
   stored on the platform for its operation.
 - Protected values (names, notes, URLs, prices) are decrypted for the User who asks, at the moment they ask, and
@@ -26,6 +26,7 @@ The Instance Admin has no export of a Household they do not belong to.
 | --- | --- |
 | `subscriptions` | Subscription the requester may read |
 | `price_history` | Price a Subscription has had, from its first price on |
+| `commitments` | Subscription the requester may read that has a Commitment |
 | `categories` | Category of the Household |
 | `payment_methods` | Payment method of the Household |
 | `members` | Member of the Household |
@@ -67,6 +68,20 @@ One row per price a Subscription has had: its first price and each Price change 
 | `effective_from` | date | The day the price starts to apply. |
 | `price`, `price_minor`, `currency` | text, integer, text | As in `subscriptions`. |
 
+### `commitments`
+
+One row per exported Subscription that has a Commitment (a minimum term). A Subscription without one has no row. The fee is what
+cancelling early is expected to cost: information only, never a payment, and not part of any amount in `subscriptions`.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `subscription_id` | integer | The Subscription (`subscriptions.id`). |
+| `ends_on` | date | The commitment end date. Cancelling on that day, or later, costs no fee. |
+| `renewal_months` | integer or null | For how many months it rolls over by itself when it ends; null when it does not. |
+| `fee_kind` | text | `none`, `fixed` (a fixed amount) or `share` (a share of the payments remaining in the Commitment). |
+| `fee_amount`, `fee_amount_minor`, `fee_currency` | text, integer, text | For `fixed` only, written like a price (`45.00`, `4500`, `EUR`); otherwise null. |
+| `fee_percent` | text or null | For `share` only: the percentage as typed, such as `50` or `12.5`; otherwise null. |
+
 ### `categories`
 
 `id`, `name`, `is_fallback` (boolean: the Category that Subscriptions without one fall back to).
@@ -102,6 +117,7 @@ readable and a tool can read it by line.
     {"id": 7, "name": "Netflix", "price": "12.99", "price_minor": 1299, "currency": "EUR", "...": "..."}
   ],
   "price_history": [],
+  "commitments": [],
   "categories": [],
   "payment_methods": [],
   "members": []
@@ -115,7 +131,7 @@ readable and a tool can read it by line.
 
 ## CSV
 
-A ZIP file with `subscriptions.csv`, `price_history.csv`, `categories.csv`, `payment_methods.csv` and `members.csv`, following
+A ZIP file with `subscriptions.csv`, `price_history.csv`, `commitments.csv`, `categories.csv`, `payment_methods.csv` and `members.csv`, following
 [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180). The ZIP's comment is `abonemen-export version 1`. It is one file per
 list because a spreadsheet holds one table.
 
