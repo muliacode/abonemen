@@ -78,7 +78,7 @@ class SaveSubscription
             $references = $this->checkedReferences($household, $details);
 
             // Another change may have deleted it while this one waited for the lock.
-            $subscription = Subscription::whereKey($subscription->getKey())->firstOrFail();
+            $subscription = Subscription::whereKey($subscription->getKey())->lockForUpdate()->firstOrFail();
 
             $sameSchedule = $subscription->next_payment_date->toDateString() === $details->nextPaymentDate->format('Y-m-d')
                 && $subscription->cycle_count === $details->cycle->count

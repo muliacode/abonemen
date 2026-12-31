@@ -8,7 +8,7 @@ The dates mean: `resume_on` is the day a Paused Subscription becomes Active; `en
 
 Where later work plugs in, so that none of it needs a second copy of the rules:
 
-- Trials (#15, ADR 0013) add their rules to `refusal()` and their automatic moves as rows in `AUTOMATIC`.
+- Trials (#15, ADR 0014) add their rules to `refusal()` and their automatic moves as rows in `AUTOMATIC`.
 - Commitments (#17) add the expected early-cancellation fee as a line in `warnings()` for the Cancel action, which the dialog already shows; the fee is information and never enters a total.
 - Actions are named by `LifecycleAction`; a new move is a case there plus a row in `MOVES`.
 

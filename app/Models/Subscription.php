@@ -260,20 +260,11 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * Whether it is a Trial that has its dates (ADR 0013). A Trial without them behaves as a plain status.
+     * Whether it is a Trial that has its dates (ADR 0014). A Trial without them behaves as a plain status.
      */
     public function hasTrialTerms(): bool
     {
         return $this->status === SubscriptionStatus::Trial && $this->trial_ends_on !== null;
-    }
-
-    /**
-     * Whether a Trial has been cancelled after its cancel-by date, so that at its end it becomes Cancelled, still paying
-     * for the first period, instead of Active. Its "ends on" date is then set.
-     */
-    public function isCancelledAfterTrialCancelBy(): bool
-    {
-        return $this->hasTrialTerms() && $this->trial_converts && $this->ends_on !== null;
     }
 
     /**

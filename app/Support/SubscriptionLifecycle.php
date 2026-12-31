@@ -409,7 +409,7 @@ class SubscriptionLifecycle
     /**
      * The status the move leads to. A Trial that a person cancels (or whose cancellation they undo) stays a Trial until
      * its free period is over: it is not a cost yet, and on that day the scheduled move makes it Cancelled or Ended
-     * (ADR 0013).
+     * (ADR 0014).
      */
     private function statusAfter(Subscription $subscription, LifecycleAction $action, bool $automatic): SubscriptionStatus
     {

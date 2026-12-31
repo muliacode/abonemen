@@ -11,7 +11,7 @@ return new class extends Migration
      *
      * What a Trial needs to be moved on by itself. All three are plain, like every date and flag the scheduled command
      * reads (ADR 0010), so it needs no Household key. They only mean something while the Subscription is a Trial, and
-     * stay as a record afterwards (ADR 0013).
+     * stay as a record afterwards (ADR 0014).
      *
      * - trial_ends_on: the day the free period ends and the Trial moves on to what it was set to do.
      * - trial_cancel_by: the last day to cancel without being charged. Never later than trial_ends_on.

@@ -205,7 +205,7 @@ new class extends Component {
             'cycleCount' => SubscriptionRules::cycleCount(),
             'cycleUnit' => SubscriptionRules::cycleUnit(),
             ...($this->isTrial ? [
-                'trialEndsOn' => SubscriptionRules::trialEnd(CarbonImmutable::now($this->household->timezone)->format('Y-m-d'), $subscription?->ends_on?->format('Y-m-d')),
+                'trialEndsOn' => SubscriptionRules::trialEnd(CarbonImmutable::now($this->household->timezone)->format('Y-m-d'), $subscription?->ends_on?->format('Y-m-d'), $subscription?->trial_ends_on?->format('Y-m-d')),
                 'trialCancelBy' => SubscriptionRules::trialCancelBy($this->trialEndsOn),
                 'trialOutcome' => SubscriptionRules::trialOutcome(),
             ] : ['nextPaymentDate' => SubscriptionRules::nextPaymentDate()]),
@@ -443,7 +443,9 @@ new class extends Component {
         </flux:select>
     </div>
 
-    {{-- Quiet on purpose: one switch, and only when adding. A Trial that is being changed keeps its own fields. --}}
+    {{-- Quiet on purpose: one switch, and only when adding. A Trial that is being changed keeps its own fields.
+         It is live (docs/accessibility.md) because switching it changes which fields the form asks for, and the end
+         date is live because the cancel-by date follows it until it is set apart. --}}
     @if ($subscriptionId === null)
         <flux:switch id="isTrial" wire:model.live="isTrial" :label="__('This is a free trial')" :description="__('It costs nothing until the free period ends.')" align="left" data-test="subscription-is-trial" />
     @endif

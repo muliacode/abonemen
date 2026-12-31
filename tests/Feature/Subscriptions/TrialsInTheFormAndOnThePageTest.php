@@ -183,6 +183,17 @@ class TrialsInTheFormAndOnThePageTest extends TestCase
         $this->assertNull($trial->fresh()->ends_on);
     }
 
+    public function test_a_trial_whose_last_day_has_come_can_still_be_saved_but_not_moved_to_a_past_day(): void
+    {
+        // The hourly command has not moved it yet.
+        $trial = $this->trial('2027-03-10', cancelBy: '2027-03-08');
+
+        $this->form($this->owner, $trial->id)->set('name', 'Renamed')->call('save')->assertHasNoErrors();
+        $this->assertSame('Renamed', $trial->fresh()->name);
+
+        $this->form($this->owner, $trial->id)->set('trialEndsOn', '2027-03-09')->call('save')->assertHasErrors(['trialEndsOn']);
+    }
+
     public function test_changing_an_active_subscription_shows_no_trial_fields(): void
     {
         $this->form($this->owner, $this->subscription()->id)->assertDontSee('This is a free trial')->assertDontSeeHtml('data-test="subscription-trial-fields"');

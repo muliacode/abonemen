@@ -95,7 +95,6 @@ class TrialLifecycleTest extends TestCase
         $this->assertTrue($cancelled->trial_converts);
         $this->assertSame('2027-04-14', $cancelled->ends_on->toDateString());
         $this->assertFalse($cancelled->countsAsCostOn(CarbonImmutable::parse('2027-03-13')));
-        $this->assertTrue($cancelled->isCancelledAfterTrialCancelBy());
         $this->assertFalse($cancelled->willConvert());
     }
 
