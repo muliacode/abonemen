@@ -22,7 +22,8 @@ use DateTimeInterface;
  * - a Cancelled Subscription's "ends on" date, while it can still be undone;
  * - the "renew by" date of a Subscription that does not renew automatically, near or already passed.
  *
- * A Subscription has at most one item, the one that falls first, so that the list stays short. Ended Subscriptions and
+ * A Subscription has at most one item, so that the list stays short: its cancel-by deadline if it has one in reach,
+ * otherwise whichever date falls first. Ended Subscriptions and
  * every date further away say nothing, and neither does anything else about a Subscription: not its price, nor a late
  * payment of one that renews by itself.
  *
@@ -45,22 +46,25 @@ class NeedsAction
         $items = [];
 
         foreach ($subscriptions as $subscription) {
-            $first = null;
+            $candidates = [];
 
             foreach ($this->candidates($subscription, $today) as [$kind, $date]) {
                 $item = new NeedsActionItem($kind, $subscription, $date, $today);
 
-                if ($item->days() <= $leadDays && ($first === null || $this->before($item, $first))) {
-                    $first = $item;
+                if ($item->days() <= $leadDays) {
+                    $candidates[] = $item;
                 }
             }
 
-            if ($first !== null) {
-                $items[] = $first;
+            // A cancel-by deadline costs money if it is missed, so it speaks for the Subscription before any other date does.
+            usort($candidates, fn (NeedsActionItem $a, NeedsActionItem $b) => [$a->kind->isCancelBy() ? 0 : 1, ...$this->order($a)] <=> [$b->kind->isCancelBy() ? 0 : 1, ...$this->order($b)]);
+
+            if ($candidates !== []) {
+                $items[] = $candidates[0];
             }
         }
 
-        usort($items, fn (NeedsActionItem $a, NeedsActionItem $b) => $this->before($a, $b) ? -1 : ($this->before($b, $a) ? 1 : 0));
+        usort($items, fn (NeedsActionItem $a, NeedsActionItem $b) => [...$this->order($a), $a->subscription->getKey()] <=> [...$this->order($b), $b->subscription->getKey()]);
 
         return $items;
     }
@@ -126,11 +130,12 @@ class NeedsAction
     }
 
     /**
-     * Whether the item comes before the other: earlier date, then kind, then Subscription.
+     * Get what orders items: the date (a "renew by" that has passed is first), then the kind.
+     *
+     * @return array{string, int}
      */
-    private function before(NeedsActionItem $a, NeedsActionItem $b): bool
+    private function order(NeedsActionItem $item): array
     {
-        return [$a->date->format('Y-m-d'), $a->kind->rank(), $a->subscription->getKey()]
-            < [$b->date->format('Y-m-d'), $b->kind->rank(), $b->subscription->getKey()];
+        return [$item->date->format('Y-m-d'), $item->kind->rank()];
     }
 }

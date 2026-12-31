@@ -4,7 +4,7 @@ What a Household should act on is decided in one place, `NeedsAction::items(subs
 
 Decisions that are easy to undo and so worth writing down:
 
-- **One item per Subscription, the one that falls first.** A Trial with a commitment end date could list twice. The list stays short and calm; the other date shows up once the first has passed. Ties on a day go to the kind that costs money if missed (`NeedsActionKind::rank()`).
+- **One item per Subscription**, so the list stays short. A cancel-by deadline in reach wins, because missing it costs money and an overdue "renew by" date would otherwise hide it; with none, the date that falls first. Ties on a day go to the kind that costs money if missed (`NeedsActionKind::rank()`).
 - **Dates come from the Subscription, not from this module.** Cancel-by dates (a Trial's, a Commitment's) are `Subscription::cancelByDates()`; the Trial, Paused, Cancelled and "renew by" dates are plain columns. Nothing here computes a payment or a price.
 - **Only a "renew by" date can be overdue.** Every other date moves by itself on its day (ADR 0012), so a past one is not listed. A Cancelled Subscription is listed only before its "ends on" day, because on that day it is Ended and can no longer be undone.
 - **A Trial's last day is listed only when nothing is left to cancel for free.** Before that the cancel-by item says when the trial ends and when to cancel by.

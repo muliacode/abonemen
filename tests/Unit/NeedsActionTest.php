@@ -155,6 +155,14 @@ class NeedsActionTest extends TestCase
         $this->assertSame(NeedsActionKind::CommitmentCancelBy, $items[0]->kind);
     }
 
+    public function test_an_overdue_renew_by_date_does_not_hide_a_cancel_by_deadline(): void
+    {
+        $items = $this->items([$this->subscription(['renews_automatically' => false, 'next_payment_date' => '2027-03-01', 'commitment_ends_on' => '2027-03-12'])]);
+
+        $this->assertCount(1, $items);
+        $this->assertSame(NeedsActionKind::CommitmentCancelBy, $items[0]->kind);
+    }
+
     public function test_a_paused_subscription_is_listed_before_it_resumes(): void
     {
         $this->assertSame([], $this->items([$this->subscription(['status' => SubscriptionStatus::Paused, 'resume_on' => '2027-03-14'])]));
