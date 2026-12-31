@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -54,13 +55,20 @@ class Member extends Model implements HoldsWaitingProtectedValues
 
     /**
      * Whether the Member holds any Subscription, which stops it being removed until they are handed over.
-     *
-     * Subscriptions do not exist yet: the ticket that adds them must answer this for real and test that removing a
-     * Member who holds one is refused (see RemoveMember).
      */
     public function holdsSubscriptions(): bool
     {
-        return false;
+        return $this->subscriptions()->exists();
+    }
+
+    /**
+     * Get the Subscriptions this Member is the Holder of.
+     *
+     * @return HasMany<Subscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class, 'holder_id');
     }
 
     /**

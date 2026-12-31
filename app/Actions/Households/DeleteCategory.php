@@ -10,10 +10,8 @@ class DeleteCategory
 {
     /**
      * Delete a Category. Its Subscriptions move to the Household's fallback Category (Uncategorised, unless renamed),
-     * so none is ever left without one.
-     *
-     * The ticket that adds Subscriptions must do the move here, before the delete, and test it: its category_id must
-     * not cascade or be set to null.
+     * so none is ever left without one (ADR 0009). The move comes first, in the same transaction: category_id on a
+     * Subscription neither cascades nor is set to null.
      *
      * @throws ListItemException when it is the fallback Category itself
      */
@@ -32,6 +30,9 @@ class DeleteCategory
             if ($category->is_fallback) {
                 throw ListItemException::fallback();
             }
+
+            $category->household->subscriptions()->where('category_id', $category->getKey())
+                ->update(['category_id' => $category->household->fallbackCategory()->getKey()]);
 
             $category->delete();
         });

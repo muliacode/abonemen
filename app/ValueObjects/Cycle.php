@@ -25,6 +25,21 @@ final readonly class Cycle
     }
 
     /**
+     * Say how often it is paid in plain words: "every month", "every 2 weeks".
+     */
+    public function label(): string
+    {
+        $count = $this->count;
+
+        return match ($this->unit) {
+            CycleUnit::Day => $count === 1 ? __('every day') : __('every :count days', ['count' => $count]),
+            CycleUnit::Week => $count === 1 ? __('every week') : __('every :count weeks', ['count' => $count]),
+            CycleUnit::Month => $count === 1 ? __('every month') : __('every :count months', ['count' => $count]),
+            CycleUnit::Year => $count === 1 ? __('every year') : __('every :count years', ['count' => $count]),
+        };
+    }
+
+    /**
      * Get the date of the given payment, counting the start date as payment 0.
      *
      * Every date is worked out from the start date, never from the previous

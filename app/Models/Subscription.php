@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Models;
+
+use App\Casts\ProtectedAttribute;
+use App\Concerns\HasWaitingProtectedValues;
+use App\Contracts\HoldsWaitingProtectedValues;
+use App\Enums\CycleUnit;
+use App\Enums\HouseholdPermission;
+use App\Enums\PermissionScope;
+use App\Enums\SubscriptionStatus;
+use App\ValueObjects\Cycle;
+use App\ValueObjects\Money;
+use Carbon\CarbonImmutable;
+use Database\Factories\SubscriptionFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * A recurring service, held by exactly one Member, paid on a cycle in a currency.
+ *
+ * The name, notes, URL and price are stored protected, so they cannot be searched, sorted or summed in SQL: load the
+ * Household's Subscriptions and do that in memory (see ADR 0010). The currency, cycle, dates and status are plain.
+ *
+ * @property int $id
+ * @property int $household_id
+ * @property int $holder_id
+ * @property int $category_id
+ * @property int|null $payment_method_id
+ * @property string $name
+ * @property string|null $notes
+ * @property string|null $url
+ * @property int $price_minor
+ * @property string $currency
+ * @property int $cycle_count
+ * @property CycleUnit $cycle_unit
+ * @property CarbonImmutable $next_payment_date
+ * @property CarbonImmutable $cycle_start_date
+ * @property bool $renews_automatically
+ * @property SubscriptionStatus $status
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Household $household
+ * @property-read Member $holder
+ * @property-read Category $category
+ * @property-read PaymentMethod|null $paymentMethod
+ */
+#[Fillable([
+    'household_id', 'holder_id', 'category_id', 'payment_method_id', 'name', 'notes', 'url', 'price_minor', 'currency',
+    'cycle_count', 'cycle_unit', 'next_payment_date', 'cycle_start_date', 'renews_automatically', 'status',
+])]
+class Subscription extends Model implements HoldsWaitingProtectedValues
+{
+    /** @use HasFactory<SubscriptionFactory> */
+    use HasFactory, HasWaitingProtectedValues;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'name' => ProtectedAttribute::class,
+            'notes' => ProtectedAttribute::class,
+            'url' => ProtectedAttribute::class,
+            'price_minor' => ProtectedAttribute::class.':household,,int',
+            'cycle_unit' => CycleUnit::class,
+            'next_payment_date' => 'date',
+            'cycle_start_date' => 'date',
+            'renews_automatically' => 'boolean',
+            'status' => SubscriptionStatus::class,
+        ];
+    }
+
+    /**
+     * Get how often it is paid.
+     */
+    public function cycle(): Cycle
+    {
+        return new Cycle($this->cycle_count, $this->cycle_unit);
+    }
+
+    /**
+     * Get what one payment costs.
+     */
+    public function price(): Money
+    {
+        return Money::ofMinor($this->price_minor, $this->currency);
+    }
+
+    /**
+     * Keep only the Subscriptions the User may read in the Household.
+     *
+     * It follows the scopes of their data.read permission: all of them (or, until Visibility exists, all that are
+     * visible) or only those they hold. Without any, none.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeReadableBy(Builder $query, User $user, Household $household): void
+    {
+        $scopes = $user->householdPermissionScopes($household, HouseholdPermission::ReadData);
+
+        if (in_array(PermissionScope::All, $scopes, true) || in_array(PermissionScope::Visible, $scopes, true)) {
+            return;
+        }
+
+        if (in_array(PermissionScope::Own, $scopes, true)) {
+            $query->whereIn('holder_id', $user->members()->where('household_id', $household->getKey())->select('id'));
+
+            return;
+        }
+
+        $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * Whether the User holds it, through their own Member.
+     */
+    public function isHeldBy(User $user): bool
+    {
+        return $user->members()->whereKey($this->holder_id)->exists();
+    }
+
+    /**
+     * Get the Household this Subscription belongs to.
+     *
+     * @return BelongsTo<Household, $this>
+     */
+    public function household(): BelongsTo
+    {
+        return $this->belongsTo(Household::class);
+    }
+
+    /**
+     * Get the Member who holds it.
+     *
+     * @return BelongsTo<Member, $this>
+     */
+    public function holder(): BelongsTo
+    {
+        return $this->belongsTo(Member::class, 'holder_id');
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return BelongsTo<PaymentMethod, $this>
+     */
+    public function paymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(PaymentMethod::class);
+    }
+}

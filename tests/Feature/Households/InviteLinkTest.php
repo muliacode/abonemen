@@ -243,13 +243,13 @@ class InviteLinkTest extends TestCase
         $this->assertTrue($created->invite->fresh()->isPending());
     }
 
-    public function test_joining_makes_them_a_member_and_lands_them_on_the_households_dashboard(): void
+    public function test_joining_makes_them_a_member_and_lands_them_on_the_households_subscriptions(): void
     {
         $created = $this->invite(role: HouseholdRole::Editor);
         $ada = User::factory()->create(['name' => 'Ada', 'email' => 'ada@example.com']);
 
         $this->actingAs($ada)->post(route('invites.join', $created->token))
-            ->assertRedirect(route('dashboard', ['current_household' => $this->household->ulid]))
+            ->assertRedirect(route('subscriptions.index', ['current_household' => $this->household->ulid]))
             ->assertSessionHas('confirmation');
 
         $this->assertSame(HouseholdRole::Editor, $ada->householdRole($this->household));
@@ -271,7 +271,7 @@ class InviteLinkTest extends TestCase
         $this->assertSame(0, $ada->members()->count());
 
         $this->actingAs($ada)->post(route('invites.join', $created->token), ['nickname' => 'Ada K'])
-            ->assertRedirect(route('dashboard', ['current_household' => $this->household->ulid]));
+            ->assertRedirect(route('subscriptions.index', ['current_household' => $this->household->ulid]));
 
         $this->assertSame('Ada K', $ada->members()->sole()->label());
     }

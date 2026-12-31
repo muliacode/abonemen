@@ -3,6 +3,7 @@
 namespace App\ValueObjects;
 
 use InvalidArgumentException;
+use NumberFormatter;
 use Symfony\Component\Intl\Currencies;
 
 final readonly class Money
@@ -61,6 +62,22 @@ final readonly class Money
         }
 
         return new self((int) ($whole.str_pad($fraction, $digits, '0')), $currency);
+    }
+
+    /**
+     * Write the amount for a person to read, in their language, with its currency code: "15,99 EUR".
+     *
+     * The code always follows the amount, so a figure is never shown without its meaning.
+     */
+    public function format(string $locale): string
+    {
+        $digits = self::fractionDigits($this->currency);
+
+        $formatter = new NumberFormatter($locale, NumberFormatter::DECIMAL);
+        $formatter->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, $digits);
+        $formatter->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, $digits);
+
+        return $formatter->format($this->minor / 10 ** $digits).' '.$this->currency;
     }
 
     /**

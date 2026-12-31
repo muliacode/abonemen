@@ -40,7 +40,7 @@ new class extends Component {
         $user->switchHousehold($household);
 
         if (! request()->header('Referer')) {
-            $this->redirectRoute('dashboard', ['current_household' => $household->ulid], navigate: true);
+            $this->redirectRoute('subscriptions.index', ['current_household' => $household->ulid], navigate: true);
 
             return;
         }

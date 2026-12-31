@@ -27,7 +27,13 @@
             @endphp
 
             <flux:sidebar.nav :aria-label="__('Main')">
-                <flux:sidebar.item icon="home" :href="$user->homeUrl()" :current="request()->routeIs('dashboard')" wire:navigate>
+                @if ($user->currentHousehold)
+                    <flux:sidebar.item icon="queue-list" :href="route('subscriptions.index', $user->currentHousehold)" :current="request()->routeIs('subscriptions.*')" wire:navigate data-test="subscriptions-link">
+                        {{ __('Subscriptions') }}
+                    </flux:sidebar.item>
+                @endif
+
+                <flux:sidebar.item icon="home" :href="$user->currentHousehold ? route('dashboard', $user->currentHousehold) : route('households.index')" :current="request()->routeIs('dashboard')" wire:navigate>
                     {{ __('Dashboard') }}
                 </flux:sidebar.item>
 

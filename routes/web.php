@@ -21,6 +21,11 @@ Route::prefix('{current_household}')
     ->middleware(['auth', 'verified', EnsureHouseholdMembership::class])
     ->group(function () {
         Route::view('dashboard', 'dashboard')->name('dashboard');
+
+        Route::livewire('subscriptions', 'pages::subscriptions.index')->name('subscriptions.index');
+        Route::livewire('subscriptions/new', 'pages::subscriptions.create')->name('subscriptions.create');
+        Route::livewire('subscriptions/{subscription}', 'pages::subscriptions.show')->whereNumber('subscription')->name('subscriptions.show');
+        Route::livewire('subscriptions/{subscription}/edit', 'pages::subscriptions.edit')->whereNumber('subscription')->name('subscriptions.edit');
     });
 
 require __DIR__.'/settings.php';

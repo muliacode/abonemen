@@ -310,6 +310,17 @@ class ErrorSummaryTest extends TestCase
         $this->assertSummaryLinksToInvalidFields($this->parse($html), ['editName'], 'payment-method-edit-');
     }
 
+    public function test_adding_a_subscription_without_its_required_fields_names_each_in_the_summary(): void
+    {
+        $editor = User::factory()->withHousehold()->create();
+
+        $html = Livewire::actingAs($editor)->test('subscription-form', ['household' => $editor->currentHousehold])
+            ->call('save')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['name', 'price', 'nextPaymentDate']);
+    }
+
     public function test_adding_a_member_without_a_name_names_the_name_field_in_the_summary(): void
     {
         $owner = User::factory()->withHousehold()->create();

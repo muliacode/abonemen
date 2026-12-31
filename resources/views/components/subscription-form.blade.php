@@ -1,0 +1,293 @@
+<?php
+
+use App\Actions\Subscriptions\SaveSubscription;
+use App\Data\SubscriptionDetails;
+use App\Enums\CycleUnit;
+use App\Exceptions\SubscriptionException;
+use App\Models\Household;
+use App\Models\Member;
+use App\Models\Subscription;
+use App\Rules\SubscriptionRules;
+use App\ValueObjects\Cycle;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Symfony\Component\Intl\Currencies;
+
+/**
+ * Adds a Subscription, or changes one. Only the name, the price with its currency, how often it is paid and the next
+ * payment date are asked up front; everything else sits under "More details" with a sensible default.
+ */
+new class extends Component {
+    #[Locked]
+    public Household $household;
+
+    /**
+     * The Subscription being changed; null when adding one.
+     */
+    #[Locked]
+    public ?int $subscriptionId = null;
+
+    public string $name = '';
+
+    public string $price = '';
+
+    public string $currency = '';
+
+    public string $cycleCount = '1';
+
+    public string $cycleUnit = 'month';
+
+    public string $nextPaymentDate = '';
+
+    public ?int $holderId = null;
+
+    public ?int $categoryId = null;
+
+    public ?int $paymentMethodId = null;
+
+    public bool $renewsAutomatically = true;
+
+    public string $url = '';
+
+    public string $notes = '';
+
+    public function mount(Household $household, ?int $subscription = null): void
+    {
+        $this->household = $household;
+
+        if ($subscription === null) {
+            Gate::authorize('create', [Subscription::class, $household]);
+
+            $this->currency = $household->main_currency;
+            $this->holderId = Auth::user()->members()->where('household_id', $household->id)->value('id');
+            $this->categoryId = $household->fallbackCategory()->id;
+
+            return;
+        }
+
+        $model = $this->subscription($subscription);
+
+        Gate::authorize('update', $model);
+
+        $this->subscriptionId = $model->id;
+        $this->name = $model->name;
+        $this->price = $this->priceText($model);
+        $this->currency = $model->currency;
+        $this->cycleCount = (string) $model->cycle_count;
+        $this->cycleUnit = $model->cycle_unit->value;
+        $this->nextPaymentDate = $model->next_payment_date->format('Y-m-d');
+        $this->holderId = $model->holder_id;
+        $this->categoryId = $model->category_id;
+        $this->paymentMethodId = $model->payment_method_id;
+        $this->renewsAutomatically = $model->renews_automatically;
+        $this->url = (string) $model->url;
+        $this->notes = (string) $model->notes;
+    }
+
+    public function save(SaveSubscription $save): void
+    {
+        $subscription = $this->subscriptionId === null ? null : $this->subscription($this->subscriptionId);
+
+        $subscription === null
+            ? Gate::authorize('create', [Subscription::class, $this->household])
+            : Gate::authorize('update', $subscription);
+
+        // Only someone who may choose any Holder can pick one; the others keep their own, or the Subscription's.
+        if (! $this->canChooseHolder) {
+            $this->holderId = $subscription?->holder_id ?? $this->ownMemberId();
+        }
+
+        $validated = $this->validate([
+            'name' => SubscriptionRules::name(),
+            'price' => SubscriptionRules::price($this->currency),
+            'currency' => SubscriptionRules::currency(),
+            'cycleCount' => SubscriptionRules::cycleCount(),
+            'cycleUnit' => SubscriptionRules::cycleUnit(),
+            'nextPaymentDate' => SubscriptionRules::nextPaymentDate(),
+            'holderId' => SubscriptionRules::holder($this->household),
+            'categoryId' => SubscriptionRules::category($this->household),
+            'paymentMethodId' => SubscriptionRules::paymentMethod($this->household),
+            'url' => SubscriptionRules::url(),
+            'notes' => SubscriptionRules::notes(),
+        ]);
+
+        $details = new SubscriptionDetails(
+            name: trim($validated['name']),
+            price: SubscriptionRules::money($validated['price'], $validated['currency']),
+            cycle: new Cycle((int) $validated['cycleCount'], CycleUnit::from($validated['cycleUnit'])),
+            nextPaymentDate: new DateTimeImmutable($validated['nextPaymentDate']),
+            holderId: (int) $validated['holderId'],
+            categoryId: $validated['categoryId'] === null ? null : (int) $validated['categoryId'],
+            paymentMethodId: $validated['paymentMethodId'] === null ? null : (int) $validated['paymentMethodId'],
+            notes: filled($validated['notes']) ? $validated['notes'] : null,
+            url: filled($validated['url']) ? $validated['url'] : null,
+            renewsAutomatically: $this->renewsAutomatically,
+        );
+
+        try {
+            $saved = $subscription === null
+                ? $save->create($this->household, $details)
+                : $save->update($subscription, $details);
+        } catch (SubscriptionException $exception) {
+            $this->addError(match ($exception->reason) {
+                SubscriptionException::HOLDER => 'holderId',
+                SubscriptionException::CATEGORY => 'categoryId',
+                default => 'paymentMethodId',
+            }, $exception->userMessage());
+
+            return;
+        }
+
+        session()->flash('confirmation', $subscription === null
+            ? __(':name was added.', ['name' => $saved->name])
+            : __('Saved.'));
+
+        $this->redirectRoute('subscriptions.index', ['current_household' => $this->household->ulid], navigate: true);
+    }
+
+    #[Computed]
+    public function canChooseHolder(): bool
+    {
+        return Gate::allows('assignHolder', [Subscription::class, $this->household]);
+    }
+
+    /**
+     * @return Collection<int, Member>
+     */
+    #[Computed]
+    public function members(): Collection
+    {
+        return $this->household->members()->get()->sortBy(fn (Member $member) => mb_strtolower($member->label()))->values();
+    }
+
+    /**
+     * @return Collection<int, \App\Models\Category>
+     */
+    #[Computed]
+    public function categories(): Collection
+    {
+        return $this->household->categories()->get()
+            ->sortBy(fn ($category) => [$category->is_fallback ? 1 : 0, mb_strtolower($category->name)])
+            ->values();
+    }
+
+    /**
+     * @return Collection<int, \App\Models\PaymentMethod>
+     */
+    #[Computed]
+    public function paymentMethods(): Collection
+    {
+        return $this->household->paymentMethods()->get()->sortBy(fn ($method) => mb_strtolower($method->name))->values();
+    }
+
+    /**
+     * Whether "More details" starts open: when changing a Subscription, or when something in it needs fixing.
+     */
+    public function opensDetails(): bool
+    {
+        return $this->subscriptionId !== null
+            || $this->getErrorBag()->hasAny(['holderId', 'categoryId', 'paymentMethodId', 'url', 'notes']);
+    }
+
+    private function subscription(int $id): Subscription
+    {
+        return $this->household->subscriptions()->findOrFail($id);
+    }
+
+    private function ownMemberId(): ?int
+    {
+        return Auth::user()->members()->where('household_id', $this->household->id)->value('id');
+    }
+
+    /**
+     * The price as it is typed: "9.99", without trailing zeros past the currency's decimals.
+     */
+    private function priceText(Subscription $subscription): string
+    {
+        $digits = Currencies::getFractionDigits($subscription->currency);
+        $minor = (string) $subscription->price_minor;
+
+        if ($digits === 0) {
+            return $minor;
+        }
+
+        $minor = str_pad($minor, $digits + 1, '0', STR_PAD_LEFT);
+
+        return substr($minor, 0, -$digits).'.'.substr($minor, -$digits);
+    }
+}; ?>
+
+<form wire:submit="save" class="space-y-6" data-test="subscription-form">
+    <x-error-summary />
+
+    <flux:input id="name" error:id="error-name" wire:model="name" :label="__('Name')" :description='__("For example \"Netflix\".")' required autocomplete="off" data-test="subscription-name" />
+
+    <div class="grid gap-4 sm:grid-cols-2 sm:items-end">
+        <flux:input id="price" error:id="error-price" wire:model="price" inputmode="decimal" :label="__('Price')" :description="__('What one payment costs.')" required autocomplete="off" data-test="subscription-price" />
+
+        <flux:select id="currency" error:id="error-currency" wire:model="currency" :label="__('Currency')" required data-test="subscription-currency">
+            @foreach (Currencies::getNames(app()->getLocale()) as $code => $currencyName)
+                <flux:select.option :value="$code">{{ $code }} – {{ $currencyName }}</flux:select.option>
+            @endforeach
+        </flux:select>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+        <flux:input id="cycleCount" error:id="error-cycleCount" wire:model="cycleCount" type="number" min="1" max="365" inputmode="numeric" :label="__('Paid every')" required data-test="subscription-cycle-count" />
+
+        <flux:select id="cycleUnit" error:id="error-cycleUnit" wire:model="cycleUnit" :label="__('Period')" required data-test="subscription-cycle-unit">
+            <flux:select.option value="day">{{ __('Days') }}</flux:select.option>
+            <flux:select.option value="week">{{ __('Weeks') }}</flux:select.option>
+            <flux:select.option value="month">{{ __('Months') }}</flux:select.option>
+            <flux:select.option value="year">{{ __('Years') }}</flux:select.option>
+        </flux:select>
+    </div>
+
+    <flux:input id="nextPaymentDate" error:id="error-nextPaymentDate" wire:model="nextPaymentDate" type="date" :label="__('Next payment date')" :description="__('If you pay by hand, the day to renew it by.')" required data-test="subscription-next-payment-date" />
+
+    {{-- Everything else has a default. The panel stays closed on a new Subscription, and opens when it holds a problem. --}}
+    <div x-data="{ more: @js($this->opensDetails()) }" x-effect="if (@js($this->opensDetails())) more = true" class="space-y-6">
+        <flux:button type="button" variant="subtle" size="sm" icon="chevron-down" x-on:click="more = ! more" x-bind:aria-expanded="more.toString()" aria-controls="subscription-more-details" data-test="subscription-more-details">
+            {{ __('More details') }}
+        </flux:button>
+
+        <div id="subscription-more-details" x-show="more" x-cloak class="space-y-6">
+            @if ($this->canChooseHolder)
+                <flux:select id="holderId" error:id="error-holderId" wire:model="holderId" :label="__('Holder')" :description="__('The Member in whose name it is held, who manages or cancels it.')" required data-test="subscription-holder">
+                    @foreach ($this->members as $member)
+                        <flux:select.option :value="$member->id">{{ $member->label() }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+
+            <flux:select id="categoryId" error:id="error-categoryId" wire:model="categoryId" :label="__('Category')" data-test="subscription-category">
+                @foreach ($this->categories as $category)
+                    <flux:select.option :value="$category->id">{{ $category->name }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            <flux:select id="paymentMethodId" error:id="error-paymentMethodId" wire:model="paymentMethodId" :label="__('Payment method')" data-test="subscription-payment-method">
+                <flux:select.option value="">{{ __('None') }}</flux:select.option>
+                @foreach ($this->paymentMethods as $method)
+                    <flux:select.option :value="$method->id">{{ $method->name }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            <flux:checkbox id="renewsAutomatically" wire:model="renewsAutomatically" :label="__('Renews automatically')" :description="__('Switch this off for something you renew by hand, such as a domain name.')" data-test="subscription-renews-automatically" />
+
+            <flux:input id="url" error:id="error-url" wire:model="url" type="url" :label="__('Web address')" :description="__('For example the page where you can cancel it.')" autocomplete="off" data-test="subscription-url" />
+
+            <flux:textarea id="notes" error:id="error-notes" wire:model="notes" rows="3" :label="__('Notes')" data-test="subscription-notes" />
+        </div>
+    </div>
+
+    <div class="flex items-center gap-4">
+        <flux:button variant="primary" type="submit" data-test="subscription-save">{{ $subscriptionId === null ? __('Add Subscription') : __('Save') }}</flux:button>
+
+        <flux:button variant="filled" :href="route('subscriptions.index', $household)" wire:navigate data-test="subscription-cancel">{{ __('Cancel') }}</flux:button>
+    </div>
+</form>

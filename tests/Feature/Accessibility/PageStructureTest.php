@@ -154,7 +154,7 @@ class PageStructureTest extends TestCase
      */
     public static function appPages(): array
     {
-        return array_intersect_key(self::pages(), array_flip(['dashboard', 'profile', 'security', 'appearance', 'language', 'households', 'household settings']));
+        return array_intersect_key(self::pages(), array_flip(['dashboard', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language', 'households', 'household settings']));
     }
 
     public function test_the_current_page_is_marked_in_the_sidebar(): void
