@@ -30,6 +30,14 @@ final readonly class Money
     }
 
     /**
+     * Whether it is the same amount in the same currency.
+     */
+    public function equals(self $other): bool
+    {
+        return $this->minor === $other->minor && $this->currency === $other->currency;
+    }
+
+    /**
      * Multiply by a fraction, rounding half a minor unit up.
      */
     public function times(int $numerator, int $denominator): self

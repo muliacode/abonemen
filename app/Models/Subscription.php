@@ -11,13 +11,18 @@ use App\Enums\PermissionScope;
 use App\Enums\SubscriptionStatus;
 use App\ValueObjects\Cycle;
 use App\ValueObjects\Money;
+use App\ValueObjects\PriceHistory;
+use App\ValueObjects\PricePoint;
 use Carbon\CarbonImmutable;
 use Database\Factories\SubscriptionFactory;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -48,6 +53,7 @@ use Illuminate\Support\Carbon;
  * @property-read Member $holder
  * @property-read Category $category
  * @property-read PaymentMethod|null $paymentMethod
+ * @property-read Collection<int, SubscriptionPrice> $prices
  */
 #[Fillable([
     'household_id', 'holder_id', 'category_id', 'payment_method_id', 'name', 'notes', 'url', 'price_minor', 'currency',
@@ -87,11 +93,35 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * Get what one payment costs.
+     * Get what one payment costs, as stored: the price that was valid when the stored price was last brought up to date.
+     *
+     * That is today's price, kept in step with the price history when a Price change is recorded and every hour by
+     * `subscriptions:sync-prices`. To add up money or to ask about any other date, use priceOn() instead.
      */
     public function price(): Money
     {
         return Money::ofMinor($this->price_minor, $this->currency);
+    }
+
+    /**
+     * Get the full price history: the first price and every Price change after it.
+     *
+     * This is the one place to ask what the price and currency were, or will be, on a date. A Subscription without any
+     * recorded step falls back to its stored price from the day its cycle began.
+     */
+    public function priceHistory(): PriceHistory
+    {
+        $points = $this->prices->map(fn (SubscriptionPrice $step) => $step->point())->all();
+
+        return new PriceHistory($points === [] ? [new PricePoint($this->cycle_start_date, $this->price())] : $points);
+    }
+
+    /**
+     * Get what one payment costs on the date, in the currency valid then.
+     */
+    public function priceOn(DateTimeInterface $date): Money
+    {
+        return $this->priceHistory()->on($date);
     }
 
     /**
@@ -145,6 +175,16 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     public function holder(): BelongsTo
     {
         return $this->belongsTo(Member::class, 'holder_id');
+    }
+
+    /**
+     * Get the steps of the price history, oldest first. Load them with the Subscriptions you ask a price of.
+     *
+     * @return HasMany<SubscriptionPrice, $this>
+     */
+    public function prices(): HasMany
+    {
+        return $this->hasMany(SubscriptionPrice::class)->orderBy('effective_from')->orderBy('id');
     }
 
     /**

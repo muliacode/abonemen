@@ -78,7 +78,7 @@ new #[Title('Subscriptions')] class extends Component
             ->when(ctype_digit($this->holder), fn ($query) => $query->where('holder_id', (int) $this->holder))
             ->when($this->paymentMethod === 'none', fn ($query) => $query->whereNull('payment_method_id'))
             ->when(ctype_digit($this->paymentMethod), fn ($query) => $query->where('payment_method_id', (int) $this->paymentMethod))
-            ->with(['holder', 'category', 'paymentMethod'])
+            ->with(['holder', 'category', 'paymentMethod', 'prices'])
             ->get()
             ->map(fn (Subscription $subscription) => SubscriptionRow::of($subscription, $this->household))
             ->when($needle !== '', fn (Collection $rows) => $rows->filter(fn (SubscriptionRow $row) => $this->matches($row, $needle)));
