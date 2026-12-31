@@ -101,6 +101,7 @@ readable and a tool can read it by line.
   "subscriptions": [
     {"id": 7, "name": "Netflix", "price": "12.99", "price_minor": 1299, "currency": "EUR", "...": "..."}
   ],
+  "price_history": [],
   "categories": [],
   "payment_methods": [],
   "members": []

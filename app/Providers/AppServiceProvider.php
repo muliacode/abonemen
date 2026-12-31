@@ -45,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
         // An Invite link can be opened by anyone who holds it, so guessing at links is slowed down.
         RateLimiter::for('invites', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        // An export reads and decrypts a whole Household, so each User gets a few a minute.
+        RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
+
         // A page of the Instance Admin section stays open in a browser, and every action on it is a request of its own.
         // Livewire re-applies only the route middleware it is told to, so the doors of the section are named here.
         Livewire::addPersistentMiddleware([EnsureInstanceAdmin::class, RequireSecondFactor::class]);

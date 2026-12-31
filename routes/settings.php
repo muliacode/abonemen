@@ -39,7 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Reading and decrypting a whole Household is the heaviest request there is, so it is throttled.
         Route::get('settings/households/{household}/export/{format}', HouseholdExportController::class)
             ->whereIn('format', ['json', 'csv'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:exports')
             ->name('households.export.download');
     });
 });

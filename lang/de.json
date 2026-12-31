@@ -667,7 +667,7 @@
     "The day it ends. It counts as a cost until then.": "Der Tag, an dem es endet. Bis dahin zählt es als Kostenpunkt.",
     "The existing encrypted environment file is not in readable format. Use --force to overwrite it.": "Die vorhandene verschlüsselte Umgebungsdatei liegt nicht in einem lesbaren Format vor. Verwenden Sie --force, um sie zu überschreiben.",
     "The existing encryption key is required to update the encrypted environment file.": "Der vorhandene Verschlüsselungsschlüssel wird benötigt, um die verschlüsselte Umgebungsdatei zu aktualisieren.",
-    "The export holds the Subscriptions, Categories, Payment methods and Members of this Household that you can see.": "Der Export enthält die Abonnements, Kategorien, Zahlungsarten und Mitglieder dieses Haushalts, die Sie sehen können.",
+    "The export holds the Subscriptions and their price history, Categories, Payment methods and Members of this Household that you can see.": "Der Export enthält die Abonnements mit ihrem Preisverlauf, Kategorien, Zahlungsarten und Mitglieder dieses Haushalts, die Sie sehen können.",
     "The given data was invalid.": "Die gegebenen Daten waren ungültig.",
     "The households you belong to": "Die Haushalte, denen Sie angehören",
     "The link works once and stops working after :date.": "Der Link funktioniert nur einmal und läuft nach dem :date ab.",

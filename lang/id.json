@@ -667,7 +667,7 @@
     "The day it ends. It counts as a cost until then.": "Hari berakhirnya. Sampai saat itu masih dihitung sebagai biaya.",
     "The existing encrypted environment file is not in readable format. Use --force to overwrite it.": "The existing encrypted environment file is not in readable format. Use --force to overwrite it.",
     "The existing encryption key is required to update the encrypted environment file.": "The existing encryption key is required to update the encrypted environment file.",
-    "The export holds the Subscriptions, Categories, Payment methods and Members of this Household that you can see.": "Ekspor ini berisi langganan, kategori, metode pembayaran, dan anggota rumah tangga ini yang dapat Anda lihat.",
+    "The export holds the Subscriptions and their price history, Categories, Payment methods and Members of this Household that you can see.": "Ekspor ini berisi langganan beserta riwayat harganya, kategori, metode pembayaran, dan anggota rumah tangga ini yang dapat Anda lihat.",
     "The given data was invalid.": "Data yang diberikan tidak valid.",
     "The households you belong to": "Rumah tangga tempat Anda bergabung",
     "The link works once and stops working after :date.": "Tautan ini hanya berlaku sekali dan tidak berlaku lagi setelah :date.",
