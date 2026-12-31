@@ -67,7 +67,7 @@ class TrialLifecycleTest extends TestCase
         $this->assertFalse($cancelled->countsAsCostOn(CarbonImmutable::parse('2027-03-13')));
         $this->assertFalse($cancelled->countsAsCostOn(CarbonImmutable::parse('2027-03-15')));
         $this->assertNull($cancelled->firstPaidPrice());
-        $this->assertSame([], $cancelled->cancelByDates());
+        $this->assertSame([], $cancelled->cancelByDates(CarbonImmutable::parse('2027-03-10')));
     }
 
     public function test_the_cancel_by_date_itself_is_still_in_time(): void
@@ -236,17 +236,19 @@ class TrialLifecycleTest extends TestCase
 
         $this->assertTrue($converting->willConvert());
         $this->assertSame('1299 EUR', $converting->firstPaidPrice()->minor.' '.$converting->firstPaidPrice()->currency);
-        $this->assertSame(['2027-03-12'], array_map(fn ($date) => $date->format('Y-m-d'), $converting->cancelByDates()));
+        $this->assertSame(['trial' => '2027-03-12'], array_map(fn ($date) => $date->format('Y-m-d'), $converting->cancelByDates(CarbonImmutable::parse('2027-03-10'))));
+        // Once the day has passed it is no longer ahead.
+        $this->assertSame([], $converting->cancelByDates(CarbonImmutable::parse('2027-03-13')));
 
         $stopping = $this->trial('2027-03-14', cancelBy: '2027-03-12', converts: false);
         $this->assertFalse($stopping->willConvert());
         $this->assertNull($stopping->firstPaidPrice());
-        $this->assertSame([], $stopping->cancelByDates());
+        $this->assertSame([], $stopping->cancelByDates(CarbonImmutable::parse('2027-03-10')));
 
         $active = $this->subscription();
         $this->assertFalse($active->willConvert());
         $this->assertNull($active->firstPaidPrice());
-        $this->assertSame([], $active->cancelByDates());
+        $this->assertSame([], $active->cancelByDates(CarbonImmutable::parse('2027-03-10')));
     }
 
     public function test_the_first_paid_price_follows_a_price_change_before_the_free_period_ends(): void
