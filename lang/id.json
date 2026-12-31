@@ -961,5 +961,6 @@
     "To confirm": "Perlu dikonfirmasi",
     "Type the amount that really left your account, with tax and fees. It is paid in :currency.": "Ketik jumlah yang benar-benar keluar dari rekening Anda, termasuk pajak dan biaya. Dibayar dalam :currency.",
     "Undo": "Urungkan",
-    "What was charged for :name?": "Berapa yang ditagihkan untuk :name?"
+    "What was charged for :name?": "Berapa yang ditagihkan untuk :name?",
+    "Enter the amount as a number, such as 9.99, with no more decimals than the currency has.": "Masukkan jumlah sebagai angka, seperti 9,99, dengan desimal tidak lebih dari yang dimiliki mata uang."
 }

@@ -961,5 +961,6 @@
     "To confirm": "Zu bestätigen",
     "Type the amount that really left your account, with tax and fees. It is paid in :currency.": "Gib den Betrag ein, der wirklich von deinem Konto abgegangen ist, mit Steuern und Gebühren. Er wird in :currency gezahlt.",
     "Undo": "Rückgängig",
-    "What was charged for :name?": "Was wurde für :name abgebucht?"
+    "What was charged for :name?": "Was wurde für :name abgebucht?",
+    "Enter the amount as a number, such as 9.99, with no more decimals than the currency has.": "Gib den Betrag als Zahl ein, etwa 9,99, mit höchstens so vielen Nachkommastellen, wie die Währung hat."
 }

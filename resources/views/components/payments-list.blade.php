@@ -55,8 +55,9 @@ new class extends Component {
         $this->household = $household;
 
         if ($subscription !== null) {
-            $this->subscriptionId = $household->subscriptions()->findOrFail($subscription)->id;
-            Gate::authorize('view', $household->subscriptions()->findOrFail($subscription));
+            $model = $household->subscriptions()->findOrFail($subscription);
+            $this->subscriptionId = $model->id;
+            Gate::authorize('view', $model);
 
             return;
         }
@@ -114,7 +115,13 @@ new class extends Component {
         $model = $this->payment((int) $this->editing);
         [, $currency] = $this->worth($model);
 
-        $validated = $this->validate(['amount' => SubscriptionRules::price($currency)]);
+        $validated = $this->validate(['amount' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($currency) {
+            try {
+                SubscriptionRules::money((string) $value, $currency);
+            } catch (InvalidArgumentException) {
+                $fail(__('Enter the amount as a number, such as 9.99, with no more decimals than the currency has.'));
+            }
+        }]]);
 
         $this->settle(fn () => $confirm->paid($model, SubscriptionRules::money($validated['amount'], $currency)), __('Marked as paid.'));
     }

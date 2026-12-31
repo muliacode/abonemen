@@ -11,3 +11,5 @@ ADR 0004 says Recorded mode stores a Payment for each charge, forward only. Thre
 **Switching modes.** Switching to Recorded sets `recorded_since` to today and `payments_through` to yesterday, so nothing before today is added, and makes today's Payments at once. Switching back to Projected changes only the mode: stored Payments stay, whatever their status, and can still be confirmed, and none are made. Switching to Recorded again starts again from that day; the days in between are not filled in. The dashboard figures keep being calculated from prices and cycles in both modes, so they mean the same before and after a switch and mix nothing. A statistic that adds up recorded and calculated periods (#33) reads `recorded_since` to label the mix.
 
 **Overdue.** A Due Payment is overdue once its day is before today. `Household::overduePayments()` and `Payment::overdueOn()` answer that one question for the overdue-payment Reminders and the "needs action" list.
+
+**Deleting a Subscription** deletes its Payments with it, like its price history: what was paid for it leaves the statistics, as the delete dialog already says.

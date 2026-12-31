@@ -51,7 +51,7 @@ class Household extends Model implements HoldsWaitingProtectedValues
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'tracking_mode' => 'projected',
+        'tracking_mode' => TrackingMode::Projected,
     ];
 
     /**

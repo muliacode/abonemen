@@ -4,6 +4,7 @@ use App\Actions\Payments\ChangeTrackingMode;
 use App\Enums\TrackingMode;
 use App\Models\Household;
 use App\Rules\HouseholdSettingRules;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -52,16 +53,19 @@ new class extends Component
             'trackingMode' => HouseholdSettingRules::trackingMode(),
         ]);
 
-        $this->household->update([
-            'name' => $validated['name'],
-            'main_currency' => $validated['mainCurrency'],
-            'timezone' => $validated['timezone'],
-            // Only a number the Owner actually changed is stored, so saving the name alone keeps following the platform default.
-            ...((int) $validated['reminderLeadDays'] === $this->household->reminderLeadDays() ? [] : ['reminder_lead_days' => (int) $validated['reminderLeadDays']]),
-        ]);
+        // One save: the settings and the mode are never half applied.
+        DB::transaction(function () use ($validated, $changeTrackingMode) {
+            $this->household->update([
+                'name' => $validated['name'],
+                'main_currency' => $validated['mainCurrency'],
+                'timezone' => $validated['timezone'],
+                // Only a number the Owner actually changed is stored, so saving the name alone keeps following the platform default.
+                ...((int) $validated['reminderLeadDays'] === $this->household->reminderLeadDays() ? [] : ['reminder_lead_days' => (int) $validated['reminderLeadDays']]),
+            ]);
 
-        // Choosing Recorded starts it today; choosing Projected again keeps every stored Payment (ADR 0004, 0019).
-        $changeTrackingMode->handle($this->household, TrackingMode::from($validated['trackingMode']));
+            // Choosing Recorded starts it today; choosing Projected again keeps every stored Payment (ADR 0004, 0019).
+            $changeTrackingMode->handle($this->household, TrackingMode::from($validated['trackingMode']));
+        });
 
         $this->status = __('Household updated.');
     }

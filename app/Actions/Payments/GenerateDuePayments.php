@@ -3,6 +3,7 @@
 namespace App\Actions\Payments;
 
 use App\Enums\PaymentStatus;
+use App\Enums\SubscriptionStatus;
 use App\Enums\TrackingMode;
 use App\Models\Household;
 use App\Models\Payment;
@@ -70,7 +71,7 @@ class GenerateDuePayments
 
             Subscription::query()
                 ->where('household_id', $household->getKey())
-                ->whereIn('status', ['trial', 'active', 'cancelled'])
+                ->whereIn('status', [SubscriptionStatus::Trial, SubscriptionStatus::Active, SubscriptionStatus::Cancelled])
                 ->eachById(function (Subscription $subscription) use ($household, $from, $today, &$made) {
                     $made += $this->forSubscription($household, $subscription, $from, $today);
                 });
