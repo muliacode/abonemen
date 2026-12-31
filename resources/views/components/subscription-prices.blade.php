@@ -137,7 +137,7 @@ new class extends Component {
                                 <span class="block text-sm font-normal text-muted">{{ __('First price') }}</span>
                             @endif
                         </th>
-                        <td class="p-4 font-medium">{{ $step['price'] }}</td>
+                        <td class="p-4 font-medium whitespace-nowrap">{{ $step['price'] }}</td>
                         <td class="p-4 text-sm text-muted">
                             @if ($step['standing'] === 'now')
                                 <span class="font-medium text-success">{{ __('Valid now') }}</span>
