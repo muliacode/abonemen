@@ -5,6 +5,7 @@ namespace App\Data;
 use App\Enums\SubscriptionStatus;
 use App\Models\Household;
 use App\Models\Subscription;
+use App\Models\Tag;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 
@@ -16,6 +17,9 @@ use DateTimeImmutable;
  */
 readonly class SubscriptionRow
 {
+    /**
+     * @param  list<string>  $tags  The names of its Tags, by name; empty when they were not loaded
+     */
     public function __construct(
         public int $id,
         public string $name,
@@ -39,12 +43,13 @@ readonly class SubscriptionRow
         public ?string $statusNote = null,
         public ?string $commitmentTerm = null,
         public ?string $commitmentFee = null,
+        public array $tags = [],
     ) {
         //
     }
 
     /**
-     * Read a Subscription whose Holder, Category and Payment method are loaded.
+     * Read a Subscription whose Holder, Category and Payment method are loaded, and its Tags if they are to be shown.
      */
     public static function of(Subscription $subscription, Household $household, ?string $locale = null): self
     {
@@ -79,7 +84,22 @@ readonly class SubscriptionRow
             statusNote: self::statusNote($subscription, CarbonImmutable::parse($today, $household->timezone), $locale),
             commitmentTerm: self::commitmentTerm($subscription, $today),
             commitmentFee: self::commitmentFee($subscription, $locale),
+            tags: self::tags($subscription),
         );
+    }
+
+    /**
+     * Get the names of its Tags, in alphabetical order, when they are loaded.
+     *
+     * @return list<string>
+     */
+    private static function tags(Subscription $subscription): array
+    {
+        if (! $subscription->relationLoaded('tags')) {
+            return [];
+        }
+
+        return array_values($subscription->tags->map(fn (Tag $tag) => $tag->name)->sortBy(fn (string $name) => mb_strtolower($name))->all());
     }
 
     /**

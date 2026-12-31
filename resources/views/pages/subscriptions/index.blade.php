@@ -42,6 +42,9 @@ new #[Title('Subscriptions')] class extends Component
     public string $paymentMethod = '';
 
     #[Url]
+    public string $tag = '';
+
+    #[Url]
     public string $sort = 'next';
 
     public function mount(Household $current_household): void
@@ -53,7 +56,7 @@ new #[Title('Subscriptions')] class extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'status', 'category', 'holder', 'paymentMethod');
+        $this->reset('search', 'status', 'category', 'holder', 'paymentMethod', 'tag');
     }
 
     #[Computed]
@@ -78,7 +81,8 @@ new #[Title('Subscriptions')] class extends Component
             ->when(ctype_digit($this->holder), fn ($query) => $query->where('holder_id', (int) $this->holder))
             ->when($this->paymentMethod === 'none', fn ($query) => $query->whereNull('payment_method_id'))
             ->when(ctype_digit($this->paymentMethod), fn ($query) => $query->where('payment_method_id', (int) $this->paymentMethod))
-            ->with(['holder', 'category', 'paymentMethod', 'prices'])
+            ->when(ctype_digit($this->tag), fn ($query) => $query->whereHas('tags', fn ($tags) => $tags->whereKey((int) $this->tag)))
+            ->with(['holder', 'category', 'paymentMethod', 'prices', 'tags'])
             ->get()
             ->map(fn (Subscription $subscription) => SubscriptionRow::of($subscription, $this->household))
             ->when($needle !== '', fn (Collection $rows) => $rows->filter(fn (SubscriptionRow $row) => $this->matches($row, $needle)));
@@ -97,7 +101,7 @@ new #[Title('Subscriptions')] class extends Component
 
     public function filtersAreOn(): bool
     {
-        return filled($this->search) || filled($this->status) || filled($this->category) || filled($this->holder) || filled($this->paymentMethod);
+        return filled($this->search) || filled($this->status) || filled($this->category) || filled($this->holder) || filled($this->paymentMethod) || filled($this->tag);
     }
 
     /**
@@ -127,9 +131,18 @@ new #[Title('Subscriptions')] class extends Component
         return $this->household->paymentMethods()->get()->sortBy(fn ($method) => mb_strtolower($method->name))->values();
     }
 
+    /**
+     * @return Collection<int, \App\Models\Tag>
+     */
+    #[Computed]
+    public function tags(): Collection
+    {
+        return $this->household->tags()->get()->sortBy(fn ($tag) => mb_strtolower($tag->name))->values();
+    }
+
     private function matches(SubscriptionRow $row, string $needle): bool
     {
-        foreach ([$row->name, $row->notes, $row->url, $row->holder, $row->category, $row->paymentMethod] as $text) {
+        foreach ([$row->name, $row->notes, $row->url, $row->holder, $row->category, $row->paymentMethod, ...$row->tags] as $text) {
             if ($text !== null && str_contains(mb_strtolower($text), $needle)) {
                 return true;
             }
@@ -178,9 +191,9 @@ new #[Title('Subscriptions')] class extends Component
         </div>
     @else
         <div role="search" aria-label="{{ __('Find Subscriptions') }}" class="mb-6 space-y-4" data-test="subscription-filters">
-            <flux:input id="search" wire:model.live.debounce.300ms="search" type="search" :label="__('Search')" :description="__('Looks in the name, notes, web address, Holder, Category and Payment method.')" autocomplete="off" data-test="subscription-search" />
+            <flux:input id="search" wire:model.live.debounce.300ms="search" type="search" :label="__('Search')" :description="__('Looks in the name, notes, web address, Holder, Category, Payment method and Tags.')" autocomplete="off" data-test="subscription-search" />
 
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <flux:select id="status" wire:model.live="status" :label="__('Status')" data-test="subscription-filter-status">
                     <flux:select.option value="">{{ __('Any') }}</flux:select.option>
                     @foreach (\App\Enums\SubscriptionStatus::cases() as $case)
@@ -209,6 +222,15 @@ new #[Title('Subscriptions')] class extends Component
                         <flux:select.option :value="$method->id">{{ $method->name }}</flux:select.option>
                     @endforeach
                 </flux:select>
+
+                @if ($this->tags->isNotEmpty())
+                    <flux:select id="tag" wire:model.live="tag" :label="__('Tag')" data-test="subscription-filter-tag">
+                        <flux:select.option value="">{{ __('Any') }}</flux:select.option>
+                        @foreach ($this->tags as $item)
+                            <flux:select.option :value="$item->id">{{ $item->name }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                @endif
 
                 <flux:select id="sort" wire:model.live="sort" :label="__('Sort by')" data-test="subscription-sort">
                     <flux:select.option value="next">{{ __('Next payment') }}</flux:select.option>
@@ -242,6 +264,10 @@ new #[Title('Subscriptions')] class extends Component
                             <p class="text-sm text-muted">
                                 {{ __('Held by :holder', ['holder' => $row->holder]) }} · {{ $row->category }}@if ($row->paymentMethod) · {{ $row->paymentMethod }}@endif
                             </p>
+
+                            @if ($row->tags !== [])
+                                <p class="text-sm text-muted" data-test="subscription-tags">{{ __('Tags') }}: {{ implode(', ', $row->tags) }}</p>
+                            @endif
 
                             @if ($row->status !== \App\Enums\SubscriptionStatus::Active)
                                 <p class="text-sm font-medium" data-test="subscription-status">{{ $row->status->label() }}</p>

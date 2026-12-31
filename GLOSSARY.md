@@ -107,7 +107,8 @@ Every price a Subscription has had: the price it was added with, then each Price
 The single group a Subscription belongs to, such as Streaming. A Household starts with a seeded set, named in its creator's language; from then on the names are the Household's own text and are never translated again. One of them, Uncategorised, is the fallback: a Subscription with no Category goes there, and deleting a Category moves its Subscriptions there. The fallback can be renamed but not deleted. An Owner or Editor adds, renames and deletes Categories.
 
 **Tag**:
-A free label; a Subscription can have any number.
+A free label that groups Subscriptions across Categories, such as "Family"; a Subscription can have any number (up to 50). Tags belong to the Household and everyone in it sees them. A name is unique in the Household ignoring case and surrounding spaces, so typing "family" picks the Tag "Family". They are made by typing them while adding or changing a Subscription, and an Owner or Editor renames and deletes them on the same page as Categories. Deleting a Tag only takes it off its Subscriptions. (ADR 0021)
+_Avoid_: Label, keyword
 
 **Payment method**:
 A Household-level label typed by the user, such as "Visa ending 42", that a Subscription is paid with. It holds no real card or bank details, and something that looks like a card or account number is refused. Deleting one leaves its Subscriptions with no Payment method. An Owner or Editor adds, renames and deletes them.

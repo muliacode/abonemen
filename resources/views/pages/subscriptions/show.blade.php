@@ -305,7 +305,7 @@ new class extends Component
 
     private function model(): Subscription
     {
-        return $this->household->subscriptions()->with(['holder', 'category', 'paymentMethod', 'prices'])->findOrFail($this->subscriptionId);
+        return $this->household->subscriptions()->with(['holder', 'category', 'paymentMethod', 'prices', 'tags'])->findOrFail($this->subscriptionId);
     }
 }; ?>
 
@@ -362,6 +362,7 @@ new class extends Component
             __('Holder') => $row->holder,
             __('Category') => $row->category,
             __('Payment method') => $row->paymentMethod ?? __('None'),
+            ...($row->tags !== [] ? [__('Tags') => implode(', ', $row->tags)] : []),
             __('Renews automatically') => $row->renewsAutomatically ? __('Yes') : __('No, you renew it by hand'),
             ...($row->commitmentTerm !== null ? [__('Minimum term') => $row->commitmentTerm, __('Fee if I cancel early') => $row->commitmentFee] : []),
         ])

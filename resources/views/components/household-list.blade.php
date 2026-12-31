@@ -2,13 +2,16 @@
 
 use App\Actions\Households\DeleteCategory;
 use App\Actions\Households\DeletePaymentMethod;
+use App\Actions\Households\DeleteTag;
 use App\Actions\Households\SaveCategory;
 use App\Actions\Households\SaveListItem;
 use App\Actions\Households\SavePaymentMethod;
+use App\Actions\Households\SaveTag;
 use App\Exceptions\ListItemException;
 use App\Models\Category;
 use App\Models\Household;
 use App\Models\PaymentMethod;
+use App\Models\Tag;
 use App\Rules\ListItemRules;
 use App\Support\DefaultCategories;
 use Flux\Flux;
@@ -20,7 +23,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * One of the Household's two simple lists: its Categories or its Payment methods. Everyone in the Household sees it;
+ * One of the Household's three simple lists: its Categories, its Payment methods or its Tags. Everyone in the Household sees it;
  * whoever may change it adds, renames and deletes in place.
  */
 new class extends Component {
@@ -28,7 +31,7 @@ new class extends Component {
     public Household $household;
 
     /**
-     * Which list this is: "category" or "payment-method".
+     * Which list this is: "category", "payment-method" or "tag".
      */
     #[Locked]
     public string $kind = 'category';
@@ -50,7 +53,7 @@ new class extends Component {
 
     public function mount(Household $household, string $kind): void
     {
-        abort_unless(in_array($kind, ['category', 'payment-method'], true), 404);
+        abort_unless(in_array($kind, ['category', 'payment-method', 'tag'], true), 404);
 
         Gate::authorize('view', $household);
 
@@ -130,7 +133,7 @@ new class extends Component {
         Flux::modal('delete-'.$this->kind)->show();
     }
 
-    public function delete(DeleteCategory $deleteCategory, DeletePaymentMethod $deletePaymentMethod): void
+    public function delete(DeleteCategory $deleteCategory, DeletePaymentMethod $deletePaymentMethod, DeleteTag $deleteTag): void
     {
         $this->authorizeChange();
 
@@ -138,9 +141,11 @@ new class extends Component {
         $name = $item->name;
 
         try {
-            $item instanceof Category
-                ? $deleteCategory->handle($item)
-                : $deletePaymentMethod->handle($item);
+            match (true) {
+                $item instanceof Category => $deleteCategory->handle($item),
+                $item instanceof Tag => $deleteTag->handle($item),
+                default => $deletePaymentMethod->handle($item),
+            };
         } catch (ListItemException $exception) {
             $this->addError('delete', $exception->userMessage());
 
@@ -167,13 +172,13 @@ new class extends Component {
     /**
      * The items, by name. The Category Subscriptions fall back to comes last.
      *
-     * @return Collection<int, Category|PaymentMethod>
+     * @return Collection<int, Category|PaymentMethod|Tag>
      */
     #[Computed]
     public function items(): Collection
     {
         return $this->query()->get()
-            ->sortBy(fn (Category|PaymentMethod $item) => [$item instanceof Category && $item->is_fallback ? 1 : 0, mb_strtolower($item->name)])
+            ->sortBy(fn (Category|PaymentMethod|Tag $item) => [$item instanceof Category && $item->is_fallback ? 1 : 0, mb_strtolower($item->name)])
             ->values();
     }
 
@@ -189,44 +194,54 @@ new class extends Component {
     }
 
     #[Computed]
-    public function deleting(): Category|PaymentMethod|null
+    public function deleting(): Category|PaymentMethod|Tag|null
     {
         return $this->deletingId === null ? null : $this->items->firstWhere('id', $this->deletingId);
     }
 
     /**
-     * The words of this list, so that its two uses read plainly.
+     * The words of this list, so that its three uses read plainly.
      *
      * @return array<string, string>
      */
     #[Computed]
     public function copy(): array
     {
-        return $this->kind === 'category' ? [
-            'heading' => __('Categories'),
-            'intro' => __('Every Subscription belongs to one Category, such as Streaming.'),
-            'addLabel' => __('New Category'),
-            'addHelp' => __('For example "Streaming".'),
-            'addButton' => __('Add Category'),
-            'empty' => __('There are no Categories yet.'),
-        ] : [
-            'heading' => __('Payment methods'),
-            'intro' => __('How Subscriptions are paid, so you can tell them apart.'),
-            'addLabel' => __('New Payment method'),
-            'addHelp' => __('A name you will recognise, such as "Visa ending 42". Never type a real card or bank number.'),
-            'addButton' => __('Add Payment method'),
-            'empty' => __('There are no Payment methods yet.'),
-        ];
-    }
-
-    private function isCategory(): bool
-    {
-        return $this->kind === 'category';
+        return match ($this->kind) {
+            'category' => [
+                'heading' => __('Categories'),
+                'intro' => __('Every Subscription belongs to one Category, such as Streaming.'),
+                'addLabel' => __('New Category'),
+                'addHelp' => __('For example "Streaming".'),
+                'addButton' => __('Add Category'),
+                'empty' => __('There are no Categories yet.'),
+            ],
+            'tag' => [
+                'heading' => __('Tags'),
+                'intro' => __('Free labels you can put on any Subscription, across Categories. You can also make them while adding or changing a Subscription.'),
+                'addLabel' => __('New Tag'),
+                'addHelp' => __('For example "Family".'),
+                'addButton' => __('Add Tag'),
+                'empty' => __('There are no Tags yet.'),
+            ],
+            default => [
+                'heading' => __('Payment methods'),
+                'intro' => __('How Subscriptions are paid, so you can tell them apart.'),
+                'addLabel' => __('New Payment method'),
+                'addHelp' => __('A name you will recognise, such as "Visa ending 42". Never type a real card or bank number.'),
+                'addButton' => __('Add Payment method'),
+                'empty' => __('There are no Payment methods yet.'),
+            ],
+        };
     }
 
     private function ability(): string
     {
-        return $this->isCategory() ? 'manageCategories' : 'managePaymentMethods';
+        return match ($this->kind) {
+            'category' => 'manageCategories',
+            'tag' => 'manageTags',
+            default => 'managePaymentMethods',
+        };
     }
 
     private function authorizeChange(): void
@@ -239,25 +254,35 @@ new class extends Component {
      */
     private function nameRules(): array
     {
-        return $this->isCategory() ? ListItemRules::categoryName() : ListItemRules::paymentMethodLabel();
+        return match ($this->kind) {
+            'category' => ListItemRules::categoryName(),
+            'tag' => ListItemRules::tagName(),
+            default => ListItemRules::paymentMethodLabel(),
+        };
     }
 
     private function saver(): SaveListItem
     {
-        return $this->isCategory() ? app(SaveCategory::class) : app(SavePaymentMethod::class);
+        return match ($this->kind) {
+            'category' => app(SaveCategory::class),
+            'tag' => app(SaveTag::class),
+            default => app(SavePaymentMethod::class),
+        };
     }
 
     private function query(): Builder
     {
-        return $this->isCategory()
-            ? Category::where('household_id', $this->household->id)
-            : PaymentMethod::where('household_id', $this->household->id);
+        return match ($this->kind) {
+            'category' => Category::where('household_id', $this->household->id),
+            'tag' => Tag::where('household_id', $this->household->id),
+            default => PaymentMethod::where('household_id', $this->household->id),
+        };
     }
 
     /**
      * Find an item of this Household. One from anywhere else is not found, whatever id is sent.
      */
-    private function find(int $id): Category|PaymentMethod
+    private function find(int $id): Category|PaymentMethod|Tag
     {
         return $this->query()->findOrFail($id);
     }
@@ -345,6 +370,8 @@ new class extends Component {
                     <flux:subheading>
                         @if ($kind === 'category')
                             {{ __('Its Subscriptions move to :fallback.', ['fallback' => $this->fallbackName]) }}
+                        @elseif ($kind === 'tag')
+                            {{ __('It is taken off every Subscription that has it. The Subscriptions stay.') }}
                         @else
                             {{ __('Subscriptions paid with it are left with no Payment method.') }}
                         @endif

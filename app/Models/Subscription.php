@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -64,6 +65,7 @@ use Illuminate\Support\Carbon;
  * @property-read Member $holder
  * @property-read Category $category
  * @property-read PaymentMethod|null $paymentMethod
+ * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, SubscriptionPrice> $prices
  * @property-read Collection<int, Payment> $payments
  */
@@ -396,5 +398,15 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     public function paymentMethod(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class);
+    }
+
+    /**
+     * Get its Tags. They are the Household's own, so a Tag is never read from here without its Household.
+     *
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'subscription_tag');
     }
 }

@@ -7,6 +7,7 @@ use App\Actions\Households\CreateInvite;
 use App\Enums\Connection;
 use App\Enums\HouseholdRole;
 use App\Models\PaymentMethod;
+use App\Models\Tag;
 use App\Models\User;
 use App\Support\Connections;
 use DOMElement;
@@ -333,6 +334,32 @@ class ErrorSummaryTest extends TestCase
             ->html();
 
         $this->assertSummaryLinksToInvalidFields($this->parse($html), ['name', 'price', 'nextPaymentDate']);
+    }
+
+    public function test_a_tag_that_cannot_be_added_to_a_subscription_is_named_in_the_summary_and_linked_to_its_field(): void
+    {
+        $editor = User::factory()->withHousehold()->create();
+
+        $html = Livewire::actingAs($editor)->test('subscription-form', ['household' => $editor->currentHousehold])
+            ->set('tagInput', str_repeat('a', 101))
+            ->call('addTag')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['tagInput']);
+    }
+
+    public function test_a_tag_name_that_is_taken_is_named_in_the_summary_of_the_tag_list(): void
+    {
+        $user = User::factory()->withHousehold()->create();
+        $household = $user->currentHousehold;
+        Tag::factory()->create(['household_id' => $household->id, 'name' => 'Family']);
+
+        $html = Livewire::actingAs($user)->test('household-list', ['household' => $household, 'kind' => 'tag'])
+            ->set('newName', 'family')
+            ->call('add')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['newName'], 'tag-');
     }
 
     public function test_a_subscription_with_a_fee_but_no_minimum_term_end_names_the_fields_in_the_summary(): void

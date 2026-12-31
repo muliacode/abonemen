@@ -133,7 +133,7 @@ class CategoriesAndPaymentMethodsTest extends TestCase
                 ->get(route('households.categories', $this->household))
                 ->assertOk()
                 ->assertSee('Streaming')
-                ->assertSee('Categories and payment methods');
+                ->assertSee('Categories, Tags and payment methods');
         }
 
         $this->actingAs(User::factory()->create())->get(route('households.categories', $this->household))->assertForbidden();

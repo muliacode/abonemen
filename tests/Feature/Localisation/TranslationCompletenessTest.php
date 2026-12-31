@@ -44,7 +44,7 @@ class TranslationCompletenessTest extends TestCase
      */
     private const SAME_AS_ENGLISH = [
         'nl' => ['Cache', 'Dashboard', 'Database', 'Games', 'Platform', 'Repository', 'Server', 'Software', 'Status', 'Streaming'],
-        'id' => ['Cache', 'Editor', 'Passkeys', 'Platform', 'Port', 'Server', 'Status', 'Streaming'],
+        'id' => ['Cache', 'Editor', 'Passkeys', 'Platform', 'Port', 'Server', 'Status', 'Streaming', 'Tag'],
         'fr' => ['Actions', 'Cache', 'Documentation', 'Invitations', 'Notes', 'Port', 'Streaming'],
         'de' => ['Cache', 'Dashboard', 'Details', 'Name', 'Passkeys', 'Port', 'Repository', 'Server', 'Software', 'Status', 'Streaming', 'System'],
     ];

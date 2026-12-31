@@ -17,6 +17,16 @@ class ListItemRules
     }
 
     /**
+     * Get the validation rules for the name of a Tag: the same as a Category's.
+     *
+     * @return array<int, mixed>
+     */
+    public static function tagName(): array
+    {
+        return self::categoryName();
+    }
+
+    /**
      * Get the validation rules for the label of a Payment method.
      *
      * It is only a name to recognise it by, so what looks like a card number or an IBAN is refused: nothing like it

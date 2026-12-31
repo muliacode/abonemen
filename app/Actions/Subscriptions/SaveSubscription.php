@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SaveSubscription
 {
-    public function __construct(private SyncCurrentPrices $sync)
+    public function __construct(private SyncCurrentPrices $sync, private SyncSubscriptionTags $tags)
     {
         //
     }
@@ -58,6 +58,8 @@ class SaveSubscription
                 'price_minor' => $details->price->minor,
                 'currency' => $details->price->currency,
             ]);
+
+            $this->syncTags($subscription, $details);
 
             return $subscription;
         });
@@ -104,9 +106,20 @@ class SaveSubscription
             ]);
 
             $this->correctPrice($subscription, $details);
+            $this->syncTags($subscription, $details);
 
             return $subscription;
         });
+    }
+
+    /**
+     * Give it the Tags the details name, unless they say nothing about them.
+     */
+    private function syncTags(Subscription $subscription, SubscriptionDetails $details): void
+    {
+        if ($details->tagNames !== null) {
+            $this->tags->handle($subscription, $details->tagNames);
+        }
     }
 
     /**
