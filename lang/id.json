@@ -728,7 +728,7 @@
     "The day the free period ends. The first payment is on this day.": "Hari masa gratis berakhir. Pembayaran pertama jatuh pada hari ini.",
     "The existing encrypted environment file is not in readable format. Use --force to overwrite it.": "The existing encrypted environment file is not in readable format. Use --force to overwrite it.",
     "The existing encryption key is required to update the encrypted environment file.": "The existing encryption key is required to update the encrypted environment file.",
-    "The export holds the Subscriptions and their price history, Categories, Payment methods and Members of this Household that you can see.": "Ekspor ini berisi langganan beserta riwayat harganya, kategori, metode pembayaran, dan anggota rumah tangga ini yang dapat Anda lihat.",
+    "The export holds the Subscriptions, their price history, minimum terms and payments, Categories, Payment methods and Members of this Household that you can see.": "Ekspor ini berisi langganan, riwayat harga, masa minimum, dan pembayarannya, kategori, metode pembayaran, dan anggota rumah tangga ini yang dapat Anda lihat.",
     "The fee is only a warning when you cancel. It is never added to your totals.": "Biaya hanya peringatan saat Anda membatalkan. Biaya tidak pernah ditambahkan ke total Anda.",
     "The given data was invalid.": "Data yang diberikan tidak valid.",
     "The households you belong to": "Rumah tangga tempat Anda bergabung",

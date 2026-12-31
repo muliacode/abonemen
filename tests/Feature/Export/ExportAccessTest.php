@@ -101,6 +101,14 @@ class ExportAccessTest extends TestCase
         $this->download($this->owner, 'json', 'everything')->assertNotFound();
     }
 
+    public function test_a_scope_that_is_not_plain_text_is_not_found(): void
+    {
+        $url = route('households.export.download', [$this->household, 'json']);
+
+        $this->actingAs($this->owner)->get($url.'?scope[]=household')->assertNotFound();
+        $this->actingAs($this->owner)->get($url.'?scope[household]=1')->assertNotFound();
+    }
+
     public function test_a_user_with_no_read_permission_cannot_export(): void
     {
         $user = User::factory()->create();

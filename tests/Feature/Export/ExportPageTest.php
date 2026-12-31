@@ -32,7 +32,7 @@ class ExportPageTest extends TestCase
         foreach ([HouseholdRole::Owner, HouseholdRole::Editor, HouseholdRole::Viewer] as $role) {
             $this->page($this->userWith($role))
                 ->assertOk()
-                ->assertSee('Subscriptions and their price history, Categories, Payment methods and Members of this Household that you can see')
+                ->assertSee('Subscriptions, their price history, minimum terms and payments, Categories, Payment methods and Members of this Household that you can see')
                 ->assertSee('Download as spreadsheet (CSV)')
                 ->assertSee('Download everything (JSON)')
                 ->assertSee('formaction="'.route('households.export.download', [$this->household, 'csv']).'"', false)
