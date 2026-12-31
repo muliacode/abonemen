@@ -913,5 +913,20 @@
     "results": "resultaten",
     "to": "tot",
     "today": "vandaag",
-    "tomorrow": "morgen"
+    "tomorrow": "morgen",
+    ":name: payment on :date": ":name: betaling op :date",
+    ":name: renew by :date": ":name: verlengen vóór :date",
+    ":name: cancel by :date": ":name: opzeggen vóór :date",
+    ":name: free trial ends on :date": ":name: gratis proefperiode eindigt op :date",
+    ":name: starts again on :date": ":name: begint weer op :date",
+    "A payment is coming up on :date.": "Er staat een betaling gepland op :date.",
+    "Payment on": "Betaling op",
+    "Free trial ends": "Gratis proefperiode eindigt",
+    "Starts again": "Begint weer",
+    "Subscription": "Abonnement",
+    "Amount": "Bedrag",
+    "Open the Subscription:": "Open het abonnement:",
+    "You get this email because you are an Owner of this Household or the Holder of this Subscription.": "Je krijgt deze e-mail omdat je eigenaar bent van dit huishouden of de houder van dit abonnement.",
+    "Remind me X days before": "Herinner me X dagen van tevoren",
+    "How many days ahead Reminders are emailed and listed as needing your attention.": "Hoeveel dagen vooruit herinneringen worden gemaild en bij Dit vraagt je aandacht komen te staan."
 }

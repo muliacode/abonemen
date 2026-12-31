@@ -913,5 +913,20 @@
     "results": "hasil",
     "to": "kepada",
     "today": "hari ini",
-    "tomorrow": "besok"
+    "tomorrow": "besok",
+    ":name: payment on :date": ":name: pembayaran pada :date",
+    ":name: renew by :date": ":name: perpanjang sebelum :date",
+    ":name: cancel by :date": ":name: batalkan sebelum :date",
+    ":name: free trial ends on :date": ":name: uji coba gratis berakhir pada :date",
+    ":name: starts again on :date": ":name: mulai lagi pada :date",
+    "A payment is coming up on :date.": "Ada pembayaran yang akan datang pada :date.",
+    "Payment on": "Pembayaran pada",
+    "Free trial ends": "Uji coba gratis berakhir",
+    "Starts again": "Mulai lagi",
+    "Subscription": "Langganan",
+    "Amount": "Jumlah",
+    "Open the Subscription:": "Buka langganan:",
+    "You get this email because you are an Owner of this Household or the Holder of this Subscription.": "Anda menerima email ini karena Anda adalah Pemilik rumah tangga ini atau Pemegang langganan ini.",
+    "Remind me X days before": "Ingatkan saya X hari sebelumnya",
+    "How many days ahead Reminders are emailed and listed as needing your attention.": "Berapa hari sebelumnya pengingat dikirim lewat email dan ditampilkan sebagai perlu perhatianmu."
 }

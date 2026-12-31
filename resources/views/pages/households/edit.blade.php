@@ -17,6 +17,8 @@ new class extends Component
 
     public string $timezone = '';
 
+    public int|string $reminderLeadDays = '';
+
     /**
      * The confirmation shown next to the form until the User changes something again.
      */
@@ -30,6 +32,7 @@ new class extends Component
         $this->name = $household->name;
         $this->mainCurrency = $household->main_currency;
         $this->timezone = $household->timezone;
+        $this->reminderLeadDays = $household->reminderLeadDays();
     }
 
     public function updateHousehold(): void
@@ -40,12 +43,15 @@ new class extends Component
             'name' => HouseholdSettingRules::name(),
             'mainCurrency' => HouseholdSettingRules::mainCurrency(),
             'timezone' => HouseholdSettingRules::timezone(),
+            'reminderLeadDays' => HouseholdSettingRules::reminderLeadDays(),
         ]);
 
         $this->household->update([
             'name' => $validated['name'],
             'main_currency' => $validated['mainCurrency'],
             'timezone' => $validated['timezone'],
+            // Only a number the Owner actually changed is stored, so saving the name alone keeps following the platform default.
+            ...((int) $validated['reminderLeadDays'] === $this->household->reminderLeadDays() ? [] : ['reminder_lead_days' => (int) $validated['reminderLeadDays']]),
         ]);
 
         $this->status = __('Household updated.');
@@ -93,6 +99,8 @@ new class extends Component
                         @endforeach
                     </flux:select>
 
+                    <flux:input id="reminderLeadDays" wire:model="reminderLeadDays" type="number" min="1" :max="HouseholdSettingRules::MAX_REMINDER_LEAD_DAYS" step="1" inputmode="numeric" :label="__('Remind me X days before')" :description="__('How many days ahead Reminders are emailed and listed as needing your attention.')" required data-test="household-reminder-lead-days-input" />
+
                     <div class="flex items-center gap-4">
                         <flux:button variant="primary" type="submit" data-test="household-save-button">
                             {{ __('Save') }}
@@ -114,6 +122,10 @@ new class extends Component
                     <div>
                         <dt class="text-sm text-muted">{{ __('Time zone') }}</dt>
                         <dd class="font-medium">{{ $household->timezone }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm text-muted">{{ __('Remind me X days before') }}</dt>
+                        <dd class="font-medium">{{ $household->reminderLeadDays() }}</dd>
                     </div>
                 </dl>
             @endif
