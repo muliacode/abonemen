@@ -49,7 +49,7 @@ class EmailVerificationTest extends TestCase
         Event::assertDispatched(Verified::class);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
 
-        $response->assertRedirect("/{$household->ulid}/subscriptions?verified=1");
+        $response->assertRedirect("/{$household->ulid}/dashboard?verified=1");
     }
 
     public function test_email_is_not_verified_with_invalid_hash(): void
@@ -83,7 +83,7 @@ class EmailVerificationTest extends TestCase
         );
 
         $this->actingAs($user)->get($verificationUrl)
-            ->assertRedirect("/{$household->ulid}/subscriptions?verified=1");
+            ->assertRedirect("/{$household->ulid}/dashboard?verified=1");
 
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
         Event::assertNotDispatched(Verified::class);

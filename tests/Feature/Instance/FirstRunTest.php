@@ -63,7 +63,7 @@ class FirstRunTest extends TestCase
         $admin = User::whereEmail('ada@example.com')->sole();
         $household = $admin->currentHousehold;
 
-        $response->assertRedirect(route('subscriptions.index', ['current_household' => $household->ulid], absolute: false));
+        $response->assertRedirect(route('dashboard', ['current_household' => $household->ulid], absolute: false));
 
         $this->assertSame("Ada Admin's household", $household->name);
         $this->assertSame(HouseholdRole::Owner, $admin->householdRole($household));

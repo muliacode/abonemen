@@ -205,9 +205,9 @@ class SubscriptionListTest extends TestCase
         $this->list(query: ['q' => 'zzz'])->assertSee('No Subscription matches. Try fewer filters.')->assertSee('Clear search and filters');
     }
 
-    public function test_the_household_lands_on_its_subscriptions_and_the_dashboard_is_still_there(): void
+    public function test_the_household_lands_on_its_dashboard_and_the_subscriptions_stay_one_click_away(): void
     {
-        $this->assertSame(route('subscriptions.index', $this->household), $this->owner->homeUrl());
+        $this->assertSame(route('dashboard', $this->household), $this->owner->homeUrl());
 
         $html = $this->actingAs($this->owner)->get(route('dashboard', $this->household))->assertOk()->getContent();
 

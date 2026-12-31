@@ -20,7 +20,7 @@ Route::prefix('invites/{token}')->middleware('throttle:invites')->group(function
 Route::prefix('{current_household}')
     ->middleware(['auth', 'verified', EnsureHouseholdMembership::class])
     ->group(function () {
-        Route::view('dashboard', 'dashboard')->name('dashboard');
+        Route::livewire('dashboard', 'pages::dashboard')->name('dashboard');
 
         Route::livewire('subscriptions', 'pages::subscriptions.index')->name('subscriptions.index');
         Route::livewire('subscriptions/new', 'pages::subscriptions.create')->name('subscriptions.create');

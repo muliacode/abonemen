@@ -42,7 +42,7 @@ class HouseholdTest extends TestCase
         $this->assertTrue(Gate::forUser($user)->allows('update', $household));
     }
 
-    public function test_the_new_household_becomes_the_current_household_and_opens_its_subscriptions(): void
+    public function test_the_new_household_becomes_the_current_household_and_opens_its_dashboard(): void
     {
         $user = User::factory()->withHousehold()->create();
         $previous = $user->currentHousehold;
@@ -54,7 +54,7 @@ class HouseholdTest extends TestCase
             ->set('mainCurrency', 'USD')
             ->set('timezone', 'America/New_York')
             ->call('createHousehold')
-            ->assertRedirect(route('subscriptions.index', ['current_household' => Household::latest('id')->first()->ulid]));
+            ->assertRedirect(route('dashboard', ['current_household' => Household::latest('id')->first()->ulid]));
 
         $this->assertSame('Second home', Household::latest('id')->first()->name);
         $this->assertTrue($user->fresh()->isCurrentHousehold(Household::latest('id')->first()));
