@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Export;
 
+use App\Actions\Subscriptions\RecordPriceChange;
 use App\Enums\HouseholdPermission;
 use App\Enums\HouseholdRole;
 use App\Enums\PermissionScope;
+use App\Enums\SubscriptionStatus;
 use App\Export\ExportContext;
 use App\Export\ExportPart;
 use App\Export\ExportRegistry;
@@ -15,6 +17,8 @@ use App\Models\Household;
 use App\Models\PaymentMethod;
 use App\Models\Subscription;
 use App\Models\User;
+use App\ValueObjects\Money;
+use DateTimeImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -105,7 +109,7 @@ class ExportContentTest extends TestCase
             ['id' => $this->household->ulid, 'name' => 'The Smiths', 'main_currency' => 'EUR', 'timezone' => 'Europe/Amsterdam'],
             $export['household'],
         );
-        $this->assertSame(['subscriptions', 'categories', 'payment_methods', 'members'], array_slice(array_keys($export), 5));
+        $this->assertSame(['subscriptions', 'price_history', 'categories', 'payment_methods', 'members'], array_slice(array_keys($export), 5));
 
         $this->assertCount(1, $export['subscriptions']);
         $this->assertSame([
@@ -122,6 +126,8 @@ class ExportContentTest extends TestCase
             'next_payment_date' => '2027-01-15',
             'renews_automatically' => true,
             'status' => 'active',
+            'resume_on' => null,
+            'ends_on' => null,
             'holder_id' => $subscription->holder_id,
             'holder' => $this->owner->name,
             'category_id' => $this->streaming->id,
@@ -156,18 +162,19 @@ class ExportContentTest extends TestCase
         $zip = $this->download('csv')->assertOk()->streamedContent();
         $read = $this->unzip($zip);
 
-        $this->assertSame(['subscriptions.csv', 'categories.csv', 'payment_methods.csv', 'members.csv'], array_keys($read['files']));
+        $this->assertSame(['subscriptions.csv', 'price_history.csv', 'categories.csv', 'payment_methods.csv', 'members.csv'], array_keys($read['files']));
         $this->assertSame('abonemen-export version 1', $read['comment']);
 
         $rows = $this->csvRows($read['files']['subscriptions.csv']);
 
         $this->assertSame(
-            ['id', 'name', 'notes', 'url', 'price', 'price_minor', 'currency', 'cycle_count', 'cycle_unit', 'cycle_start_date', 'next_payment_date', 'renews_automatically', 'status', 'holder_id', 'holder', 'category_id', 'category', 'payment_method_id', 'payment_method', 'created_at', 'updated_at'],
+            ['id', 'name', 'notes', 'url', 'price', 'price_minor', 'currency', 'cycle_count', 'cycle_unit', 'cycle_start_date', 'next_payment_date', 'renews_automatically', 'status', 'resume_on', 'ends_on', 'holder_id', 'holder', 'category_id', 'category', 'payment_method_id', 'payment_method', 'created_at', 'updated_at'],
             $rows[0],
         );
         $this->assertCount(2, $rows);
         $this->assertSame(['Netflix', 'Family plan', 'https://netflix.example', '12.99', '1299', 'EUR'], array_slice($rows[1], 1, 6));
         $this->assertSame('true', $rows[1][11]);
+        $this->assertSame(['active', '', ''], array_slice($rows[1], 12, 3));
         $this->assertSame(['name'], array_slice($this->csvExport()['categories'][0], 1, 1));
         $this->assertSame([['id', 'name'], [(string) $this->visa->id, 'Visa ending 42']], $this->csvExport()['payment_methods']);
     }
@@ -387,6 +394,55 @@ class ExportContentTest extends TestCase
         $this->assertSame($few, $count());
     }
 
+    public function test_the_price_history_holds_every_price_of_the_exported_subscriptions(): void
+    {
+        $subscription = $this->netflix();
+        app(RecordPriceChange::class)->handle($subscription, new DateTimeImmutable('2027-02-01'), Money::parse('14.99', 'EUR'));
+
+        $history = $this->jsonExport()['price_history'];
+
+        $this->assertSame([
+            ['subscription_id' => $subscription->id, 'effective_from' => '2026-12-15', 'price' => '12.99', 'price_minor' => 1299, 'currency' => 'EUR'],
+            ['subscription_id' => $subscription->id, 'effective_from' => '2027-02-01', 'price' => '14.99', 'price_minor' => 1499, 'currency' => 'EUR'],
+        ], array_map(fn (array $row) => array_diff_key($row, ['id' => 0]), $history));
+
+        $csv = $this->csvExport()['price_history'];
+        $this->assertSame(['id', 'subscription_id', 'effective_from', 'price', 'price_minor', 'currency'], $csv[0]);
+        $this->assertCount(3, $csv);
+    }
+
+    public function test_the_price_history_follows_the_same_read_scope_and_household_as_the_subscriptions(): void
+    {
+        $user = User::factory()->create();
+        $this->household->members()->create(['name' => $user->name, 'user_id' => $user->id]);
+        $role = Role::create(['name' => 'self-only', 'guard_name' => 'web', 'household_id' => $this->household->id]);
+        $role->givePermissionTo(Permission::findOrCreate(HouseholdPermission::ReadData->named(PermissionScope::Own), 'web'));
+        $user->assignHouseholdRole($this->household, 'self-only');
+        $user = $user->fresh();
+
+        $mine = $this->netflix(['holder_id' => $this->memberOf($user)->id]);
+        $notMine = $this->netflix();
+
+        $other = Household::factory()->create();
+        $otherOwner = $this->userWith(HouseholdRole::Owner, $other);
+        $elsewhere = $this->subscription(['holder_id' => $this->memberOf($otherOwner, $other)->id, 'category_id' => $other->fallbackCategory()->id], $other);
+
+        $this->assertSame([$mine->id], array_column($this->jsonExport($user)['price_history'], 'subscription_id'));
+        $this->assertSame([$mine->id, $notMine->id], array_column($this->jsonExport($this->owner, 'household')['price_history'], 'subscription_id'));
+        $this->assertNotContains($elsewhere->id, array_column($this->jsonExport($this->owner, 'household')['price_history'], 'subscription_id'));
+    }
+
+    public function test_the_lifecycle_dates_are_exported(): void
+    {
+        $this->netflix(['status' => SubscriptionStatus::Paused, 'resume_on' => '2027-03-01']);
+        $this->netflix(['status' => SubscriptionStatus::Cancelled, 'ends_on' => '2027-04-01']);
+
+        $rows = $this->jsonExport()['subscriptions'];
+
+        $this->assertSame(['paused', '2027-03-01', null], [$rows[0]['status'], $rows[0]['resume_on'], $rows[0]['ends_on']]);
+        $this->assertSame(['cancelled', null, '2027-04-01'], [$rows[1]['status'], $rows[1]['resume_on'], $rows[1]['ends_on']]);
+    }
+
     public function test_a_new_list_is_added_to_both_formats_by_registering_one_part(): void
     {
         $this->netflix();
@@ -395,27 +451,27 @@ class ExportContentTest extends TestCase
         {
             public function name(): string
             {
-                return 'price_changes';
+                return 'commitments';
             }
 
             public function columns(): array
             {
-                return ['subscription_id', 'price_minor'];
+                return ['subscription_id', 'fee'];
             }
 
             public function rows(ExportContext $context): iterable
             {
                 // A part that hangs off Subscriptions starts from the context, so it can only reach what the requester may read.
                 foreach ($context->subscriptions()->get() as $subscription) {
-                    yield ['subscription_id' => $subscription->id, 'price_minor' => $subscription->price_minor];
+                    yield ['subscription_id' => $subscription->id, 'fee' => $subscription->price_minor];
                 }
             }
         });
 
         $json = $this->jsonExport();
-        $this->assertSame([['subscription_id' => 1, 'price_minor' => 1299]], $json['price_changes']);
-        $this->assertSame('price_changes', array_key_last($json));
-        $this->assertArrayHasKey('price_changes', $this->csvExport());
+        $this->assertSame([['subscription_id' => 1, 'fee' => 1299]], $json['commitments']);
+        $this->assertSame('commitments', array_key_last($json));
+        $this->assertArrayHasKey('commitments', $this->csvExport());
     }
 
     public function test_a_context_cannot_be_made_for_someone_who_may_not_export(): void

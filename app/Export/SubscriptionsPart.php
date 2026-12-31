@@ -4,7 +4,6 @@ namespace App\Export;
 
 use App\Models\Subscription;
 use Closure;
-use Symfony\Component\Intl\Currencies;
 
 /**
  * The Subscriptions the requester may read, with the names of their Holder, Category and Payment method beside the ids.
@@ -54,7 +53,7 @@ final class SubscriptionsPart implements ExportPart
             'name' => fn (Subscription $s) => $s->name,
             'notes' => fn (Subscription $s) => $s->notes,
             'url' => fn (Subscription $s) => $s->url,
-            'price' => fn (Subscription $s) => $this->decimal($s),
+            'price' => fn (Subscription $s) => Amount::decimal($s->price_minor, $s->currency),
             'price_minor' => fn (Subscription $s) => $s->price_minor,
             'currency' => fn (Subscription $s) => $s->currency,
             'cycle_count' => fn (Subscription $s) => $s->cycle_count,
@@ -63,6 +62,8 @@ final class SubscriptionsPart implements ExportPart
             'next_payment_date' => fn (Subscription $s) => $s->next_payment_date->format('Y-m-d'),
             'renews_automatically' => fn (Subscription $s) => $s->renews_automatically,
             'status' => fn (Subscription $s) => $s->status->value,
+            'resume_on' => fn (Subscription $s) => $s->resume_on?->format('Y-m-d'),
+            'ends_on' => fn (Subscription $s) => $s->ends_on?->format('Y-m-d'),
             'holder_id' => fn (Subscription $s) => $s->holder_id,
             'holder' => fn (Subscription $s, array $labels) => $labels['holder'][$s->holder_id] ?? null,
             'category_id' => fn (Subscription $s) => $s->category_id,
@@ -72,23 +73,5 @@ final class SubscriptionsPart implements ExportPart
             'created_at' => fn (Subscription $s) => $s->created_at?->utc()->format('Y-m-d\TH:i:s\Z'),
             'updated_at' => fn (Subscription $s) => $s->updated_at?->utc()->format('Y-m-d\TH:i:s\Z'),
         ];
-    }
-
-    /**
-     * Write the price as a plain decimal with the currency's own number of places ("9.99", "1000" for yen), never
-     * localised, so that a program can read it.
-     */
-    private function decimal(Subscription $subscription): string
-    {
-        $digits = Currencies::getFractionDigits($subscription->currency);
-        $minor = (string) $subscription->price_minor;
-
-        if ($digits === 0) {
-            return $minor;
-        }
-
-        $minor = str_pad($minor, $digits + 1, '0', STR_PAD_LEFT);
-
-        return substr($minor, 0, -$digits).'.'.substr($minor, -$digits);
     }
 }

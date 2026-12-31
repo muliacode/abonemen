@@ -12,6 +12,7 @@ renaming a column, raises it; adding a column or a list does not, so a reader mu
   methods and Members, which every Member sees.
 - An Owner can instead choose **Whole Household**: everything in the Household, including anything hidden from other
   Members. Until Visibility exists, the two hold the same.
+- Commitments are not in version 1 yet: they arrive with their own list when Commitments exist.
 - Nothing from another Household. Nothing about a User behind a Member (no email address, no password). Nothing
   stored on the platform for its operation.
 - Protected values (names, notes, URLs, prices) are decrypted for the User who asks, at the moment they ask, and
@@ -24,6 +25,7 @@ The Instance Admin has no export of a Household they do not belong to.
 | List (JSON key, CSV file) | One row per |
 | --- | --- |
 | `subscriptions` | Subscription the requester may read |
+| `price_history` | Price a Subscription has had, from its first price on |
 | `categories` | Category of the Household |
 | `payment_methods` | Payment method of the Household |
 | `members` | Member of the Household |
@@ -47,10 +49,23 @@ JSON and an empty cell in CSV.
 | `next_payment_date` | date | The next payment date, or the "renew by" date when it does not renew automatically. |
 | `renews_automatically` | boolean | |
 | `status` | text | `trial`, `active`, `paused`, `cancelled` or `ended`. |
+| `resume_on` | date or null | While Paused, the day it returns to Active. |
+| `ends_on` | date or null | While Cancelled, the day it becomes Ended; once Ended, the day it ended. |
 | `holder_id`, `holder` | integer, text | The Member who holds it, and how that Member is shown (nickname, otherwise name). |
 | `category_id`, `category` | integer, text | Its Category. |
 | `payment_method_id`, `payment_method` | integer or null, text or null | The Payment method it is paid with, if any. |
 | `created_at`, `updated_at` | timestamp | When it was added and last changed. |
+
+### `price_history`
+
+One row per price a Subscription has had: its first price and each Price change after it. Only the price history of the Subscriptions in the export is there.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | integer | |
+| `subscription_id` | integer | The Subscription (`subscriptions.id`). |
+| `effective_from` | date | The day the price starts to apply. |
+| `price`, `price_minor`, `currency` | text, integer, text | As in `subscriptions`. |
 
 ### `categories`
 
@@ -99,7 +114,7 @@ readable and a tool can read it by line.
 
 ## CSV
 
-A ZIP file with `subscriptions.csv`, `categories.csv`, `payment_methods.csv` and `members.csv`, following
+A ZIP file with `subscriptions.csv`, `price_history.csv`, `categories.csv`, `payment_methods.csv` and `members.csv`, following
 [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180). The ZIP's comment is `abonemen-export version 1`. It is one file per
 list because a spreadsheet holds one table.
 
