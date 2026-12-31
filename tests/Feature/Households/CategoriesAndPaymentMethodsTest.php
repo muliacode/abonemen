@@ -223,6 +223,18 @@ class CategoriesAndPaymentMethodsTest extends TestCase
         $this->assertSame('Other', $this->household->fallbackCategory()->name);
     }
 
+    public function test_the_delete_dialog_names_the_fallback_even_for_a_household_that_has_none_yet(): void
+    {
+        $editor = $this->userWith(HouseholdRole::Editor);
+        $this->household->categories()->where('is_fallback', true)->delete();
+        $music = $this->category('Music');
+
+        $list = $this->list('category', $editor)->call('confirmDelete', $music->id);
+
+        $this->assertSame('Uncategorised', $list->instance()->fallbackName);
+        $this->assertSame(0, $this->household->categories()->where('is_fallback', true)->count(), 'Reading it creates nothing.');
+    }
+
     public function test_the_delete_action_refuses_the_fallback_category(): void
     {
         $this->expectException(ListItemException::class);

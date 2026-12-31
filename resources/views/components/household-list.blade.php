@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Household;
 use App\Models\PaymentMethod;
 use App\Rules\ListItemRules;
+use App\Support\DefaultCategories;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -184,7 +185,7 @@ new class extends Component {
     {
         return $this->deletingId === null
             ? ''
-            : (string) Category::where('household_id', $this->household->id)->where('is_fallback', true)->first()?->name;
+            : (Category::where('household_id', $this->household->id)->where('is_fallback', true)->first()?->name ?? DefaultCategories::fallback(app()->getLocale()));
     }
 
     #[Computed]
