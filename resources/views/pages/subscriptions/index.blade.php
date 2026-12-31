@@ -251,11 +251,15 @@ new #[Title('Subscriptions')] class extends Component
                         <div class="sm:text-end">
                             <p class="font-medium" data-test="subscription-price-line">{{ $row->price }} {{ $row->cycle }}</p>
 
-                            <p class="text-sm text-muted" data-test="subscription-next-date">
-                                {{ $row->nextDateLabel }}: {{ $row->nextDate }}
-                            </p>
+                            @if ($row->showsNextDate)
+                                <p class="text-sm text-muted" data-test="subscription-next-date">
+                                    {{ $row->nextDateLabel }}: {{ $row->nextDate }}
+                                </p>
+                            @elseif (filled($row->statusNote))
+                                <p class="text-sm text-muted" data-test="subscription-status-note">{{ $row->statusNote }}</p>
+                            @endif
 
-                            @if ($row->dateHasPassed && ! $row->renewsAutomatically)
+                            @if ($row->showsNextDate && $row->dateHasPassed && ! $row->renewsAutomatically)
                                 <p class="text-sm font-medium text-warning" data-test="subscription-date-passed">
                                     <flux:icon name="exclamation-triangle" variant="mini" class="inline" />
                                     {{ __('The date has passed. Renew it by hand.') }}

@@ -79,10 +79,13 @@ A Subscription in a free period; when it ends it either converts to Active or en
 A Subscription temporarily stopped, producing no payments or costs, that returns to Active on a required resume date.
 
 **Cancelled**:
-A Subscription the User has cancelled whose paid period has not yet ended, until a required "ends on" date; it still counts as a cost until then.
+A Subscription the User has cancelled whose paid period has not yet ended, until a required "ends on" date; it still counts as a cost until then. On the "ends on" date it becomes Ended by itself, so the date is the first day it no longer counts, and a cancellation can be undone only before that day.
 
 **Ended**:
-A Subscription that will never be charged again. Ended is final: coming back to the service means a new Subscription.
+A Subscription that will never be charged again. Ended is final: coming back to the service means a new Subscription. It remembers the day it ended.
+
+**Copy**:
+The way to come back to an Ended Subscription: a new Subscription that takes over only the plain details (name, price, cycle, Category, Payment method, Holder, notes, web address) and starts clean, as Active, with its own dates and none of the old one's history.
 
 **Cancel-by date**:
 The last day to cancel a Trial or a Subscription without being charged for the next period.

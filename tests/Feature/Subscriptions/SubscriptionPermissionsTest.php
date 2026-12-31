@@ -42,6 +42,8 @@ class SubscriptionPermissionsTest extends TestCase
             $this->assertTrue(Gate::forUser($user)->allows('create', [Subscription::class, $this->household]));
             $this->assertTrue(Gate::forUser($user)->allows('update', $subscription));
             $this->assertTrue(Gate::forUser($user)->allows('delete', $subscription));
+            $this->assertTrue(Gate::forUser($user)->allows('changeLifecycle', $subscription));
+            $this->assertTrue(Gate::forUser($user)->allows('copy', $subscription));
             $this->assertTrue(Gate::forUser($user)->allows('assignHolder', [Subscription::class, $this->household]));
         }
     }
@@ -56,6 +58,8 @@ class SubscriptionPermissionsTest extends TestCase
         $this->assertFalse(Gate::forUser($viewer)->allows('create', [Subscription::class, $this->household]));
         $this->assertFalse(Gate::forUser($viewer)->allows('update', $subscription));
         $this->assertFalse(Gate::forUser($viewer)->allows('delete', $subscription));
+        $this->assertFalse(Gate::forUser($viewer)->allows('changeLifecycle', $subscription));
+        $this->assertFalse(Gate::forUser($viewer)->allows('copy', $subscription));
         $this->assertFalse(Gate::forUser($viewer)->allows('assignHolder', [Subscription::class, $this->household]));
     }
 
@@ -64,7 +68,7 @@ class SubscriptionPermissionsTest extends TestCase
         $stranger = $this->userWith(HouseholdRole::Owner, Household::factory()->create());
         $subscription = $this->subscription();
 
-        foreach (['view', 'update', 'delete'] as $ability) {
+        foreach (['view', 'update', 'delete', 'changeLifecycle', 'copy'] as $ability) {
             $this->assertFalse(Gate::forUser($stranger)->allows($ability, $subscription), $ability);
         }
 
@@ -81,6 +85,8 @@ class SubscriptionPermissionsTest extends TestCase
         $this->assertTrue(Gate::forUser($contributor)->allows('create', [Subscription::class, $this->household]));
         $this->assertTrue(Gate::forUser($contributor)->allows('update', $own));
         $this->assertTrue(Gate::forUser($contributor)->allows('delete', $own));
+        $this->assertTrue(Gate::forUser($contributor)->allows('changeLifecycle', $own));
+        $this->assertFalse(Gate::forUser($contributor)->allows('changeLifecycle', $others));
         $this->assertFalse(Gate::forUser($contributor)->allows('update', $others));
         $this->assertFalse(Gate::forUser($contributor)->allows('delete', $others));
         $this->assertFalse(Gate::forUser($contributor)->allows('assignHolder', [Subscription::class, $this->household]));

@@ -29,6 +29,20 @@ enum SubscriptionStatus: string
     }
 
     /**
+     * Get the name of the icon that goes with the word, so that the status is never told by colour alone.
+     */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Trial => 'clock',
+            self::Active => 'check-circle',
+            self::Paused => 'pause-circle',
+            self::Cancelled => 'x-circle',
+            self::Ended => 'stop-circle',
+        };
+    }
+
+    /**
      * Whether the next payment date moves forward by itself once it has passed.
      *
      * Only an Active Subscription pays on its cycle. A Trial, a Paused, a Cancelled and an Ended one have their own dates,

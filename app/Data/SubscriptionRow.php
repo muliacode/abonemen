@@ -35,6 +35,8 @@ readonly class SubscriptionRow
         public bool $renewsAutomatically,
         public ?string $notes,
         public ?string $url,
+        public bool $showsNextDate = true,
+        public ?string $statusNote = null,
     ) {
         //
     }
@@ -67,6 +69,27 @@ readonly class SubscriptionRow
             renewsAutomatically: $subscription->renews_automatically,
             notes: $subscription->notes,
             url: $subscription->url,
+            showsNextDate: in_array($subscription->status, [SubscriptionStatus::Active, SubscriptionStatus::Trial], true),
+            statusNote: self::statusNote($subscription),
         );
+    }
+
+    /**
+     * Say in a sentence what the status means for this Subscription, when it has dates to tell. Active and Trial have none.
+     */
+    private static function statusNote(Subscription $subscription): ?string
+    {
+        if (! in_array($subscription->status, [SubscriptionStatus::Paused, SubscriptionStatus::Cancelled, SubscriptionStatus::Ended], true)) {
+            return null;
+        }
+
+        $resumeOn = $subscription->resume_on;
+        $endsOn = $subscription->ends_on;
+
+        return match ($subscription->status) {
+            SubscriptionStatus::Paused => $resumeOn ? __('It starts again on :date.', ['date' => $resumeOn->isoFormat('D MMMM YYYY')]) : SubscriptionStatus::Paused->label(),
+            SubscriptionStatus::Cancelled => $endsOn ? __('It still counts as a cost until :date.', ['date' => $endsOn->isoFormat('D MMMM YYYY')]) : SubscriptionStatus::Cancelled->label(),
+            default => $endsOn ? __('It ended on :date.', ['date' => $endsOn->isoFormat('D MMMM YYYY')]) : SubscriptionStatus::Ended->label(),
+        };
     }
 }

@@ -3,6 +3,7 @@
 use App\Actions\Subscriptions\SaveSubscription;
 use App\Data\SubscriptionDetails;
 use App\Enums\CycleUnit;
+use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionException;
 use App\Models\Household;
 use App\Models\Member;
@@ -57,7 +58,18 @@ new class extends Component {
 
     public string $notes = '';
 
-    public function mount(Household $household, ?int $subscription = null): void
+    /**
+     * The name of the ended Subscription this one is being copied from, when it is; shown so that it is clear where the
+     * values come from.
+     */
+    #[Locked]
+    public ?string $copiedFrom = null;
+
+    /**
+     * @param  int|null  $subscription  The Subscription to change
+     * @param  int|null  $copy  An Ended Subscription to start a new one from
+     */
+    public function mount(Household $household, ?int $subscription = null, ?int $copy = null): void
     {
         $this->household = $household;
 
@@ -65,8 +77,12 @@ new class extends Component {
             Gate::authorize('create', [Subscription::class, $household]);
 
             $this->currency = $household->main_currency;
-            $this->holderId = Auth::user()->members()->where('household_id', $household->id)->value('id');
+            $this->holderId = $this->ownMemberId();
             $this->categoryId = $household->fallbackCategory()->id;
+
+            if ($copy !== null) {
+                $this->fillFromEnded($this->subscription($copy));
+            }
 
             return;
         }
@@ -198,6 +214,39 @@ new class extends Component {
             || $this->getErrorBag()->hasAny(['holderId', 'categoryId', 'paymentMethodId', 'url', 'notes']);
     }
 
+    /**
+     * Start from what an Ended Subscription was, and nothing else: its name, price, cycle, Category, Payment method,
+     * Holder, notes and web address. The new one has its own dates and starts Active, with none of the old one's
+     * history, and the first payment is today unless it is changed.
+     */
+    private function fillFromEnded(Subscription $ended): void
+    {
+        // Only an Ended one can be copied, and only by someone who may read it and add one.
+        abort_unless($ended->status === SubscriptionStatus::Ended, 404);
+        Gate::authorize('copy', $ended);
+
+        $this->copiedFrom = $ended->name;
+        $this->name = $ended->name;
+        // The last price it had, in the currency it had it: only that carries over, not the history of changes.
+        $last = $ended->priceOn($ended->ends_on ?? CarbonImmutable::now($this->household->timezone));
+
+        $this->price = $this->priceText($last);
+        $this->currency = $last->currency;
+        $this->cycleCount = (string) $ended->cycle_count;
+        $this->cycleUnit = $ended->cycle_unit->value;
+        $this->nextPaymentDate = CarbonImmutable::now($this->household->timezone)->format('Y-m-d');
+        $this->categoryId = $ended->category_id;
+        $this->paymentMethodId = $ended->payment_method_id;
+        $this->renewsAutomatically = $ended->renews_automatically;
+        $this->url = (string) $ended->url;
+        $this->notes = (string) $ended->notes;
+
+        // Only someone who may choose any Holder keeps the old one; the others hold the copy themselves.
+        if ($this->canChooseHolder) {
+            $this->holderId = $ended->holder_id;
+        }
+    }
+
     private function subscription(int $id): Subscription
     {
         return $this->household->subscriptions()->with('prices')->findOrFail($id);
@@ -227,6 +276,12 @@ new class extends Component {
 }; ?>
 
 <form wire:submit="save" class="space-y-6" data-test="subscription-form">
+    @if ($copiedFrom !== null)
+        <p class="rounded-lg border border-zinc-300 bg-surface p-4 text-sm" data-test="subscription-copied-from">
+            {{ __('Copied from :name, which has ended. Check the details and the date of the first payment. The new Subscription starts fresh.', ['name' => $copiedFrom]) }}
+        </p>
+    @endif
+
     <x-error-summary />
 
     <flux:input id="name" error:id="error-name" wire:model="name" :label="__('Name')" :description='__("For example \"Netflix\".")' required autocomplete="off" data-test="subscription-name" />
