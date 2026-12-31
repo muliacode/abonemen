@@ -6,11 +6,13 @@ use App\Enums\SubscriptionStatus;
 use App\Models\Household;
 use App\Models\Subscription;
 use Carbon\CarbonImmutable;
+use DateTimeImmutable;
 
 /**
  * A Subscription as the list and its page show it: plain words and readable amounts, ready to print.
  *
- * Building one reads the protected fields, so it is only made for the Subscriptions a person may see.
+ * Building one reads the protected fields, so it is only made for the Subscriptions a person may see. Its price is the one
+ * valid today, from the price history, so the Subscription's prices must be loaded with it.
  */
 readonly class SubscriptionRow
 {
@@ -49,7 +51,7 @@ readonly class SubscriptionRow
         return new self(
             id: $subscription->id,
             name: $subscription->name,
-            price: $subscription->price()->format($locale),
+            price: $subscription->priceOn(new DateTimeImmutable($today))->format($locale),
             cycle: $subscription->cycle()->label(),
             nextDateLabel: $subscription->renews_automatically ? __('Next payment') : __('Renew by'),
             nextDate: $date->isoFormat('D MMMM YYYY'),

@@ -16,6 +16,23 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class SubscriptionFactory extends Factory
 {
     /**
+     * Start the price history with the price the Subscription has, as adding one does.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Subscription $subscription) {
+            if (! $subscription->prices()->exists()) {
+                $subscription->prices()->create([
+                    'household_id' => $subscription->household_id,
+                    'effective_from' => $subscription->cycle_start_date,
+                    'price_minor' => $subscription->price_minor,
+                    'currency' => $subscription->currency,
+                ]);
+            }
+        });
+    }
+
+    /**
      * Define the model's default state.
      *
      * The Holder and the Category belong to the same Household as the Subscription.

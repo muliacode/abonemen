@@ -7,8 +7,10 @@ use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionException;
 use App\Models\Household;
 use App\Models\Subscription;
+use App\Models\SubscriptionPrice;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,8 +19,13 @@ use Illuminate\Support\Facades\DB;
  */
 class SaveSubscription
 {
+    public function __construct(private SyncCurrentPrices $sync)
+    {
+        //
+    }
+
     /**
-     * Add a Subscription. It starts Active.
+     * Add a Subscription. It starts Active, and its price history starts with the price it was given.
      *
      * @throws SubscriptionException when the Holder, Category or Payment method is not the Household's
      */
@@ -29,7 +36,7 @@ class SaveSubscription
 
             $nextPaymentDate = $this->upToDate($household, $details, SubscriptionStatus::Active, $details->nextPaymentDate, $details->nextPaymentDate);
 
-            return Subscription::create([
+            $subscription = Subscription::create([
                 'household_id' => $household->getKey(),
                 ...$references,
                 ...$this->values($details),
@@ -37,11 +44,23 @@ class SaveSubscription
                 'cycle_start_date' => $details->nextPaymentDate,
                 'status' => SubscriptionStatus::Active,
             ]);
+
+            $subscription->prices()->create([
+                'household_id' => $household->getKey(),
+                'effective_from' => $details->nextPaymentDate,
+                'price_minor' => $details->price->minor,
+                'currency' => $details->price->currency,
+            ]);
+
+            return $subscription;
         });
     }
 
     /**
      * Change a Subscription, including handing it to another Member.
+     *
+     * The price typed here corrects the price that is valid today (a typo, say); it is not a Price change, which has its
+     * own date and is recorded with RecordPriceChange. Changes that start later stay as they were.
      *
      * @throws SubscriptionException when the Holder, Category or Payment method is not the Household's
      */
@@ -64,13 +83,39 @@ class SaveSubscription
 
             $subscription->update([
                 ...$references,
-                ...$this->values($details),
+                ...Arr::except($this->values($details), ['price_minor', 'currency']),
                 'next_payment_date' => $this->upToDate($household, $details, $subscription->status, $start, $sameSchedule ? $subscription->next_payment_date : $details->nextPaymentDate),
                 'cycle_start_date' => $start,
             ]);
 
+            $this->correctPrice($subscription, $details);
+
             return $subscription;
         });
+    }
+
+    /**
+     * Make the price history say the typed price is the one valid today, then copy it onto the Subscription.
+     */
+    private function correctPrice(Subscription $subscription, SubscriptionDetails $details): void
+    {
+        $today = CarbonImmutable::now($subscription->household->timezone)->format('Y-m-d');
+
+        $subscription->load('prices');
+
+        $valid = $subscription->priceHistory()->pointOn(new DateTimeImmutable($today));
+
+        if (! $valid->price->equals($details->price)) {
+            $step = $valid->id === null ? null : SubscriptionPrice::find($valid->id);
+
+            ($step ?? new SubscriptionPrice([
+                'household_id' => $subscription->household_id,
+                'subscription_id' => $subscription->getKey(),
+                'effective_from' => $subscription->cycle_start_date,
+            ]))->fill(['price_minor' => $details->price->minor, 'currency' => $details->price->currency])->save();
+        }
+
+        $this->sync->forSubscription($subscription, $today);
     }
 
     /**

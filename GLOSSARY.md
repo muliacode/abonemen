@@ -95,7 +95,10 @@ _Avoid_: Contract, minimum term
 What cancelling inside a Commitment is expected to cost: nothing, a fixed amount, or a percentage of the payments remaining. Shown as information when cancelling and never added to totals.
 
 **Price change**:
-A new price for a Subscription that takes effect from a given date. Earlier payments keep the old price; Paid Payments are never rewritten.
+A new price for a Subscription that takes effect from a given date, which may be in the future, and that may switch the currency. Earlier payments keep the old price; Paid Payments are never rewritten. Recording a second one for the same day replaces the first.
+
+**Price history**:
+Every price a Subscription has had: the price it was added with, then each Price change, each from its effective-from date. It answers what the price and currency are on any date, and totals follow it. The Subscription's current price is the one valid today.
 
 **Category**:
 The single group a Subscription belongs to, such as Streaming. A Household starts with a seeded set, named in its creator's language; from then on the names are the Household's own text and are never translated again. One of them, Uncategorised, is the fallback: a Subscription with no Category goes there, and deleting a Category moves its Subscriptions there. The fallback can be renamed but not deleted. An Owner or Editor adds, renames and deletes Categories.

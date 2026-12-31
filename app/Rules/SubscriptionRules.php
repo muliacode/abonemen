@@ -95,6 +95,16 @@ class SubscriptionRules
     }
 
     /**
+     * The day a Price change starts: any day, in the past or in the future.
+     *
+     * @return array<int, mixed>
+     */
+    public static function priceChangeDate(): array
+    {
+        return ['required', 'date_format:Y-m-d', 'after:1999-12-31', 'before:2100-01-01'];
+    }
+
+    /**
      * @return array<int, mixed>
      */
     public static function holder(Household $household): array

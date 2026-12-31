@@ -70,7 +70,7 @@ new class extends Component
 
     private function model(): Subscription
     {
-        return $this->household->subscriptions()->with(['holder', 'category', 'paymentMethod'])->findOrFail($this->subscriptionId);
+        return $this->household->subscriptions()->with(['holder', 'category', 'paymentMethod', 'prices'])->findOrFail($this->subscriptionId);
     }
 }; ?>
 
@@ -119,7 +119,9 @@ new class extends Component
         @endif
     </dl>
 
-    <p class="mt-6">
+    <livewire:subscription-prices :household="$household" :subscription="$row->id" />
+
+    <p class="mt-10">
         <a href="{{ route('subscriptions.index', $household) }}" wire:navigate class="text-accent underline">{{ __('Back to all Subscriptions') }}</a>
     </p>
 
