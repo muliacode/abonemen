@@ -20,6 +20,10 @@ final class LifecycleException extends RuntimeException
 
     public const TOO_LATE_TO_UNDO = 'too-late-to-undo';
 
+    public const DATE_NOT_AFTER_TRIAL_ENDS = 'date-not-after-trial-ends';
+
+    public const TRIAL_STOPS_ANYWAY = 'trial-stops-anyway';
+
     private function __construct(
         string $message,
         public readonly string $reason,
@@ -49,12 +53,22 @@ final class LifecycleException extends RuntimeException
         return new self('The "ends on" date has been reached, so the cancellation cannot be undone.', self::TOO_LATE_TO_UNDO, $action, $from);
     }
 
+    public static function dateNotAfterTrialEnds(SubscriptionStatus $from, LifecycleAction $action): self
+    {
+        return new self("The date for '{$action->value}' must be after the trial ends.", self::DATE_NOT_AFTER_TRIAL_ENDS, $action, $from);
+    }
+
+    public static function trialStopsAnyway(SubscriptionStatus $from, LifecycleAction $action): self
+    {
+        return new self('This trial is set to stop when it ends, so there is nothing to cancel.', self::TRIAL_STOPS_ANYWAY, $action, $from);
+    }
+
     /**
      * Whether the problem is the date the person gave, so that it can be shown beside the date.
      */
     public function isAboutTheDate(): bool
     {
-        return $this->reason === self::DATE_MISSING || $this->reason === self::DATE_NOT_AFTER_TODAY;
+        return in_array($this->reason, [self::DATE_MISSING, self::DATE_NOT_AFTER_TODAY, self::DATE_NOT_AFTER_TRIAL_ENDS], true);
     }
 
     /**
@@ -69,6 +83,8 @@ final class LifecycleException extends RuntimeException
             self::DATE_NOT_AFTER_TODAY => $this->action === LifecycleAction::Pause
                 ? __('Choose a day after today to start again.')
                 : __('Choose a day after today. To stop it today, use Mark as ended.'),
+            self::DATE_NOT_AFTER_TRIAL_ENDS => __('Choose a day after the free period ends. It covers the first period you pay for.'),
+            self::TRIAL_STOPS_ANYWAY => __('This trial already stops when it ends, so you will not be charged. There is nothing to cancel.'),
             self::TOO_LATE_TO_UNDO => __('Its end date has been reached, so the cancellation can no longer be undone.'),
             default => $this->notAllowedMessage(),
         };

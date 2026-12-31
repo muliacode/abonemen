@@ -3,6 +3,7 @@
 namespace App\Actions\Subscriptions;
 
 use App\Data\SubscriptionDetails;
+use App\Data\TrialDetails;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionException;
 use App\Models\Household;
@@ -25,7 +26,8 @@ class SaveSubscription
     }
 
     /**
-     * Add a Subscription. It starts Active, and its price history starts with the price it was given.
+     * Add a Subscription. It starts Active, or as a Trial when it was given trial details, and its price history starts
+     * with the price it was given.
      *
      * @throws SubscriptionException when the Holder, Category or Payment method is not the Household's
      */
@@ -34,20 +36,25 @@ class SaveSubscription
         return DB::transaction(function () use ($household, $details) {
             $references = $this->checkedReferences($household, $details);
 
-            $nextPaymentDate = $this->upToDate($household, $details, SubscriptionStatus::Active, $details->nextPaymentDate, $details->nextPaymentDate);
+            // A Trial pays for the first time on the day its free period ends, and its cycle counts from then.
+            $first = $details->trial->endsOn ?? $details->nextPaymentDate;
+            $status = $details->trial === null ? SubscriptionStatus::Active : SubscriptionStatus::Trial;
 
             $subscription = Subscription::create([
                 'household_id' => $household->getKey(),
                 ...$references,
                 ...$this->values($details),
-                'next_payment_date' => $nextPaymentDate,
-                'cycle_start_date' => $details->nextPaymentDate,
-                'status' => SubscriptionStatus::Active,
+                ...$this->trialValues($details->trial),
+                'next_payment_date' => $this->upToDate($household, $details, $status, $first, $first),
+                'cycle_start_date' => $first,
+                'status' => $status,
             ]);
 
+            // The price of a Trial is known from the day it is added, not from the day the free period ends, so that a Price
+            // change recorded during the free period still applies to the first payment.
             $subscription->prices()->create([
                 'household_id' => $household->getKey(),
-                'effective_from' => $details->nextPaymentDate,
+                'effective_from' => $details->trial === null ? $first : CarbonImmutable::now($household->timezone)->format('Y-m-d'),
                 'price_minor' => $details->price->minor,
                 'currency' => $details->price->currency,
             ]);
@@ -71,7 +78,7 @@ class SaveSubscription
             $references = $this->checkedReferences($household, $details);
 
             // Another change may have deleted it while this one waited for the lock.
-            $subscription = Subscription::whereKey($subscription->getKey())->firstOrFail();
+            $subscription = Subscription::whereKey($subscription->getKey())->lockForUpdate()->firstOrFail();
 
             $sameSchedule = $subscription->next_payment_date->toDateString() === $details->nextPaymentDate->format('Y-m-d')
                 && $subscription->cycle_count === $details->cycle->count
@@ -81,10 +88,18 @@ class SaveSubscription
             // that began on the 31st and sits on the 28th for a short month still returns to the 31st.
             $start = $sameSchedule ? $subscription->cycle_start_date : $details->nextPaymentDate;
 
+            // A Trial pays for the first time on the day its free period ends: changing that day moves both.
+            $trial = $subscription->status === SubscriptionStatus::Trial ? $details->trial : null;
+
+            if ($trial !== null) {
+                $start = $trial->endsOn;
+            }
+
             $subscription->update([
                 ...$references,
                 ...Arr::except($this->values($details), ['price_minor', 'currency']),
-                'next_payment_date' => $this->upToDate($household, $details, $subscription->status, $start, $sameSchedule ? $subscription->next_payment_date : $details->nextPaymentDate),
+                ...$this->trialValues($trial),
+                'next_payment_date' => $this->upToDate($household, $details, $subscription->status, $start, $trial->endsOn ?? ($sameSchedule ? $subscription->next_payment_date : $details->nextPaymentDate)),
                 'cycle_start_date' => $start,
             ]);
 
@@ -92,6 +107,27 @@ class SaveSubscription
 
             return $subscription;
         });
+    }
+
+    /**
+     * The trial columns for the details, none when it is not a Trial.
+     *
+     * A Trial set to just stop has no cancellation waiting, so a late-cancel date it may still hold is dropped.
+     *
+     * @return array<string, mixed>
+     */
+    private function trialValues(?TrialDetails $trial): array
+    {
+        if ($trial === null) {
+            return [];
+        }
+
+        return [
+            'trial_ends_on' => $trial->endsOn,
+            'trial_cancel_by' => $trial->cancelBy,
+            'trial_converts' => $trial->converts,
+            ...($trial->converts ? [] : ['ends_on' => null]),
+        ];
     }
 
     /**

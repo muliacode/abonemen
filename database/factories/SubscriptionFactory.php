@@ -33,6 +33,21 @@ class SubscriptionFactory extends Factory
     }
 
     /**
+     * A free trial: its first payment is the day it ends, from which its cycle counts.
+     */
+    public function trial(string $endsOn, ?string $cancelBy = null, bool $converts = true): static
+    {
+        return $this->state(fn () => [
+            'status' => SubscriptionStatus::Trial,
+            'trial_ends_on' => $endsOn,
+            'trial_cancel_by' => $cancelBy ?? $endsOn,
+            'trial_converts' => $converts,
+            'next_payment_date' => $endsOn,
+            'cycle_start_date' => $endsOn,
+        ]);
+    }
+
+    /**
      * Define the model's default state.
      *
      * The Holder and the Category belong to the same Household as the Subscription.

@@ -70,7 +70,8 @@ new class extends Component
             return;
         }
 
-        if (! $action->asksForDate() && ! $action->isFinal()) {
+        // Cancelling always asks first, even when it needs no date: for a Trial cancelled in time it says it costs nothing.
+        if (! $lifecycle->asksForDate($subscription, $action) && ! $action->isFinal() && $action !== LifecycleAction::Cancel) {
             $this->perform($action, null, $lifecycle);
 
             return;
@@ -94,7 +95,7 @@ new class extends Component
         $action = LifecycleAction::tryFrom((string) $this->pending) ?? abort(404);
         $date = null;
 
-        if ($action->asksForDate()) {
+        if ($lifecycle->asksForDate($this->model(), $action)) {
             $date = DateTimeImmutable::createFromFormat('!Y-m-d', $this->date) ?: null;
 
             if ($date !== null && $date->format('Y-m-d') !== $this->date) {
@@ -181,6 +182,33 @@ new class extends Component
     }
 
     /**
+     * Whether the action in the dialog asks for a date. Cancelling a Trial in time does not: it stops with its free period.
+     */
+    #[Computed]
+    public function asksForDate(): bool
+    {
+        $action = $this->pendingAction;
+
+        return $action !== null && app(SubscriptionLifecycle::class)->asksForDate($this->model(), $action);
+    }
+
+    /**
+     * The day a Trial that is cancelled in time stops, for the dialog to say, or null when the action is anything else.
+     */
+    #[Computed]
+    public function trialStopsOn(): ?string
+    {
+        $action = $this->pendingAction;
+        $subscription = $this->model();
+
+        if ($action === null || ! app(SubscriptionLifecycle::class)->cancelsTrialInTime($subscription, $action)) {
+            return null;
+        }
+
+        return $subscription->trial_ends_on->isoFormat('D MMMM YYYY');
+    }
+
+    /**
      * What the person should read before confirming the action in the dialog.
      *
      * @return list<string>
@@ -248,10 +276,15 @@ new class extends Component
 
         return match ($action) {
             LifecycleAction::Pause => __('Paused until :date.', ['date' => $date($moved->resume_on)]),
-            LifecycleAction::Cancel => __('Cancelled. It ends on :date.', ['date' => $date($moved->ends_on)]),
+            // A Trial cancelled in time just stops with its free period, and one cancelled too late still pays the first period.
+            LifecycleAction::Cancel => $moved->hasTrialTerms() && ! $moved->trial_converts
+                ? __('Cancelled. It stops on :date and you will not be charged.', ['date' => $date($moved->trial_ends_on)])
+                : __('Cancelled. It ends on :date.', ['date' => $date($moved->ends_on)]),
             LifecycleAction::End => __('Marked as ended.'),
             LifecycleAction::Resume => __('Resumed. It is active again.'),
-            LifecycleAction::UndoCancel => __('Cancellation undone. It is active again.'),
+            LifecycleAction::UndoCancel => $moved->status === \App\Enums\SubscriptionStatus::Trial
+                ? __('Cancellation undone. It starts billing when the free period ends.')
+                : __('Cancellation undone. It is active again.'),
             LifecycleAction::Activate => __('Marked as active.'),
         };
     }
@@ -261,7 +294,7 @@ new class extends Component
      */
     private function forgetWhatWasRead(): void
     {
-        unset($this->row, $this->actions, $this->canChange, $this->canChangeLifecycle, $this->canCopy, $this->pendingAction, $this->warnings);
+        unset($this->row, $this->actions, $this->canChange, $this->canChangeLifecycle, $this->canCopy, $this->pendingAction, $this->asksForDate, $this->trialStopsOn, $this->warnings);
     }
 
     private function model(): Subscription
@@ -373,7 +406,9 @@ new class extends Component
                         <flux:subheading>
                             {{ match ($pending) {
                                 \App\Enums\LifecycleAction::Pause => __('While it is paused it does not count as a cost. It becomes active again by itself on the day you choose.'),
-                                \App\Enums\LifecycleAction::Cancel => __('It keeps counting as a cost until the day it ends, usually the end of what you have paid for. You can undo this until then.'),
+                                \App\Enums\LifecycleAction::Cancel => $this->trialStopsOn !== null
+                                    ? __('It stops on :date, when the free period ends. You will not be charged.', ['date' => $this->trialStopsOn])
+                                    : __('It keeps counting as a cost until the day it ends, usually the end of what you have paid for. You can undo this until then.'),
                                 default => __('It stops counting as a cost today. An ended Subscription is final: to start again, you copy it as a new one.'),
                             } }}
                         </flux:subheading>
@@ -381,7 +416,7 @@ new class extends Component
 
                     <x-error-summary :only="['date']" prefix="lifecycle-" />
 
-                    @if ($pending->asksForDate())
+                    @if ($this->asksForDate)
                         <flux:input
                             id="lifecycle-date"
                             error:id="lifecycle-error-date"

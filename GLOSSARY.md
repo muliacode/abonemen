@@ -73,7 +73,7 @@ The date of a Subscription's next payment. It moves on by itself once it has pas
 Where a Subscription is in its lifecycle: Trial, Active, Paused, Cancelled or Ended.
 
 **Trial**:
-A Subscription in a free period; when it ends it either converts to Active or ends, as chosen per Subscription. If it is cancelled after its cancel-by date, it becomes Cancelled at the trial's end, covering the first paid period.
+A Subscription in a free period, with the day the free period ends, a cancel-by date and a choice of what happens then: it starts billing (becomes Active) or just stops (becomes Ended). It never counts as a cost while it is free. Cancelled on or before its cancel-by date it simply stops with its free period, at no cost. If it is cancelled after its cancel-by date, it becomes Cancelled at the trial's end, covering the first paid period; that "ends on" date is worked out from the cycle and can be edited.
 
 **Paused**:
 A Subscription temporarily stopped, producing no payments or costs, that returns to Active on a required resume date.
@@ -88,7 +88,7 @@ A Subscription that will never be charged again. Ended is final: coming back to 
 The way to come back to an Ended Subscription: a new Subscription that takes over only the plain details (name, price, cycle, Category, Payment method, Holder, notes, web address) and starts clean, as Active, with its own dates and none of the old one's history.
 
 **Cancel-by date**:
-The last day to cancel a Trial or a Subscription without being charged for the next period. A Commitment's end date is one.
+The last day to cancel a Trial or a Subscription without being charged for the next period. The day itself is still in time. A Commitment's end date is one. For a Trial it is never later than the day its free period ends and starts as that day.
 
 **Commitment**:
 An optional minimum term on a Subscription, running to a commitment end date and optionally rolling over by a renewal length in months. Cancelling before it ends may cost an Early-cancellation fee. Its end date counts as a Cancel-by date. On screen it is called "Minimum term".

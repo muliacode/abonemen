@@ -2,6 +2,7 @@
 
 use App\Actions\Subscriptions\SaveSubscription;
 use App\Data\SubscriptionDetails;
+use App\Data\TrialDetails;
 use App\Enums\CycleUnit;
 use App\Enums\SubscriptionStatus;
 use App\Exceptions\SubscriptionException;
@@ -55,6 +56,21 @@ new class extends Component {
     public ?int $paymentMethodId = null;
 
     public bool $renewsAutomatically = true;
+
+    /**
+     * Whether it is a free trial: asks the day it ends, the last day to cancel for free and what happens then, instead of
+     * the next payment date. A Trial being changed stays one; the switch is only there when adding.
+     */
+    public bool $isTrial = false;
+
+    public string $trialEndsOn = '';
+
+    public string $trialCancelBy = '';
+
+    /**
+     * What happens when the free period ends: "converts" (starts billing) or "stops" (just stops).
+     */
+    public string $trialOutcome = 'converts';
 
     public string $url = '';
 
@@ -129,6 +145,23 @@ new class extends Component {
         $this->url = (string) $model->url;
         $this->notes = (string) $model->notes;
         $this->fillCommitment($model->commitment());
+
+        if ($model->hasTrialTerms()) {
+            $this->isTrial = true;
+            $this->trialEndsOn = $model->trial_ends_on->format('Y-m-d');
+            $this->trialCancelBy = $model->trial_cancel_by?->format('Y-m-d') ?? $this->trialEndsOn;
+            $this->trialOutcome = $model->trial_converts ? 'converts' : 'stops';
+        }
+    }
+
+    /**
+     * The last day to cancel starts as the day the free period ends, and follows it until it has been set apart.
+     */
+    public function updatingTrialEndsOn(string $value): void
+    {
+        if ($this->trialCancelBy === '' || $this->trialCancelBy === $this->trialEndsOn) {
+            $this->trialCancelBy = $value;
+        }
     }
 
     /**
@@ -155,13 +188,27 @@ new class extends Component {
         // The rest of the minimum term only means something once there is a day it ends.
         $termGiven = filled($this->commitmentRenewalMonths) || $this->feeKind !== 'none';
 
+        // Only a Trial can be changed as one, and only by choosing so when adding.
+        if ($subscription !== null) {
+            $this->isTrial = $subscription->hasTrialTerms();
+        }
+
+        if ($this->isTrial) {
+            $this->trialCancelBy = $this->trialCancelBy === '' ? $this->trialEndsOn : $this->trialCancelBy;
+            $this->nextPaymentDate = $this->trialEndsOn;
+        }
+
         $validated = $this->validate([
             'name' => SubscriptionRules::name(),
             'price' => SubscriptionRules::price($this->currency),
             'currency' => SubscriptionRules::currency(),
             'cycleCount' => SubscriptionRules::cycleCount(),
             'cycleUnit' => SubscriptionRules::cycleUnit(),
-            'nextPaymentDate' => SubscriptionRules::nextPaymentDate(),
+            ...($this->isTrial ? [
+                'trialEndsOn' => SubscriptionRules::trialEnd(CarbonImmutable::now($this->household->timezone)->format('Y-m-d'), $subscription?->ends_on?->format('Y-m-d'), $subscription?->trial_ends_on?->format('Y-m-d')),
+                'trialCancelBy' => SubscriptionRules::trialCancelBy($this->trialEndsOn),
+                'trialOutcome' => SubscriptionRules::trialOutcome(),
+            ] : ['nextPaymentDate' => SubscriptionRules::nextPaymentDate()]),
             'holderId' => SubscriptionRules::holder($this->household),
             'categoryId' => SubscriptionRules::category($this->household),
             'paymentMethodId' => SubscriptionRules::paymentMethod($this->household),
@@ -181,7 +228,7 @@ new class extends Component {
             name: trim($validated['name']),
             price: SubscriptionRules::money($validated['price'], $validated['currency']),
             cycle: new Cycle((int) $validated['cycleCount'], CycleUnit::from($validated['cycleUnit'])),
-            nextPaymentDate: new DateTimeImmutable($validated['nextPaymentDate']),
+            nextPaymentDate: new DateTimeImmutable($this->isTrial ? $validated['trialEndsOn'] : $validated['nextPaymentDate']),
             holderId: (int) $validated['holderId'],
             categoryId: $validated['categoryId'] === null ? null : (int) $validated['categoryId'],
             paymentMethodId: $validated['paymentMethodId'] === null ? null : (int) $validated['paymentMethodId'],
@@ -189,6 +236,11 @@ new class extends Component {
             url: filled($validated['url']) ? $validated['url'] : null,
             renewsAutomatically: $this->renewsAutomatically,
             commitment: $this->commitmentFrom($validated),
+            trial: $this->isTrial ? new TrialDetails(
+                endsOn: new DateTimeImmutable($validated['trialEndsOn']),
+                cancelBy: new DateTimeImmutable($validated['trialCancelBy']),
+                converts: $validated['trialOutcome'] === 'converts',
+            ) : null,
         );
 
         try {
@@ -391,7 +443,29 @@ new class extends Component {
         </flux:select>
     </div>
 
-    <flux:input id="nextPaymentDate" error:id="error-nextPaymentDate" wire:model="nextPaymentDate" type="date" :label="__('Next payment date')" :description="__('If you pay by hand, the day to renew it by.')" required data-test="subscription-next-payment-date" />
+    {{-- Quiet on purpose: one switch, and only when adding. A Trial that is being changed keeps its own fields.
+         It is live (docs/accessibility.md) because switching it changes which fields the form asks for, and the end
+         date is live because the cancel-by date follows it until it is set apart. --}}
+    @if ($subscriptionId === null)
+        <flux:switch id="isTrial" wire:model.live="isTrial" :label="__('This is a free trial')" :description="__('It costs nothing until the free period ends.')" align="left" data-test="subscription-is-trial" />
+    @endif
+
+    @if ($isTrial)
+        <div class="space-y-6" data-test="subscription-trial-fields">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <flux:input id="trialEndsOn" error:id="error-trialEndsOn" wire:model.live="trialEndsOn" type="date" :label="__('Free until')" :description="__('The day the free period ends. The first payment is on this day.')" required data-test="subscription-trial-ends-on" />
+
+                <flux:input id="trialCancelBy" error:id="error-trialCancelBy" wire:model="trialCancelBy" type="date" :label="__('Cancel by')" :description="__('The last day to cancel without being charged. It starts as the day above.')" required data-test="subscription-trial-cancel-by" />
+            </div>
+
+            <flux:radio.group id="trialOutcome" wire:model="trialOutcome" :label="__('What happens when it ends?')" data-test="subscription-trial-outcome">
+                <flux:radio value="converts" :label="__('Starts billing')" :description="__('It becomes an active Subscription and you pay for it.')" />
+                <flux:radio value="stops" :label="__('Just stops')" :description="__('It ends by itself and you are never charged.')" />
+            </flux:radio.group>
+        </div>
+    @else
+        <flux:input id="nextPaymentDate" error:id="error-nextPaymentDate" wire:model="nextPaymentDate" type="date" :label="__('Next payment date')" :description="__('If you pay by hand, the day to renew it by.')" required data-test="subscription-next-payment-date" />
+    @endif
 
     {{-- Everything else has a default. The panel stays closed on a new Subscription, and opens when it holds a problem. --}}
     <div x-data="{ more: @js($this->opensDetails()) }" x-effect="if (@js($this->opensDetails())) more = true" class="space-y-6">
