@@ -55,6 +55,9 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable|null $commitment_ends_on
  * @property int|null $commitment_renewal_months
  * @property array<string, int|string>|null $commitment_fee
+ * @property CarbonImmutable|null $trial_ends_on
+ * @property CarbonImmutable|null $trial_cancel_by
+ * @property bool $trial_converts
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Household $household
@@ -67,6 +70,7 @@ use Illuminate\Support\Carbon;
     'household_id', 'holder_id', 'category_id', 'payment_method_id', 'name', 'notes', 'url', 'price_minor', 'currency',
     'cycle_count', 'cycle_unit', 'next_payment_date', 'cycle_start_date', 'renews_automatically', 'status', 'resume_on', 'ends_on',
     'commitment_ends_on', 'commitment_renewal_months', 'commitment_fee',
+    'trial_ends_on', 'trial_cancel_by', 'trial_converts',
 ])]
 class Subscription extends Model implements HoldsWaitingProtectedValues
 {
@@ -95,6 +99,9 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
             'commitment_ends_on' => 'date',
             'commitment_renewal_months' => 'integer',
             'commitment_fee' => ProtectedAttribute::class.':household,,json',
+            'trial_ends_on' => 'date',
+            'trial_cancel_by' => 'date',
+            'trial_converts' => 'boolean',
         ];
     }
 
@@ -176,9 +183,9 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
      * under the name of what sets it, so that a list can say why. Empty when nothing is ahead or it can no longer be cancelled.
      *
      * - 'commitment': the commitment end date, while it is today or still ahead.
+     * - 'trial': the cancel-by date of a Trial that will start billing, while it is today or still ahead.
      *
-     * A Trial's cancel-by date (#15) is added here as a second entry, so that "needs action" and Reminders ask this one
-     * method and take the earliest.
+     * "Needs action" and Reminders ask this one method and take the earliest.
      *
      * @return array<string, CarbonImmutable>
      */
@@ -192,6 +199,10 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
 
         if ($this->commitment_ends_on !== null && $this->commitment_ends_on->format('Y-m-d') >= $today->format('Y-m-d')) {
             $dates['commitment'] = $this->commitment_ends_on;
+        }
+
+        if ($this->willConvert() && $this->trial_cancel_by !== null && $this->trial_cancel_by->format('Y-m-d') >= $today->format('Y-m-d')) {
+            $dates['trial'] = $this->trial_cancel_by;
         }
 
         return $dates;
@@ -246,6 +257,43 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
             SubscriptionStatus::Cancelled => $this->ends_on !== null && $this->ends_on->format('Y-m-d') > $day->format('Y-m-d'),
             default => false,
         };
+    }
+
+    /**
+     * Whether it is a Trial that has its dates (ADR 0013). A Trial without them behaves as a plain status.
+     */
+    public function hasTrialTerms(): bool
+    {
+        return $this->status === SubscriptionStatus::Trial && $this->trial_ends_on !== null;
+    }
+
+    /**
+     * Whether a Trial has been cancelled after its cancel-by date, so that at its end it becomes Cancelled, still paying
+     * for the first period, instead of Active. Its "ends on" date is then set.
+     */
+    public function isCancelledAfterTrialCancelBy(): bool
+    {
+        return $this->hasTrialTerms() && $this->trial_converts && $this->ends_on !== null;
+    }
+
+    /**
+     * Whether a Trial will turn into an ordinary paying Subscription when its free period ends: it starts billing and has
+     * not been cancelled. The line "will convert" on the dashboard (#18) is made of these.
+     */
+    public function willConvert(): bool
+    {
+        return $this->hasTrialTerms() && $this->trial_converts && $this->ends_on === null;
+    }
+
+    /**
+     * Get what the first payment after the free period costs, in the currency valid on the day it ends, or null when
+     * nothing will be charged: it is not a Trial, or it was set to just stop, or was cancelled in time.
+     *
+     * A Trial cancelled after its cancel-by date still has this first payment to make.
+     */
+    public function firstPaidPrice(): ?Money
+    {
+        return $this->hasTrialTerms() && $this->trial_converts ? $this->priceOn($this->trial_ends_on) : null;
     }
 
     /**

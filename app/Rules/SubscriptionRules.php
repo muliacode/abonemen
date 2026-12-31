@@ -96,6 +96,59 @@ class SubscriptionRules
     }
 
     /**
+     * The day a free trial ends: after today in the Household's calendar, because a trial that is already over is just a
+     * Subscription. While a late cancellation waits for it, it must also stay before the day that cancellation ends on.
+     *
+     * @return array<int, mixed>
+     */
+    public static function trialEnd(string $today, ?string $cancellationEndsOn = null): array
+    {
+        return [
+            'bail',
+            'required',
+            'date_format:Y-m-d',
+            'before:2100-01-01',
+            function (string $attribute, mixed $value, Closure $fail) use ($today, $cancellationEndsOn) {
+                if ($value <= $today) {
+                    $fail(__('Choose a day after today. If the free period is over, add it as a normal Subscription.'));
+                } elseif ($cancellationEndsOn !== null && $value >= $cancellationEndsOn) {
+                    $fail(__('Choose a day before :date, when its cancellation ends it. To go further, undo the cancellation first.', ['date' => $cancellationEndsOn]));
+                }
+            },
+        ];
+    }
+
+    /**
+     * The last day to cancel a trial without being charged: any day, but not after the trial ends.
+     *
+     * @return array<int, mixed>
+     */
+    public static function trialCancelBy(string $trialEnd): array
+    {
+        return [
+            'bail',
+            'required',
+            'date_format:Y-m-d',
+            'after:1999-12-31',
+            function (string $attribute, mixed $value, Closure $fail) use ($trialEnd) {
+                if ($value > $trialEnd) {
+                    $fail(__('The last day to cancel cannot be after the day the free period ends.'));
+                }
+            },
+        ];
+    }
+
+    /**
+     * What a trial does when it ends: starts billing, or just stops.
+     *
+     * @return array<int, mixed>
+     */
+    public static function trialOutcome(): array
+    {
+        return ['required', Rule::in(['converts', 'stops'])];
+    }
+
+    /**
      * The day a Price change starts: any day, in the past or in the future.
      *
      * @return array<int, mixed>

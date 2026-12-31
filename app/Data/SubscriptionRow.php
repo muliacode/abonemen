@@ -57,7 +57,11 @@ readonly class SubscriptionRow
             name: $subscription->name,
             price: $subscription->priceOn(new DateTimeImmutable($today))->format($locale),
             cycle: $subscription->cycle()->label(),
-            nextDateLabel: $subscription->renews_automatically ? __('Next payment') : __('Renew by'),
+            nextDateLabel: match (true) {
+                $subscription->status === SubscriptionStatus::Trial => __('First payment'),
+                $subscription->renews_automatically => __('Next payment'),
+                default => __('Renew by'),
+            },
             nextDate: $date->isoFormat('D MMMM YYYY'),
             dateSortKey: $date->format('Y-m-d'),
             dateHasPassed: $date->format('Y-m-d') < $today,
@@ -71,8 +75,8 @@ readonly class SubscriptionRow
             renewsAutomatically: $subscription->renews_automatically,
             notes: $subscription->notes,
             url: $subscription->url,
-            showsNextDate: in_array($subscription->status, [SubscriptionStatus::Active, SubscriptionStatus::Trial], true),
-            statusNote: self::statusNote($subscription),
+            showsNextDate: $subscription->status === SubscriptionStatus::Active || ($subscription->status === SubscriptionStatus::Trial && (! $subscription->hasTrialTerms() || $subscription->trial_converts)),
+            statusNote: self::statusNote($subscription, CarbonImmutable::parse($today, $household->timezone), $locale),
             commitmentTerm: self::commitmentTerm($subscription, $today),
             commitmentFee: self::commitmentFee($subscription, $locale),
         );
@@ -120,10 +124,14 @@ readonly class SubscriptionRow
     }
 
     /**
-     * Say in a sentence what the status means for this Subscription, when it has dates to tell. Active and Trial have none.
+     * Say in a sentence what the status means for this Subscription, when it has dates to tell. Active has none.
      */
-    private static function statusNote(Subscription $subscription): ?string
+    private static function statusNote(Subscription $subscription, CarbonImmutable $today, string $locale): ?string
     {
+        if ($subscription->hasTrialTerms()) {
+            return self::trialNote($subscription, $today, $locale);
+        }
+
         if (! in_array($subscription->status, [SubscriptionStatus::Paused, SubscriptionStatus::Cancelled, SubscriptionStatus::Ended], true)) {
             return null;
         }
@@ -135,6 +143,43 @@ readonly class SubscriptionRow
             SubscriptionStatus::Paused => $resumeOn ? __('It starts again on :date.', ['date' => $resumeOn->isoFormat('D MMMM YYYY')]) : SubscriptionStatus::Paused->label(),
             SubscriptionStatus::Cancelled => $endsOn ? __('It still counts as a cost until :date.', ['date' => $endsOn->isoFormat('D MMMM YYYY')]) : SubscriptionStatus::Cancelled->label(),
             default => $endsOn ? __('It ended on :date.', ['date' => $endsOn->isoFormat('D MMMM YYYY')]) : SubscriptionStatus::Ended->label(),
+        };
+    }
+
+    /**
+     * Say in words how long a Trial is free and what happens next, so that the last day to cancel is never a surprise.
+     */
+    private static function trialNote(Subscription $subscription, CarbonImmutable $today, string $locale): string
+    {
+        $end = self::dayInWords($subscription->trial_ends_on, $today);
+        $free = __('Free until :date.', ['date' => $end]);
+
+        if (! $subscription->trial_converts) {
+            return $free.' '.__('Then it stops and you will not be charged.');
+        }
+
+        if ($subscription->ends_on !== null) {
+            return $free.' '.__('You cancelled it after the cancel-by day, so it ends on :date and you still pay for the first period.', ['date' => $subscription->ends_on->isoFormat('D MMMM YYYY')]);
+        }
+
+        $afterwards = __('After that it costs :price :cycle.', ['price' => $subscription->firstPaidPrice()?->format($locale), 'cycle' => $subscription->cycle()->label()]);
+
+        if ($subscription->trial_cancel_by !== null && $subscription->trial_cancel_by->format('Y-m-d') < $today->format('Y-m-d')) {
+            return $free.' '.__('The last day to cancel for free has passed, so you will be charged then.').' '.$afterwards;
+        }
+
+        return $free.' '.__('Cancel by :date to avoid being charged.', ['date' => self::dayInWords($subscription->trial_cancel_by ?? $subscription->trial_ends_on, $today)]).' '.$afterwards;
+    }
+
+    /**
+     * Name the day: "today", "tomorrow" or the date.
+     */
+    private static function dayInWords(CarbonImmutable $day, CarbonImmutable $today): string
+    {
+        return match ($day->format('Y-m-d')) {
+            $today->format('Y-m-d') => __('today'),
+            $today->addDay()->format('Y-m-d') => __('tomorrow'),
+            default => $day->isoFormat('D MMMM YYYY'),
         };
     }
 }

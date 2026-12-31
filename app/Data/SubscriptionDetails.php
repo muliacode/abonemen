@@ -11,6 +11,7 @@ use DateTimeImmutable;
  * What a person fills in about a Subscription, checked and read into values.
  *
  * A null Commitment means no minimum term. A null Category means "none chosen": the Subscription goes to the Household's fallback Category.
+ * Trial details make it a Trial: its first payment is the day the free period ends, so that is its next payment date.
  */
 final readonly class SubscriptionDetails
 {
@@ -26,6 +27,7 @@ final readonly class SubscriptionDetails
         public ?string $url = null,
         public bool $renewsAutomatically = true,
         public ?Commitment $commitment = null,
+        public ?TrialDetails $trial = null,
     ) {
         //
     }
