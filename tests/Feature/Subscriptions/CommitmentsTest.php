@@ -165,6 +165,15 @@ class CommitmentsTest extends TestCase
         $this->assertSame(['type' => 'fixed', 'minor' => 4500, 'currency' => 'EUR'], $stored);
     }
 
+    public function test_choosing_the_kind_of_fee_again_uses_the_currency_of_the_price(): void
+    {
+        $subscription = $this->committed(['type' => 'fixed', 'minor' => 4500, 'currency' => 'USD']);
+
+        $this->form($subscription)->set('feeKind', 'share')->set('feeKind', 'fixed')->set('feeValue', '20')->call('save')->assertHasNoErrors();
+
+        $this->assertSame(['type' => 'fixed', 'minor' => 2000, 'currency' => 'EUR'], $subscription->fresh()->commitment_fee);
+    }
+
     public function test_a_renewal_length_or_a_fee_needs_an_end_date(): void
     {
         $this->fillRequired($this->form())->set('commitmentRenewalMonths', '12')->call('save')->assertHasErrors('commitmentEndsOn');

@@ -139,7 +139,7 @@ class SaveSubscription
     }
 
     /**
-     * The Commitment's columns: the end date and the renewal length plain, the fee protected (ADR 0013). A fee of none is
+     * The Commitment's columns: the end date and the renewal length plain, the fee protected (ADR 0005, 0014). A fee of none is
      * stored as nothing.
      *
      * @return array<string, mixed>

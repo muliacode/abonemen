@@ -131,6 +131,14 @@ new class extends Component {
         $this->fillCommitment($model->commitment());
     }
 
+    /**
+     * Choosing the kind of fee again starts it afresh, in the currency of the price.
+     */
+    public function updatedFeeKind(): void
+    {
+        $this->feeCurrency = null;
+    }
+
     public function save(SaveSubscription $save): void
     {
         $subscription = $this->subscriptionId === null ? null : $this->subscription($this->subscriptionId);
