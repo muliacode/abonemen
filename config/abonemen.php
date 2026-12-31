@@ -29,4 +29,17 @@ return [
 
     'admin_path' => trim((string) env('ABONEMEN_ADMIN_PATH', 'instance'), '/'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Reminder lead time
+    |--------------------------------------------------------------------------
+    |
+    | How many days before an event a Household is told about it: the "needs
+    | action" list shows what falls within this many days. Every Household uses
+    | this value until an Owner can choose their own (Reminders, #20).
+    |
+    */
+
+    'reminder_lead_days' => 3,
+
 ];

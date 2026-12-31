@@ -7,7 +7,9 @@ use App\Casts\ProtectedAttribute;
 use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\HouseholdRole;
+use Carbon\CarbonImmutable;
 use Database\Factories\HouseholdFactory;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
@@ -109,6 +111,26 @@ class Household extends Model implements HoldsWaitingProtectedValues
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    /**
+     * Get today in the Household's own time zone: the day dates are read against, as a date at midnight.
+     */
+    public function today(?DateTimeInterface $now = null): CarbonImmutable
+    {
+        return ($now ? CarbonImmutable::instance($now) : CarbonImmutable::now())->setTimezone($this->timezone)->startOfDay();
+    }
+
+    /**
+     * Get how many days before an event the Household wants to hear about it: when "needs action" lists it and, later,
+     * when Reminders are sent.
+     *
+     * Every Household has the platform default for now. The Owner's own choice (#20) replaces this body with a column,
+     * and nothing that asks keeps its own number.
+     */
+    public function reminderLeadDays(): int
+    {
+        return (int) config('abonemen.reminder_lead_days');
     }
 
     /**
