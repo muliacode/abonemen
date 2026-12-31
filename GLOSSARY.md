@@ -150,7 +150,10 @@ The plain statement of what a Connection sends: which messages, what data each h
 A notice about an upcoming or overdue event: upcoming payment, cancel-by deadline, trial ending, resuming, or (Recorded mode only) an overdue Payment.
 
 **Needs action**:
-The dashboard list of Trials ending or cancel-by dates approaching, Paused Subscriptions about to resume, Cancelled Subscriptions about to end, overdue Due Payments (Recorded mode), and Subscriptions that do not renew automatically whose payment date has passed. Nothing else.
+The dashboard list of Trials ending or cancel-by dates approaching, Paused Subscriptions about to resume, Cancelled Subscriptions about to end, overdue Due Payments (Recorded mode), and Subscriptions that do not renew automatically whose payment date has passed. Nothing else. A Subscription is listed once, for its cancel-by date if it has one in reach and otherwise the date that falls first, when that date is within the Reminder lead time (a "renew by" date that has passed stays listed).
+
+**Reminder lead time**:
+How many days before an event a Household wants to hear about it: when it joins the Needs action list and, later, when a Reminder is sent. 3 days by default; an Owner can change it per Household once Reminders exist.
 
 **Follow**:
 A standing request by a User to receive Reminders for the whole Household, one Member, or one Subscription. Possible only for what that User can see.
