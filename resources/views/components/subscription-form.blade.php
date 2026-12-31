@@ -73,6 +73,13 @@ new class extends Component {
     public string $feeValue = '';
 
     /**
+     * The currency a fixed fee is in. A new fee takes the currency of the price; one that was stored keeps its own, so
+     * that saving something else after a Price change to another currency never re-reads the fee in it.
+     */
+    #[Locked]
+    public ?string $feeCurrency = null;
+
+    /**
      * The name of the ended Subscription this one is being copied from, when it is; shown so that it is clear where the
      * values come from.
      */
@@ -156,7 +163,7 @@ new class extends Component {
             'commitmentRenewalMonths' => SubscriptionRules::commitmentRenewalMonths(),
             'feeKind' => SubscriptionRules::feeKind(),
             ...match ($this->feeKind) {
-                'fixed' => ['feeValue' => SubscriptionRules::feeAmount($this->currency)],
+                'fixed' => ['feeValue' => SubscriptionRules::feeAmount($this->feeCurrency ?? $this->currency)],
                 'share' => ['feeValue' => SubscriptionRules::feeShare()],
                 default => [],
             },
@@ -286,6 +293,7 @@ new class extends Component {
         $this->commitmentEndsOn = $commitment->endsOn->format('Y-m-d');
         $this->commitmentRenewalMonths = (string) $commitment->renewalMonths;
         $this->feeKind = $commitment->fee->kind();
+        $this->feeCurrency = $commitment->fee->fixedAmount()?->currency;
         $this->feeValue = match ($this->feeKind) {
             'fixed' => $this->priceText($commitment->fee->fixedAmount()),
             'share' => (string) $commitment->fee->percent(),
@@ -308,7 +316,7 @@ new class extends Component {
             new DateTimeImmutable($validated['commitmentEndsOn']),
             filled($validated['commitmentRenewalMonths']) ? (int) $validated['commitmentRenewalMonths'] : null,
             match ($validated['feeKind']) {
-                'fixed' => EarlyCancellationFee::fixed(SubscriptionRules::money($validated['feeValue'], $validated['currency'])),
+                'fixed' => EarlyCancellationFee::fixed(SubscriptionRules::money($validated['feeValue'], $this->feeCurrency ?? $validated['currency'])),
                 'share' => SubscriptionRules::share($validated['feeValue']),
                 default => EarlyCancellationFee::none(),
             },
@@ -428,7 +436,7 @@ new class extends Component {
                 </flux:radio.group>
 
                 @if ($feeKind === 'fixed')
-                    <flux:input id="feeValue" error:id="error-feeValue" wire:model="feeValue" inputmode="decimal" :label="__('Fee')" :description="__('In the currency of the price.')" autocomplete="off" data-test="subscription-fee-value" />
+                    <flux:input id="feeValue" error:id="error-feeValue" wire:model="feeValue" inputmode="decimal" :label="__('Fee')" :description="__('In :currency.', ['currency' => $feeCurrency ?? $currency])" autocomplete="off" data-test="subscription-fee-value" />
                 @elseif ($feeKind === 'share')
                     <flux:input id="feeValue" error:id="error-feeValue" wire:model="feeValue" inputmode="decimal" :label="__('Share, in percent')" :description="__('Use 100 if cancelling early means paying everything that is left.')" autocomplete="off" data-test="subscription-fee-value" />
                 @endif

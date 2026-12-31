@@ -36,21 +36,20 @@ final readonly class Commitment
     }
 
     /**
-     * Get the commitment end date it rolls over to, so that it lies after today. It stays as it is while it is still ahead,
-     * and when there is no renewal length.
+     * Get the commitment end date it rolls over to, so that it is today or later. It stays as it is through the whole of
+     * its last day, which is still the day to cancel by, and when there is no renewal length.
      *
-     * Every end date is worked out from the one that was typed, never from the previous one, so that a term that began on
-     * the 31st falls on the last day of a short month and returns to the 31st.
+     * Several terms that were missed are caught up in one step, each counted from the end date it has now. A month-end
+     * keeps its day within one step (the 31st falls on the last day of a short month), but a stored end date that is
+     * the 28th stays there.
      */
     public function rolledOver(DateTimeImmutable $today): DateTimeImmutable
     {
-        if ($this->renewalMonths === null || $this->endsOn->format('Y-m-d') > $today->format('Y-m-d')) {
+        if ($this->renewalMonths === null || $this->endsOn->format('Y-m-d') >= $today->format('Y-m-d')) {
             return $this->endsOn;
         }
 
-        $cycle = new Cycle($this->renewalMonths, CycleUnit::Month);
-
-        return $cycle->firstOnOrAfter($this->endsOn, $today->modify('+1 day'));
+        return (new Cycle($this->renewalMonths, CycleUnit::Month))->firstOnOrAfter($this->endsOn, $today);
     }
 
     /**

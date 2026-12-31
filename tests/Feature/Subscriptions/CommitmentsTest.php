@@ -153,6 +153,18 @@ class CommitmentsTest extends TestCase
         $this->assertNull($cleared->commitment_fee);
     }
 
+    public function test_a_fixed_fee_keeps_its_own_currency_when_the_price_currency_changes(): void
+    {
+        $subscription = $this->committed(['type' => 'fixed', 'minor' => 4500, 'currency' => 'EUR']);
+        $subscription->prices()->create(['household_id' => $this->household->id, 'effective_from' => '2027-03-01', 'price_minor' => 1700, 'currency' => 'JPY']);
+
+        $this->form($subscription->fresh())->assertSet('feeValue', '45.00')->set('name', 'Adobe')->call('save')->assertHasNoErrors();
+
+        $stored = $subscription->fresh()->commitment_fee;
+
+        $this->assertSame(['type' => 'fixed', 'minor' => 4500, 'currency' => 'EUR'], $stored);
+    }
+
     public function test_a_renewal_length_or_a_fee_needs_an_end_date(): void
     {
         $this->fillRequired($this->form())->set('commitmentRenewalMonths', '12')->call('save')->assertHasErrors('commitmentEndsOn');
@@ -214,7 +226,7 @@ class CommitmentsTest extends TestCase
             ->assertSee('Minimum term')
             ->assertSee('Until 20 September 2027.')
             ->assertSee('Renews for 12 months.')
-            ->assertSee('Fee if cancelled early')
+            ->assertSee('Fee if I cancel early')
             ->assertSee('50% of the remaining payments');
 
         $this->page($this->subscription())->assertDontSee('Minimum term');
@@ -337,24 +349,53 @@ class CommitmentsTest extends TestCase
         $this->page($committed)->assertSeeHtml('15.00 EUR every month');
     }
 
-    public function test_only_the_lifecycle_asks_for_the_fee(): void
+    public function test_only_the_lifecycle_asks_for_the_fee_and_only_known_code_reads_it(): void
     {
-        $allowed = ['app/Models/Subscription.php', 'app/Support/SubscriptionLifecycle.php'];
+        $this->assertSame(
+            ['app/Models/Subscription.php', 'app/Support/SubscriptionLifecycle.php'],
+            $this->filesMentioning('expectedEarlyCancellationFee'),
+            'The expected fee is information for the cancel dialog; nothing that adds up money may read it.',
+        );
+
+        // Everything that may read the Commitment or its stored fee. A class that adds up money is not in this list: if
+        // one needs to be, it is a decision to make here, in the open, and not a total that quietly includes a fee.
+        $this->assertSame([
+            'app/Actions/Subscriptions/SaveSubscription.php',
+            'app/Data/SubscriptionRow.php',
+            'app/Export/CommitmentsPart.php',
+            'app/Models/Subscription.php',
+            'app/Support/SubscriptionLifecycle.php',
+            'resources/views/components/subscription-form.blade.php',
+        ], $this->filesMentioning('commitment_fee', '->commitment()'));
+    }
+
+    /**
+     * @return list<string> The app and view files that contain any of the texts, sorted
+     */
+    private function filesMentioning(string ...$texts): array
+    {
+        $paths = [...glob(base_path('resources/views/{,*/,*/*/}*.blade.php'), GLOB_BRACE)];
+
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path('app'), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $paths[] = $file->getPathname();
+        }
+
         $found = [];
 
-        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path('app'), \FilesystemIterator::SKIP_DOTS));
+        foreach ($paths as $path) {
+            $source = file_get_contents($path);
 
-        foreach ([...$files, ...glob(base_path('resources/views/{,*/,*/*/}*.blade.php'), GLOB_BRACE)] as $file) {
-            $path = is_string($file) ? $file : $file->getPathname();
-
-            if (str_contains(file_get_contents($path), 'expectedEarlyCancellationFee')) {
-                $found[] = str_replace('\\', '/', substr($path, strlen(base_path()) + 1));
+            foreach ($texts as $text) {
+                if (str_contains($source, $text)) {
+                    $found[] = str_replace('\\', '/', substr($path, strlen(base_path()) + 1));
+                    break;
+                }
             }
         }
 
         sort($found);
 
-        $this->assertSame($allowed, $found, 'The expected fee is information for the cancel dialog; nothing that adds up money may read it.');
+        return $found;
     }
 
     // Cancel-by dates
@@ -395,14 +436,15 @@ class CommitmentsTest extends TestCase
         return app(RollCommitmentsForward::class)->handle(new DateTimeImmutable($moment));
     }
 
-    public function test_a_commitment_with_a_renewal_length_rolls_forward_on_its_end_date_and_not_before(): void
+    public function test_a_commitment_with_a_renewal_length_rolls_forward_the_day_after_its_end_date_and_not_before(): void
     {
         $subscription = $this->committed(['type' => 'none'], ['commitment_ends_on' => '2027-03-10', 'commitment_renewal_months' => 12]);
 
         $this->assertSame(0, $this->rollAt('2027-03-09 12:00:00'));
+        $this->assertSame(0, $this->rollAt('2027-03-10 21:00:00'), 'the end date is still the last day to cancel by');
         $this->assertSame('2027-03-10', $subscription->fresh()->commitment_ends_on->format('Y-m-d'));
 
-        $this->assertSame(1, $this->rollAt('2027-03-10 08:00:00'));
+        $this->assertSame(1, $this->rollAt('2027-03-11 08:00:00'));
         $this->assertSame('2028-03-10', $subscription->fresh()->commitment_ends_on->format('Y-m-d'));
     }
 
@@ -410,8 +452,8 @@ class CommitmentsTest extends TestCase
     {
         $subscription = $this->committed(['type' => 'none'], ['commitment_ends_on' => '2027-03-10', 'commitment_renewal_months' => 12]);
 
-        $this->assertSame(1, $this->rollAt('2027-03-10 08:00:00'));
-        $this->assertSame(0, $this->rollAt('2027-03-10 09:00:00'));
+        $this->assertSame(1, $this->rollAt('2027-03-11 08:00:00'));
+        $this->assertSame(0, $this->rollAt('2027-03-11 09:00:00'));
         $this->assertSame('2028-03-10', $subscription->fresh()->commitment_ends_on->format('Y-m-d'));
     }
 
@@ -419,7 +461,7 @@ class CommitmentsTest extends TestCase
     {
         $subscription = $this->committed(['type' => 'none'], ['commitment_ends_on' => '2025-01-31', 'commitment_renewal_months' => 1]);
 
-        $this->assertSame(1, $this->rollAt('2027-03-10 08:00:00'));
+        $this->assertSame(1, $this->rollAt('2027-03-11 08:00:00'));
         $this->assertSame('2027-03-31', $subscription->fresh()->commitment_ends_on->format('Y-m-d'));
     }
 
@@ -430,8 +472,8 @@ class CommitmentsTest extends TestCase
         $other = Household::factory()->create(['timezone' => 'America/New_York']);
         $inNewYork = $this->subscription(['holder_id' => Member::factory()->create(['household_id' => $other->id])->id, 'category_id' => Category::factory()->create(['household_id' => $other->id])->id, 'commitment_ends_on' => '2027-03-10', 'commitment_renewal_months' => 12], $other);
 
-        // 00:30 on 10 March in Amsterdam is still the evening of 9 March in New York.
-        $this->assertSame(1, $this->rollAt('2027-03-09 23:30:00 UTC'));
+        // 00:30 on 11 March in Amsterdam is still the evening of 10 March in New York.
+        $this->assertSame(1, $this->rollAt('2027-03-10 23:30:00 UTC'));
 
         $this->assertSame('2028-03-10', $amsterdam->fresh()->commitment_ends_on->format('Y-m-d'));
         $this->assertSame('2027-03-10', $inNewYork->fresh()->commitment_ends_on->format('Y-m-d'));
@@ -443,7 +485,7 @@ class CommitmentsTest extends TestCase
         $cancelled = $this->committed(['type' => 'none'], ['commitment_ends_on' => '2027-03-10', 'commitment_renewal_months' => 12, 'status' => SubscriptionStatus::Cancelled, 'ends_on' => '2027-06-01']);
         $ended = $this->committed(['type' => 'none'], ['commitment_ends_on' => '2027-03-10', 'commitment_renewal_months' => 12, 'status' => SubscriptionStatus::Ended, 'ends_on' => '2027-02-01']);
 
-        $this->assertSame(0, $this->rollAt('2027-03-11 08:00:00'));
+        $this->assertSame(0, $this->rollAt('2027-03-12 08:00:00'));
 
         foreach ([$lapsing, $cancelled, $ended] as $subscription) {
             $this->assertSame('2027-03-10', $subscription->fresh()->commitment_ends_on->format('Y-m-d'));
@@ -454,6 +496,7 @@ class CommitmentsTest extends TestCase
     {
         $this->committed(['type' => 'none'], ['commitment_ends_on' => '2027-03-10', 'commitment_renewal_months' => 12]);
 
+        $this->travelTo('2027-03-11 12:00:00');
         $this->artisan('subscriptions:roll-commitments')->expectsOutputToContain('Rolled 1 Commitment(s) forward.')->assertSuccessful();
 
         $this->assertSame('2028-03-10', Subscription::sole()->commitment_ends_on->format('Y-m-d'));
@@ -465,7 +508,7 @@ class CommitmentsTest extends TestCase
         $this->committed(['type' => 'none'], ['commitment_ends_on' => '2027-03-10', 'commitment_renewal_months' => 12]);
 
         DB::enableQueryLog();
-        $this->rollAt('2027-03-10 08:00:00');
+        $this->rollAt('2027-03-11 08:00:00');
         $sql = implode("\n", array_column(DB::getQueryLog(), 'query'));
 
         $this->assertStringNotContainsString('data_key', $sql);

@@ -324,7 +324,7 @@ new class extends Component
             __('Category') => $row->category,
             __('Payment method') => $row->paymentMethod ?? __('None'),
             __('Renews automatically') => $row->renewsAutomatically ? __('Yes') : __('No, you renew it by hand'),
-            ...($row->commitmentTerm !== null ? [__('Minimum term') => $row->commitmentTerm, __('Fee if cancelled early') => $row->commitmentFee] : []),
+            ...($row->commitmentTerm !== null ? [__('Minimum term') => $row->commitmentTerm, __('Fee if I cancel early') => $row->commitmentFee] : []),
         ])
 
         @foreach ($lines as $term => $detail)
@@ -385,6 +385,7 @@ new class extends Component
                         <flux:input
                             id="lifecycle-date"
                             error:id="lifecycle-error-date"
+                            {{-- Live, so that the expected fee below follows the date as it is changed. --}}
                             wire:model.live="date"
                             name="date"
                             type="date"
@@ -395,9 +396,12 @@ new class extends Component
                         />
                     @endif
 
-                    @foreach ($this->warnings as $warning)
-                        <p class="rounded-lg bg-warning-surface p-3 text-sm font-medium text-warning" data-test="lifecycle-warning">{{ $warning }}</p>
-                    @endforeach
+                    {{-- A live region, so that a changed expected fee is read out when the date changes. --}}
+                    <div role="status" class="space-y-2">
+                        @foreach ($this->warnings as $warning)
+                            <p class="rounded-lg bg-warning-surface p-3 text-sm font-medium text-warning" data-test="lifecycle-warning">{{ $warning }}</p>
+                        @endforeach
+                    </div>
 
                     <div class="flex justify-end space-x-2 rtl:space-x-reverse">
                         <flux:modal.close>

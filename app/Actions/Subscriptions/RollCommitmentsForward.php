@@ -14,11 +14,11 @@ use DateTimeInterface;
 class RollCommitmentsForward
 {
     /**
-     * Roll every Commitment whose end date has come, and that has a renewal length, forward to the end of its next term.
+     * Roll every Commitment whose end date has passed, and that has a renewal length, forward to the end of its next term.
      *
-     * "Come" is judged on each Household's own calendar day, in its time zone: a Commitment that ends today has ended.
-     * The new end date is the first one, counting renewal lengths from the one that was typed, that lies after today, so a
-     * run that was missed for a while catches up in one step. A Commitment without a renewal length is left alone, and a
+     * "Passed" is judged on each Household's own calendar day, in its time zone: a Commitment that ends today is still
+     * in its last day, the cancel-by date, and rolls tomorrow. The new end date is the first one, counting renewal
+     * lengths from the stored one, that is today or later, so a run that was missed for a while catches up in one step. A Commitment without a renewal length is left alone, and a
      * Cancelled or Ended Subscription has nothing to renew.
      *
      * Safe to run as often as wanted: the end date is only changed from the value that was read, so a second run, or a
@@ -38,7 +38,7 @@ class RollCommitmentsForward
                 ->where('household_id', $household->id)
                 ->whereNotIn('status', [SubscriptionStatus::Cancelled, SubscriptionStatus::Ended])
                 ->whereNotNull('commitment_renewal_months')
-                ->whereDate('commitment_ends_on', '<=', $today)
+                ->whereDate('commitment_ends_on', '<', $today)
                 ->eachById(function (Subscription $subscription) use ($today, &$rolled) {
                     $ends = $subscription->commitment_ends_on->format('Y-m-d');
 

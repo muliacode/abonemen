@@ -96,12 +96,13 @@ class CommitmentTest extends TestCase
         $this->assertTrue($commitment->containsEnd($this->date('2027-01-14')));
     }
 
-    public function test_it_rolls_over_by_the_renewal_length_until_it_lies_after_today(): void
+    public function test_it_rolls_over_by_the_renewal_length_once_its_last_day_has_passed(): void
     {
         $commitment = $this->commitment(EarlyCancellationFee::none(), '2027-03-10', 12);
 
         $this->assertSame('2027-03-10', $commitment->rolledOver($this->date('2027-03-09'))->format('Y-m-d'));
-        $this->assertSame('2028-03-10', $commitment->rolledOver($this->date('2027-03-10'))->format('Y-m-d'));
+        $this->assertSame('2027-03-10', $commitment->rolledOver($this->date('2027-03-10'))->format('Y-m-d'), 'its last day is still the cancel-by date');
+        $this->assertSame('2028-03-10', $commitment->rolledOver($this->date('2027-03-11'))->format('Y-m-d'));
         $this->assertSame('2030-03-10', $commitment->rolledOver($this->date('2029-06-01'))->format('Y-m-d'));
     }
 
@@ -114,7 +115,7 @@ class CommitmentTest extends TestCase
     {
         $commitment = $this->commitment(EarlyCancellationFee::none(), '2027-01-31', 1);
 
-        $this->assertSame('2027-02-28', $commitment->rolledOver($this->date('2027-01-31'))->format('Y-m-d'));
+        $this->assertSame('2027-02-28', $commitment->rolledOver($this->date('2027-02-01'))->format('Y-m-d'));
     }
 
     public function test_a_renewal_length_is_at_least_one_month(): void
