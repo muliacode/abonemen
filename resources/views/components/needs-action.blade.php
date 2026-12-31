@@ -47,7 +47,7 @@ new class extends Component
             <ul class="divide-y divide-zinc-300 rounded-xl border border-zinc-300 bg-surface" aria-labelledby="needs-action-heading">
                 @foreach ($this->items as $item)
                     <li wire:key="needs-action-{{ $item->subscription->id }}" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4" data-test="needs-action-item" data-kind="{{ $item->kind->value }}">
-                        <div class="min-w-0 flex-1">
+                        <div class="min-w-0 flex-1 basis-64">
                             <h3 class="break-words text-base font-semibold">{{ $item->subscription->name }}</h3>
                             <p class="max-w-prose text-muted" data-test="needs-action-reason">{{ $item->reason() }}</p>
                         </div>
