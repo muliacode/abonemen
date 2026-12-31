@@ -64,6 +64,16 @@ class ReminderLeadTimeTest extends TestCase
         $this->assertSame(7, $this->household->fresh()->reminderLeadDays());
     }
 
+    public function test_saving_without_touching_the_lead_time_keeps_following_the_platform_default(): void
+    {
+        $this->settings()->set('name', 'Renamed')->call('updateHousehold')->assertHasNoErrors();
+
+        $this->assertNull($this->household->fresh()->reminder_lead_days);
+
+        config(['abonemen.reminder_lead_days' => 5]);
+        $this->assertSame(5, $this->household->fresh()->reminderLeadDays());
+    }
+
     public function test_the_page_shows_what_was_saved_the_next_time(): void
     {
         $this->settings()->set('reminderLeadDays', '10')->call('updateHousehold');

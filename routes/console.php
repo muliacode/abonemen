@@ -20,4 +20,5 @@ Schedule::command('subscriptions:roll-commitments')->hourly()->withoutOverlappin
 
 // Reminders are sent from here, for each Household on its own day and only while its email connection is on. Each one is
 // claimed before it is sent, so a repeated or overlapping run sends nothing twice.
-Schedule::command('reminders:send')->hourly()->withoutOverlapping();
+// The lock expires before the next hour, so a run that died never blocks the ones after it for a day.
+Schedule::command('reminders:send')->hourly()->withoutOverlapping(55);

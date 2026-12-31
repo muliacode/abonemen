@@ -50,7 +50,8 @@ new class extends Component
             'name' => $validated['name'],
             'main_currency' => $validated['mainCurrency'],
             'timezone' => $validated['timezone'],
-            'reminder_lead_days' => (int) $validated['reminderLeadDays'],
+            // Only a number the Owner actually changed is stored, so saving the name alone keeps following the platform default.
+            ...((int) $validated['reminderLeadDays'] === $this->household->reminderLeadDays() ? [] : ['reminder_lead_days' => (int) $validated['reminderLeadDays']]),
         ]);
 
         $this->status = __('Household updated.');

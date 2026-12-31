@@ -43,13 +43,7 @@ class SentReminder extends Model
      */
     public static function claim(DueReminder $reminder): bool
     {
-        return static::query()->insertOrIgnore([
-            'subscription_id' => $reminder->subscription->getKey(),
-            'kind' => $reminder->kind->value,
-            'event_date' => $reminder->date->format('Y-m-d'),
-            'user_id' => $reminder->userId,
-            'sent_at' => now(),
-        ]) === 1;
+        return static::query()->insertOrIgnore([...self::identity($reminder), 'sent_at' => now()]) === 1;
     }
 
     /**
@@ -57,12 +51,22 @@ class SentReminder extends Model
      */
     public static function release(DueReminder $reminder): void
     {
-        static::query()->where([
+        static::query()->where(self::identity($reminder))->delete();
+    }
+
+    /**
+     * The four columns that make a Reminder what it is, which are also the table's unique key.
+     *
+     * @return array{subscription_id: int|string, kind: string, event_date: string, user_id: int}
+     */
+    private static function identity(DueReminder $reminder): array
+    {
+        return [
             'subscription_id' => $reminder->subscription->getKey(),
             'kind' => $reminder->kind->value,
             'event_date' => $reminder->date->format('Y-m-d'),
             'user_id' => $reminder->userId,
-        ])->delete();
+        ];
     }
 
     /**

@@ -9,7 +9,8 @@ use App\Models\Member;
 use App\Models\User;
 
 /**
- * Who in a Household may be sent Reminders: every Member who has a User, as the facts Reminders needs of them.
+ * Who in a Household may be sent Reminders: every Member who has a User with a verified email address, as the facts
+ * Reminders needs of them.
  *
  * Whether each is told of a given Subscription is not decided here but in `Reminders` (Owners: all of them; others: the
  * ones their Member holds).
@@ -29,7 +30,8 @@ class ReminderAudience
             /** @var Member $member */
             $user = $member->user;
 
-            if ($user === null || $this->hasTurnedRemindersOff($user, $household)) {
+            // Household data goes only to an address its owner has proven is theirs: a mistyped one must not receive it.
+            if ($user === null || ! $user->hasVerifiedEmail() || $this->hasTurnedRemindersOff($user, $household)) {
                 continue;
             }
 

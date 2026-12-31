@@ -247,6 +247,17 @@ class SendRemindersTest extends TestCase
         $this->assertStringContainsString('Held by the viewer', $forHolder[0]->getSubject());
     }
 
+    public function test_a_user_who_has_not_verified_their_email_is_not_sent_anything(): void
+    {
+        $this->switchEmailOn();
+        $unverified = $this->userWith(HouseholdRole::Owner);
+        $unverified->forceFill(['email_verified_at' => null])->save();
+        $this->paidOn('2027-03-11');
+
+        $this->assertSame(1, $this->send());
+        $this->assertSame($this->addressesOf($this->owner), $this->recipients());
+    }
+
     public function test_an_owner_who_also_holds_the_subscription_is_told_once(): void
     {
         $this->switchEmailOn();
