@@ -43,10 +43,10 @@ class TranslationCompletenessTest extends TestCase
      * @var array<string, list<string>>
      */
     private const SAME_AS_ENGLISH = [
-        'nl' => ['Cache', 'Dashboard', 'Database', 'Platform', 'Repository', 'Server', 'Software'],
-        'id' => ['Cache', 'Editor', 'Passkeys', 'Platform', 'Port', 'Server'],
-        'fr' => ['Cache', 'Documentation', 'Invitations', 'Port'],
-        'de' => ['Cache', 'Dashboard', 'Details', 'Name', 'Passkeys', 'Port', 'Repository', 'Server', 'Software', 'System'],
+        'nl' => ['Cache', 'Dashboard', 'Database', 'Games', 'Platform', 'Repository', 'Server', 'Software', 'Streaming'],
+        'id' => ['Cache', 'Editor', 'Passkeys', 'Platform', 'Port', 'Server', 'Streaming'],
+        'fr' => ['Cache', 'Documentation', 'Invitations', 'Port', 'Streaming'],
+        'de' => ['Cache', 'Dashboard', 'Details', 'Name', 'Passkeys', 'Port', 'Repository', 'Server', 'Software', 'Streaming', 'System'],
     ];
 
     /** @var list<string>|null */

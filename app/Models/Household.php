@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Households\SeedCategories;
 use App\Casts\ProtectedAttribute;
 use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
@@ -25,6 +26,8 @@ use Illuminate\Support\Str;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Member> $members
+ * @property-read Collection<int, Category> $categories
+ * @property-read Collection<int, PaymentMethod> $paymentMethods
  */
 #[Fillable(['name', 'main_currency', 'timezone'])]
 #[Hidden(['data_key'])]
@@ -75,6 +78,49 @@ class Household extends Model implements HoldsWaitingProtectedValues
     public function invites(): HasMany
     {
         return $this->hasMany(Invite::class);
+    }
+
+    /**
+     * Get the Categories Subscriptions can be grouped in.
+     *
+     * @return HasMany<Category, $this>
+     */
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class);
+    }
+
+    /**
+     * Get the Payment methods Subscriptions can be paid with.
+     *
+     * @return HasMany<PaymentMethod, $this>
+     */
+    public function paymentMethods(): HasMany
+    {
+        return $this->hasMany(PaymentMethod::class);
+    }
+
+    /**
+     * Get the Category that Subscriptions without one fall back to, making it when the Household has none yet.
+     *
+     * New Households are seeded with it (see SeedCategories), so making it here only catches a Household from before
+     * Categories existed.
+     */
+    public function fallbackCategory(): Category
+    {
+        return $this->categories()->where('is_fallback', true)->first()
+            ?? app(SeedCategories::class)->fallback($this);
+    }
+
+    /**
+     * Hold every other change to this household's Categories or Payment methods back until the current transaction ends.
+     *
+     * Their names are protected, so a name being unique is checked in memory, and changes must not interleave. Call it
+     * first inside a transaction.
+     */
+    public function lockLists(): void
+    {
+        static::whereKey($this->getKey())->lockForUpdate()->firstOrFail();
     }
 
     /**
