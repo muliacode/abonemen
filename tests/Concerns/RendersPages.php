@@ -30,7 +30,7 @@ trait RendersPages
             $names = [
                 'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'reset password', 'two-factor challenge',
                 'verify email', 'confirm password', 'dashboard', 'to confirm', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
-                'households', 'household settings', 'household connections', 'household members', 'household categories', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
+                'households', 'household settings', 'household connections', 'household members', 'household categories', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance health', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
             ],
             array_map(fn (string $name) => [$name], $names),
         );
@@ -94,6 +94,7 @@ trait RendersPages
             'invite registration' => $this->get(route('invites.register', $this->inviteTo($user)->token)),
             'invite unusable' => $this->get(route('invites.show', 'not-a-token')),
             'instance households' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.households')),
+            'instance health' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.health')),
             'instance users' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.users')),
             'instance server' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.server')),
             'instance email' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.email')),

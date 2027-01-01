@@ -43,4 +43,17 @@ return [
 
     'reminder_lead_days' => 3,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Platform health floor
+    |--------------------------------------------------------------------------
+    |
+    | Below this many Households, a platform-wide total of Subscriptions would be
+    | one Household's own count, so the Instance Admin sees a range instead
+    | (ADR 0027). From this many Households on, the exact total is shown.
+    |
+    */
+
+    'health_floor' => 5,
+
 ];
