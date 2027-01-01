@@ -12,6 +12,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionLogo;
 use App\Support\Connections;
 use App\Support\Logos\LogoImage;
+use App\Support\Logos\PublicAddress;
 use App\Support\Logos\ResolvesHosts;
 use App\Support\Logos\WebsiteIconFetcher;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -380,10 +381,7 @@ class WebsiteIconFetcherTest extends TestCase
 
     public function test_the_connection_is_pinned_to_every_address_that_was_checked(): void
     {
-        $fetcher = app(WebsiteIconFetcher::class);
-        $pin = new \ReflectionMethod($fetcher, 'pin');
-
-        $options = $pin->invoke($fetcher, ['url' => 'https://example.com/', 'site' => 'https://example.com', 'host' => 'example.com', 'port' => 443, 'ips' => ['93.184.216.34', '2606:2800:220:1::1']]);
+        $options = PublicAddress::pinnedTo('example.com', 443, ['93.184.216.34', '2606:2800:220:1::1']);
 
         // Whatever the name resolves to later, the connection goes to what was checked.
         $this->assertSame([CURLOPT_RESOLVE => ['example.com:443:93.184.216.34,[2606:2800:220:1::1]']], $options);

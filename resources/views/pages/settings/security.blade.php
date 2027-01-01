@@ -185,6 +185,13 @@ new #[Title('Security settings')] class extends Component {
         </p>
     @endif
 
+    {{-- The instance asks everyone for one (ADR 0028). The Instance Admin's own banner above already says it for their section. --}}
+    @if (app(\App\Support\PlatformSettings::class)->requireSecondFactorForEveryone() && ! auth()->user()->hasSecondFactor())
+        <p class="mb-8 max-w-prose rounded-lg border-2 border-accent p-4" data-test="second-factor-required">
+            {{ __('The person who runs this server requires a second factor for everyone. Set up two-factor authentication or a passkey to carry on.') }}
+        </p>
+    @endif
+
     <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
         <form method="POST" wire:submit="updatePassword" class="mt-6 space-y-6">
             <x-error-summary />

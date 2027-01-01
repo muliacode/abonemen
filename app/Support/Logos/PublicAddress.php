@@ -23,6 +23,60 @@ final class PublicAddress
         '2001::/32', '2001:10::/28', '2001:20::/28', '2001:db8::/32', '3fff::/20',
     ];
 
+    /** The ranges a home or office network is built from: private, carrier-grade NAT (Tailscale, for one) and unique local. */
+    private const PRIVATE_NETWORK = ['10.0.0.0/8', '100.64.0.0/10', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7'];
+
+    /**
+     * Whether an address is on a private network of the kind a home or office has, and not merely somewhere that is not public.
+     * Loopback, link-local (the cloud metadata address), multicast and the other special ranges are not.
+     */
+    public static function isPrivateNetwork(string $address): bool
+    {
+        $packed = @inet_pton($address);
+
+        return $packed !== false && self::inAny($packed, self::PRIVATE_NETWORK);
+    }
+
+    /**
+     * A plain host name made of letters, digits and hyphens with at least one dot and a last part that is not a number, or a
+     * dotted IPv4 address, in its ASCII form. That refuses "localhost", "intranet", "127.1", "2130706433" and bracketed IPv6,
+     * all of which some software reads as an address nobody meant. Null when it is none of those.
+     */
+    public static function plainHost(string $host): ?string
+    {
+        $host = strtolower(rtrim($host, '.'));
+
+        if ($host !== '' && ! preg_match('/^[\x00-\x7F]+$/', $host)) {
+            $host = function_exists('idn_to_ascii') ? strtolower((string) idn_to_ascii($host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46)) : '';
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return $host;
+        }
+
+        $name = '/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/';
+
+        return preg_match($name, $host) ? $host : null;
+    }
+
+    /**
+     * The cURL option that makes a connection go to the addresses that were checked, whatever the name resolves to by now (DNS
+     * rebinding). A server whose PHP has no cURL refuses to ask rather than ask unpinned.
+     *
+     * @param  list<string>  $addresses
+     * @return array<int, list<string>>
+     */
+    public static function pinnedTo(string $host, int $port, array $addresses): array
+    {
+        if (! defined('CURLOPT_RESOLVE')) {
+            throw new \RuntimeException('Pinning the address needs the PHP cURL extension.');
+        }
+
+        $addresses = array_map(fn (string $ip) => str_contains($ip, ':') ? '['.$ip.']' : $ip, $addresses);
+
+        return [CURLOPT_RESOLVE => ["{$host}:{$port}:".implode(',', $addresses)]];
+    }
+
     public static function isPublic(string $address): bool
     {
         $packed = @inet_pton($address);

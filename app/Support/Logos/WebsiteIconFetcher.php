@@ -233,7 +233,7 @@ class WebsiteIconFetcher
             },
         ];
 
-        $options['curl'] = $this->pin($target);
+        $options['curl'] = PublicAddress::pinnedTo($target['host'], $target['port'], $target['ips']);
 
         return Http::withHeaders(['User-Agent' => self::USER_AGENT, 'Accept' => $accept])
             ->withoutRedirecting()
@@ -241,25 +241,6 @@ class WebsiteIconFetcher
             ->timeout($seconds)
             ->withOptions($options)
             ->get($target['url']);
-    }
-
-    /**
-     * The cURL option that makes the connection go to the addresses that were checked, whatever the name resolves to by
-     * now. Without it the name could resolve somewhere private between the check and the connection (DNS rebinding), so a
-     * server whose PHP has no cURL refuses to fetch rather than fetch unpinned.
-     *
-     * @param  array{url: string, site: string, host: string, port: int, ips: list<string>}  $target
-     * @return array<int, list<string>>
-     */
-    private function pin(array $target): array
-    {
-        if (! defined('CURLOPT_RESOLVE')) {
-            throw new RuntimeException('Pinning the address needs the PHP cURL extension.');
-        }
-
-        $addresses = array_map(fn (string $ip) => str_contains($ip, ':') ? '['.$ip.']' : $ip, $target['ips']);
-
-        return [CURLOPT_RESOLVE => ["{$target['host']}:{$target['port']}:".implode(',', $addresses)]];
     }
 
     /**
@@ -277,7 +258,7 @@ class WebsiteIconFetcher
         }
 
         $scheme = strtolower($parts['scheme'] ?? '');
-        $host = $this->asciiHost((string) ($parts['host'] ?? ''));
+        $host = PublicAddress::plainHost((string) ($parts['host'] ?? ''));
         $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
 
         if (! in_array($scheme, ['http', 'https'], true) || $host === null || ! in_array($port, [80, 443], true)) {
@@ -300,28 +281,6 @@ class WebsiteIconFetcher
             'port' => $port,
             'ips' => $addresses,
         ];
-    }
-
-    /**
-     * A plain host name made of letters, digits and hyphens with at least one dot and a last part that is not a number, or a
-     * dotted IPv4 address. That refuses "localhost", "intranet", "127.1", "2130706433" and bracketed IPv6, all of which some
-     * software reads as an address nobody meant.
-     */
-    private function asciiHost(string $host): ?string
-    {
-        $host = strtolower(rtrim($host, '.'));
-
-        if ($host !== '' && ! preg_match('/^[\x00-\x7F]+$/', $host)) {
-            $host = function_exists('idn_to_ascii') ? strtolower((string) idn_to_ascii($host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46)) : '';
-        }
-
-        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            return $host;
-        }
-
-        $name = '/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/';
-
-        return preg_match($name, $host) ? $host : null;
     }
 
     /**

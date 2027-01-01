@@ -6,6 +6,7 @@ use App\Auth\ProtectedUserProvider;
 use App\Export\ExportRegistry;
 use App\Http\Middleware\EnsureInstanceAdmin;
 use App\Http\Middleware\RequireSecondFactor;
+use App\Http\Middleware\RequireSecondFactorForEveryone;
 use App\Support\KeyRing;
 use App\Support\Logos\DnsHostResolver;
 use App\Support\Logos\ResolvesHosts;
@@ -48,6 +49,9 @@ class AppServiceProvider extends ServiceProvider
         // An Invite link can be opened by anyone who holds it, so guessing at links is slowed down.
         RateLimiter::for('invites', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        // Signing in through the provider starts a round trip to another site, so each address gets a few a minute.
+        RateLimiter::for('oidc', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
+
         // An export reads and decrypts a whole Household, so each User gets a few a minute.
         RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
 
@@ -56,7 +60,8 @@ class AppServiceProvider extends ServiceProvider
 
         // A page of the Instance Admin section stays open in a browser, and every action on it is a request of its own.
         // Livewire re-applies only the route middleware it is told to, so the doors of the section are named here.
-        Livewire::addPersistentMiddleware([EnsureInstanceAdmin::class, RequireSecondFactor::class]);
+        // The second factor asked of everyone (ADR 0028) is one of them: what a page does after the requirement was switched on stops too.
+        Livewire::addPersistentMiddleware([EnsureInstanceAdmin::class, RequireSecondFactor::class, RequireSecondFactorForEveryone::class]);
 
         // Email settings an Instance Admin saved in the app win over .env.
         $this->app->make(MailConfiguration::class)->apply();
