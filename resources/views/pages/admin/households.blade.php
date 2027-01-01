@@ -1,6 +1,9 @@
 <?php
 
-use App\Models\Household;
+use App\Data\HouseholdFacts;
+use App\Support\ByteSize;
+use App\Support\PlatformHealth;
+use App\ValueObjects\Formats;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
@@ -11,18 +14,20 @@ new #[Title('Households')] class extends Component {
     use WithPagination;
 
     /**
-     * How many Households and how many Users in each: nothing of what is inside them (ADR 0003).
+     * Each Household's name, creation date, user count and a coarse storage size: nothing of what is inside them (ADR 0003).
      *
-     * @return LengthAwarePaginator<int, Household>
+     * @return LengthAwarePaginator<int, HouseholdFacts>
      */
     #[Computed]
     public function households(): LengthAwarePaginator
     {
-        return Household::query()
-            ->withCount(['members as users_count' => fn ($members) => $members->whereNotNull('user_id')])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(25);
+        return app(PlatformHealth::class)->households(25);
+    }
+
+    #[Computed]
+    public function formats(): Formats
+    {
+        return auth()->user()->formats();
     }
 }; ?>
 
@@ -39,23 +44,27 @@ new #[Title('Households')] class extends Component {
             <tr class="border-b border-zinc-300 text-start">
                 <th scope="col" class="py-2 pe-4 text-start font-medium">{{ __('Name') }}</th>
                 <th scope="col" class="py-2 pe-4 text-start font-medium">{{ __('Created') }}</th>
-                <th scope="col" class="py-2 text-end font-medium">{{ __('Users') }}</th>
+                <th scope="col" class="py-2 pe-4 text-end font-medium">{{ __('Users') }}</th>
+                <th scope="col" class="py-2 text-end font-medium">{{ __('Storage') }}</th>
             </tr>
         </thead>
         <tbody>
             @forelse ($this->households as $household)
                 <tr class="border-b border-zinc-200" wire:key="household-{{ $household->id }}" data-test="household-row">
                     <th scope="row" class="py-3 pe-4 text-start font-medium">{{ $household->name }}</th>
-                    <td class="py-3 pe-4"><time datetime="{{ $household->created_at->toIso8601String() }}">{{ $household->created_at->format('Y-m-d') }}</time></td>
-                    <td class="py-3 text-end">{{ $household->users_count }}</td>
+                    <td class="py-3 pe-4"><time datetime="{{ $household->createdAt->toIso8601String() }}">{{ $household->createdAt->format('Y-m-d') }}</time></td>
+                    <td class="py-3 pe-4 text-end">{{ $household->users }}</td>
+                    <td class="py-3 text-end">{{ ByteSize::label($household->storageBytes, $this->formats) }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="3" class="py-8 text-center text-muted">{{ __('There are no Households yet.') }}</td>
+                    <td colspan="4" class="py-8 text-center text-muted">{{ __('There are no Households yet.') }}</td>
                 </tr>
             @endforelse
         </tbody>
     </table>
+
+    <p class="mt-4 max-w-2xl text-sm text-muted">{{ __('Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.') }}</p>
 
     <div class="mt-6">
         {{ $this->households->links() }}

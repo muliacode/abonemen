@@ -5,6 +5,7 @@
 <nav aria-label="{{ __('Instance Admin pages') }}" class="-mt-3 mb-8 flex flex-wrap gap-x-6 border-b border-zinc-300">
     @foreach ([
         'instance.households' => __('Households'),
+        'instance.health' => __('Platform health'),
         'instance.users' => __('Users'),
         'instance.general' => __('General'),
         'instance.connections' => __('Connections'),

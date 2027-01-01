@@ -26,6 +26,10 @@ _Avoid_: Account, login
 A User who operates the platform (platform configuration and administration), separate from any Household role. Never sees a Household's financial information unless they are a Member of that Household. An instance always has at least one, and an Instance Admin enters their section only with a second factor.
 _Avoid_: Super admin, root
 
+**Platform health**:
+The Instance Admin's page of platform-wide totals: Households, Users, Subscriptions, database size, logo size and failed jobs. Only totals: no name or count of what is inside a Household. Where a total could stand for one Household it is a range, and sizes are rounded. The Households list carries the only per-Household facts: name, creation date, user count and a coarse storage size, never a count of Subscriptions or Members. (ADR 0027)
+_Avoid_: Statistics, analytics (nothing is measured about people)
+
 **Role**:
 A named set of Permissions that a User holds in a Household. Owner, Editor, Contributor and Viewer are the default roles; Households may add custom roles after 1.0.
 _Avoid_: Level, type

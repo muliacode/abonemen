@@ -17,6 +17,7 @@ Route::prefix(config('abonemen.admin_path'))
     ->middleware([EnsureInstanceAdmin::class, 'verified', RequireSecondFactor::class, 'password.confirm'])
     ->group(function () {
         Route::livewire('/', 'pages::admin.households')->name('instance.households');
+        Route::livewire('health', 'pages::admin.health')->name('instance.health');
         Route::livewire('users', 'pages::admin.users')->name('instance.users');
         Route::livewire('general', 'pages::admin.general')->name('instance.general');
         Route::livewire('connections', 'pages::admin.connections')->name('instance.connections');
