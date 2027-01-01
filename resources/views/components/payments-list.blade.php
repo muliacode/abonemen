@@ -56,7 +56,7 @@ new class extends Component {
         $this->household = $household;
 
         if ($subscription !== null) {
-            $model = $household->subscriptions()->findOrFail($subscription);
+            $model = $household->subscriptions()->readableBy(Auth::user(), $household)->findOrFail($subscription);
             $this->subscriptionId = $model->id;
             Gate::authorize('view', $model);
 
@@ -204,13 +204,14 @@ new class extends Component {
      */
     private function query()
     {
-        $query = Payment::query()->where('household_id', $this->household->id)->with('subscription.prices');
+        // Read every time, not only when the page opened: a Subscription made Restricted meanwhile drops out of the next update.
+        $query = Payment::query()->where('household_id', $this->household->id)->readableBy(Auth::user(), $this->household)->with('subscription.prices');
 
         if ($this->subscriptionId !== null) {
             return $query->where('subscription_id', $this->subscriptionId)->orderByDesc('due_on')->orderByDesc('id');
         }
 
-        return $query->due()->readableBy(Auth::user(), $this->household)->orderBy('due_on')->orderBy('id');
+        return $query->due()->orderBy('due_on')->orderBy('id');
     }
 
     /**
@@ -220,6 +221,7 @@ new class extends Component {
     {
         $payment = Payment::query()
             ->where('household_id', $this->household->id)
+            ->readableBy(Auth::user(), $this->household)
             ->when($this->subscriptionId !== null, fn ($query) => $query->where('subscription_id', $this->subscriptionId))
             ->with('subscription.prices')
             ->findOrFail($id);

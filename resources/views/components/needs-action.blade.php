@@ -114,6 +114,7 @@ new class extends Component
     {
         $payment = Payment::query()
             ->where('household_id', $this->household->id)
+            ->readableBy(Auth::user(), $this->household)
             ->with('subscription.prices')
             ->findOrFail($id);
 

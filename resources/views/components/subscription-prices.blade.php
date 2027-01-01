@@ -8,6 +8,7 @@ use App\Rules\SubscriptionRules;
 use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -36,7 +37,7 @@ new class extends Component {
     public function mount(Household $household, int $subscription): void
     {
         $this->household = $household;
-        $this->subscriptionId = $household->subscriptions()->findOrFail($subscription)->id;
+        $this->subscriptionId = $household->subscriptions()->readableBy(Auth::user(), $household)->findOrFail($subscription)->id;
 
         Gate::authorize('view', $this->model());
 
@@ -103,7 +104,7 @@ new class extends Component {
 
     private function model(): Subscription
     {
-        return $this->household->subscriptions()->with('prices')->findOrFail($this->subscriptionId);
+        return $this->household->subscriptions()->readableBy(Auth::user(), $this->household)->with('prices')->findOrFail($this->subscriptionId);
     }
 }; ?>
 

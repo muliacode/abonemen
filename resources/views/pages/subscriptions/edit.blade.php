@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Household;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -16,7 +17,7 @@ new #[Title('Edit Subscription')] class extends Component
     public function mount(Household $current_household, int $subscription): void
     {
         $this->household = $current_household;
-        $this->subscriptionId = $current_household->subscriptions()->findOrFail($subscription)->id;
+        $this->subscriptionId = $current_household->subscriptions()->readableBy(Auth::user(), $current_household)->findOrFail($subscription)->id;
     }
 }; ?>
 

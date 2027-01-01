@@ -15,7 +15,8 @@ renaming a column, raises it; adding a column or a list does not, so a reader mu
   methods, Tags and Members, which every Member sees, which Tags each exported Subscription carries, and the Budgets the
   User may see (Owners and Editors all of them, anyone else only the Budget of their own Member).
 - An Owner can instead choose **Whole Household**: everything in the Household, including anything hidden from other
-  Members. Until Visibility exists, the two hold the same.
+  Members. An Owner sees every Subscription, because Visibility hides only from Viewers and Contributors, so today the
+  two hold the same. A Viewer or a Contributor never gets a Subscription hidden from them, in any export.
 - Commitments (the minimum term of a Subscription and its early-cancellation fee) are in their own list, `commitments`.
 - Nothing from another Household. Nothing about a User behind a Member (no email address, no password). Nothing
   stored on the platform for its operation.

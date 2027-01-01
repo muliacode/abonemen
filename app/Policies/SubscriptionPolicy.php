@@ -11,7 +11,8 @@ use App\Models\User;
 /**
  * Who may do what with a Household's Subscriptions. Every ability follows the scope of an existing permission
  * (data.read, data.write), so the Contributor role, which holds data.write only for its own Subscriptions, needs
- * no change here: it is a role with other scopes.
+ * no change here: it is a role with other scopes. What a role may read is Subscription::scopeReadableBy, which also
+ * applies Visibility.
  */
 class SubscriptionPolicy
 {
@@ -27,13 +28,32 @@ class SubscriptionPolicy
     /**
      * Determine whether the user can read the Subscription.
      *
-     * Visibility does not exist yet, so every Subscription is visible: a role that reads the visible ones reads all.
+     * It asks the same scope as every list (Subscription::scopeReadableBy), so that Visibility is decided in one place: a
+     * page and a list cannot disagree about what a Viewer or a Contributor may see.
      */
     public function view(User $user, Subscription $subscription): bool
     {
-        $scopes = $user->householdPermissionScopes($subscription->household, HouseholdPermission::ReadData);
+        return Subscription::query()->whereKey($subscription->getKey())->readableBy($user, $subscription->household)->exists();
+    }
 
-        return $this->reaches($scopes, $user, $subscription, [PermissionScope::All, PermissionScope::Visible]);
+    /**
+     * Determine whether the user reads every Subscription of the Household, Restricted ones included. It is the permission to
+     * see Restricted Subscriptions (ADR 0002): what a view that covers less says so by, "Showing the subscriptions you can see".
+     */
+    public function viewEverything(User $user, Household $household): bool
+    {
+        return Subscription::everythingIsReadableBy($user, $household);
+    }
+
+    /**
+     * Determine whether the user can change who may see the Subscription.
+     *
+     * It is changing the Subscription, so it follows the same scope as update: an Owner or an Editor on any, and a Contributor
+     * on the ones they hold. A Viewer cannot.
+     */
+    public function changeVisibility(User $user, Subscription $subscription): bool
+    {
+        return $this->update($user, $subscription);
     }
 
     /**

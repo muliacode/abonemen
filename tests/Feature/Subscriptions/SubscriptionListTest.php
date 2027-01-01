@@ -56,7 +56,7 @@ class SubscriptionListTest extends TestCase
             ->assertSee('data-test="subscription-add-button"', false);
 
         $this->actingAs($this->userWith(HouseholdRole::Viewer))->get(route('subscriptions.index', $this->household))
-            ->assertSee('Nothing has been added to this Household yet.')
+            ->assertSee('There is nothing here that you can see yet.')
             ->assertDontSee('data-test="subscription-add-button"', false);
     }
 

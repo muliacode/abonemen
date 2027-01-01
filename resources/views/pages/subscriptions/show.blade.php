@@ -2,7 +2,10 @@
 
 use App\Actions\Subscriptions\DeleteSubscription;
 use App\Data\SubscriptionRow;
+use App\Enums\HouseholdRole;
+use App\Enums\HouseholdVisibility;
 use App\Enums\LifecycleAction;
+use App\Enums\Visibility;
 use App\Exceptions\LifecycleException;
 use App\Models\Household;
 use App\Models\Subscription;
@@ -10,6 +13,7 @@ use App\Support\SubscriptionLifecycle;
 use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
 use Flux\Flux;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -43,7 +47,8 @@ new class extends Component
     public function mount(Household $current_household, int $subscription): void
     {
         $this->household = $current_household;
-        $this->subscriptionId = $current_household->subscriptions()->findOrFail($subscription)->id;
+        // One the person may not read is not found, exactly as one that does not exist.
+        $this->subscriptionId = $current_household->subscriptions()->readableBy(Auth::user(), $current_household)->findOrFail($subscription)->id;
 
         Gate::authorize('view', $this->model());
     }
@@ -157,6 +162,35 @@ new class extends Component
         $subscription = $this->model();
 
         return $this->canChangeLifecycle ? app(SubscriptionLifecycle::class)->available($subscription) : [];
+    }
+
+    /**
+     * Who may see the Subscription, in a sentence. Only shown to whoever may change it: a Viewer shared with is not told who else is.
+     */
+    #[Computed]
+    public function visibilitySummary(): string
+    {
+        $subscription = $this->model();
+
+        $everyone = match ($subscription->visibility) {
+            Visibility::Everyone => true,
+            Visibility::HouseholdDefault => $this->household->default_visibility === HouseholdVisibility::Everyone,
+            Visibility::Restricted => false,
+        };
+
+        if ($everyone) {
+            return __('Everyone in the Household');
+        }
+
+        $grants = $subscription->visibilityGrants;
+        $people = $this->household->members()->whereIn('user_id', $grants->pluck('user_id')->filter()->all())->get()
+            ->map(fn ($member) => $member->label())->sortBy(fn (string $label) => mb_strtolower($label))->values()->all();
+        $roles = $grants->pluck('role')->filter()->map(fn (string $role) => __('everyone who is a :role', ['role' => HouseholdRole::from($role)->label()]))->sort()->values()->all();
+        $extra = [...$people, ...$roles];
+
+        return $extra === []
+            ? __('Owners, Editors and the Holder')
+            : __('Owners, Editors and the Holder, plus :people', ['people' => implode(', ', $extra)]);
     }
 
     #[Computed]
@@ -308,12 +342,12 @@ new class extends Component
      */
     private function forgetWhatWasRead(): void
     {
-        unset($this->row, $this->actions, $this->canChange, $this->canDelete, $this->canChangeLifecycle, $this->canCopy, $this->pendingAction, $this->asksForDate, $this->trialStopsOn, $this->warnings);
+        unset($this->row, $this->visibilitySummary, $this->actions, $this->canChange, $this->canDelete, $this->canChangeLifecycle, $this->canCopy, $this->pendingAction, $this->asksForDate, $this->trialStopsOn, $this->warnings);
     }
 
     private function model(): Subscription
     {
-        return $this->household->subscriptions()->with(['holder', 'category', 'paymentMethod', 'prices', 'tags'])->withMax('logo as logo_updated_at', 'updated_at')->findOrFail($this->subscriptionId);
+        return $this->household->subscriptions()->readableBy(Auth::user(), $this->household)->with(['holder', 'category', 'paymentMethod', 'prices', 'tags', 'visibilityGrants'])->withMax('logo as logo_updated_at', 'updated_at')->findOrFail($this->subscriptionId);
     }
 }; ?>
 
@@ -378,6 +412,7 @@ new class extends Component
             __('Holder') => $row->holder,
             __('Category') => $row->category,
             __('Payment method') => $row->paymentMethod ?? __('None'),
+            ...($this->canChange ? [__('Who can see this') => $this->visibilitySummary] : []),
             ...($row->tags !== [] ? [__('Tags') => implode(', ', $row->tags)] : []),
             __('Renews automatically') => $row->renewsAutomatically ? __('Yes') : __('No, you renew it by hand'),
             ...($row->commitmentTerm !== null ? [__('Minimum term') => $row->commitmentTerm, __('Fee if I cancel early') => $row->commitmentFee] : []),

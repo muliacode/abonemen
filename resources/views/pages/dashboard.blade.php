@@ -115,12 +115,14 @@ new #[Title('Dashboard')] class extends Component
         @endif
     </x-page-header>
 
+    <x-visibility-note :household="$household" />
+
     @if (! $this->hasSubscriptions)
         <div class="rounded-xl border border-zinc-300 bg-surface p-6" data-test="dashboard-empty">
             <h2 class="text-lg font-semibold">{{ __('Nothing to show yet') }}</h2>
 
             <p class="mt-1 max-w-prose text-muted">
-                {{ $this->canCreate ? __('Once you add a Subscription, this page shows what it costs and when it is paid.') : __('Nothing has been added to this Household yet.') }}
+                {{ $this->canCreate ? __('Once you add a Subscription, this page shows what it costs and when it is paid.') : (Gate::allows('viewEverything', [Subscription::class, $household]) ? __('Nothing has been added to this Household yet.') : __('There is nothing here that you can see yet.')) }}
             </p>
 
             @if ($this->canCreate)

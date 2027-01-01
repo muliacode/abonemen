@@ -29,7 +29,7 @@ use Tests\TestCase;
  * A Contributor changes only the Subscriptions their own Member holds. This goes through every way to act on a
  * Subscription that exists, each time on one held by someone else, and checks that the same action on their own works.
  *
- * Reading is not limited yet (Visibility arrives later), so a Contributor still sees everything a Member sees.
+ * The Household here is visible to everyone, so a Contributor sees everything a Member sees; Visibility has its own tests.
  */
 class ContributorSurfacesTest extends TestCase
 {

@@ -4,8 +4,11 @@ use App\Actions\Subscriptions\SaveSubscription;
 use App\Actions\Subscriptions\SyncSubscriptionTags;
 use App\Data\SubscriptionDetails;
 use App\Data\TrialDetails;
+use App\Data\VisibilityChoice;
 use App\Enums\CycleUnit;
+use App\Enums\HouseholdRole;
 use App\Enums\SubscriptionStatus;
+use App\Enums\Visibility;
 use App\Exceptions\SubscriptionException;
 use App\Models\Household;
 use App\Models\Member;
@@ -22,6 +25,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -79,6 +83,22 @@ new class extends Component {
     public string $url = '';
 
     public string $notes = '';
+
+    /**
+     * Who may see it: a Visibility, and for a Restricted one the Users (by id) and the roles (by name) it is also shared with.
+     * Only someone who may change the Visibility sees or sends these (SubscriptionPolicy::changeVisibility).
+     */
+    public string $visibility = 'household';
+
+    /**
+     * @var list<string>
+     */
+    public array $visibilityUsers = [];
+
+    /**
+     * @var list<string>
+     */
+    public array $visibilityRoles = [];
 
     /**
      * The names of the Tags it carries, as chips, and what is being typed for the next one. A Tag the Household does not
@@ -160,6 +180,7 @@ new class extends Component {
         $this->renewsAutomatically = $model->renews_automatically;
         $this->url = (string) $model->url;
         $this->notes = (string) $model->notes;
+        $this->fillVisibility($model);
         $this->tags = $model->tags->map(fn (Tag $tag) => $tag->name)->sortBy(fn (string $name) => mb_strtolower($name))->values()->all();
         $this->fillCommitment($model->commitment());
 
@@ -323,6 +344,11 @@ new class extends Component {
             }
         }
 
+        // Someone who may not change who sees it keeps what it has; a new Subscription follows the Household's default.
+        $canChangeVisibility = $this->canChangeVisibility;
+        $this->visibilityUsers = $this->offered($this->visibilityUsers, $this->sharePeople->pluck('userId')->all());
+        $this->visibilityRoles = $this->offered($this->visibilityRoles, array_map(fn (HouseholdRole $role) => $role->value, HouseholdRole::narrowedByVisibility()));
+
         // The rest of the minimum term only means something once there is a day it ends.
         $termGiven = filled($this->commitmentRenewalMonths) || $this->feeKind !== 'none';
 
@@ -352,6 +378,7 @@ new class extends Component {
             'paymentMethodId' => SubscriptionRules::paymentMethod($this->household),
             'url' => SubscriptionRules::url(),
             'notes' => SubscriptionRules::notes(),
+            ...($canChangeVisibility ? ['visibility' => ['required', Rule::enum(Visibility::class)]] : []),
             'commitmentEndsOn' => SubscriptionRules::commitmentEnd($termGiven),
             'commitmentRenewalMonths' => SubscriptionRules::commitmentRenewalMonths(),
             'feeKind' => SubscriptionRules::feeKind(),
@@ -380,6 +407,7 @@ new class extends Component {
                 converts: $validated['trialOutcome'] === 'converts',
             ) : null,
             tagNames: $this->tags,
+            visibility: $canChangeVisibility ? $this->visibilityChoice($validated['visibility'], $subscription) : null,
         );
 
         try {
@@ -407,6 +435,33 @@ new class extends Component {
     public function canChooseHolder(): bool
     {
         return Gate::allows('assignHolder', [Subscription::class, $this->household]);
+    }
+
+    /**
+     * Whether the person may choose who sees the Subscription: anyone adding one, and whoever may change this one.
+     */
+    #[Computed]
+    public function canChangeVisibility(): bool
+    {
+        return $this->subscriptionId === null
+            ? Gate::allows('create', [Subscription::class, $this->household])
+            : Gate::allows('changeVisibility', $this->subscription($this->subscriptionId));
+    }
+
+    /**
+     * The people a Restricted Subscription can be shared with one by one: the Household's Members who have a User and whose
+     * role Visibility narrows (the others already see everything), by name.
+     *
+     * @return Collection<int, object{userId: int, label: string}>
+     */
+    #[Computed]
+    public function sharePeople(): Collection
+    {
+        return $this->household->members()->whereNotNull('user_id')->with('user')->get()
+            ->filter(fn (Member $member) => ($role = $member->user->householdRole($this->household)) !== null && in_array($role, HouseholdRole::narrowedByVisibility(), true))
+            ->map(fn (Member $member) => (object) ['userId' => (int) $member->user_id, 'label' => $member->label()])
+            ->sortBy(fn (object $person) => mb_strtolower($person->label))
+            ->values();
     }
 
     /**
@@ -473,7 +528,7 @@ new class extends Component {
     public function opensDetails(): bool
     {
         return $this->subscriptionId !== null
-            || $this->getErrorBag()->hasAny(['holderId', 'categoryId', 'paymentMethodId', 'tagInput', 'url', 'notes', 'commitmentEndsOn', 'commitmentRenewalMonths', 'feeKind', 'feeValue']);
+            || $this->getErrorBag()->hasAny(['holderId', 'categoryId', 'paymentMethodId', 'tagInput', 'url', 'notes', 'visibility', 'commitmentEndsOn', 'commitmentRenewalMonths', 'feeKind', 'feeValue']);
     }
 
     /**
@@ -551,9 +606,56 @@ new class extends Component {
         );
     }
 
+    /**
+     * Put the Subscription's Visibility and the Users and roles it is shared with on the form.
+     */
+    private function fillVisibility(Subscription $subscription): void
+    {
+        $grants = $subscription->visibilityGrants;
+
+        $this->visibility = $subscription->visibility->value;
+        $this->visibilityUsers = $this->offered($grants->pluck('user_id')->filter()->map(fn ($id) => (string) $id)->all(), $this->sharePeople->pluck('userId')->all());
+        $this->visibilityRoles = $this->offered($grants->pluck('role')->filter()->all(), array_map(fn (HouseholdRole $role) => $role->value, HouseholdRole::narrowedByVisibility()));
+    }
+
+    /**
+     * Read the chosen Visibility, with the Users and roles it is shared with (only for a Restricted one).
+     */
+    private function visibilityChoice(string $visibility, ?Subscription $subscription): VisibilityChoice
+    {
+        // Someone it was shared with who has since become an Owner or an Editor is not on the picker, but the share is not
+        // dropped by saving something else: it applies again if they become a Viewer or a Contributor.
+        $offered = $this->sharePeople->pluck('userId')->map(fn ($id) => (string) $id)->all();
+        $kept = $subscription?->visibilityGrants->pluck('user_id')->filter()->map(fn ($id) => (string) $id)->reject(fn (string $id) => in_array($id, $offered, true))->all() ?? [];
+
+        return new VisibilityChoice(
+            Visibility::from($visibility),
+            array_map('intval', [...$this->visibilityUsers, ...$kept]),
+            array_map(fn (string $role) => HouseholdRole::from($role), $this->visibilityRoles),
+        );
+    }
+
+    /**
+     * Keep what was sent only if it is something that was offered: the lists are public properties, so they are read again
+     * as what they must be.
+     *
+     * @param  array<int, mixed>  $sent
+     * @param  array<int, int|string>  $offered
+     * @return list<string>
+     */
+    private function offered(array $sent, array $offered): array
+    {
+        $offered = array_map('strval', $offered);
+
+        return array_values(array_unique(array_filter(array_map(fn ($value) => is_scalar($value) ? (string) $value : null, $sent), fn (?string $value) => $value !== null && in_array($value, $offered, true))));
+    }
+
+    /**
+     * Get the Subscription, when the person may read it. One they may not is not found, exactly as one that does not exist.
+     */
     private function subscription(int $id): Subscription
     {
-        return $this->household->subscriptions()->with(['prices', 'tags'])->findOrFail($id);
+        return $this->household->subscriptions()->readableBy(Auth::user(), $this->household)->with(['prices', 'tags', 'visibilityGrants'])->findOrFail($id);
     }
 
     private function ownMemberId(): ?int
@@ -699,6 +801,39 @@ new class extends Component {
             <flux:input id="url" error:id="error-url" wire:model="url" type="url" :label="__('Web address')" :description="__('For example the page where you can cancel it.')" autocomplete="off" data-test="subscription-url" />
 
             <flux:textarea id="notes" error:id="error-notes" wire:model="notes" rows="3" :label="__('Notes')" data-test="subscription-notes" />
+
+            {{-- Who may see it. Three plain choices; the picker only appears for Restricted. Live, because the choice changes what is asked. --}}
+            @if ($this->canChangeVisibility)
+                <div class="space-y-4" data-test="subscription-visibility">
+                    <flux:radio.group id="visibility" wire:model.live="visibility" :label="__('Who can see this')" data-test="subscription-visibility-choice">
+                        @foreach (\App\Enums\Visibility::cases() as $choice)
+                            <flux:radio :value="$choice->value" :label="$choice->label()" :description="$choice->description($household->default_visibility)" data-test="subscription-visibility-{{ $choice->value }}" />
+                        @endforeach
+                    </flux:radio.group>
+
+                    @if ($visibility === \App\Enums\Visibility::Restricted->value)
+                        <fieldset class="space-y-4 rounded-xl border border-zinc-300 p-4" data-test="subscription-visibility-picker">
+                            <legend class="px-1 text-base font-semibold">{{ __('Also let these people see it') }}</legend>
+
+                            <p class="text-sm text-muted">{{ __('Owners, Editors and the Holder can always see it. Someone who cannot see it gets no page, no reminder and no place in any total.') }}</p>
+
+                            @if ($this->sharePeople->isNotEmpty())
+                                <flux:checkbox.group wire:model="visibilityUsers" :label="__('People')" data-test="subscription-visibility-users">
+                                    @foreach ($this->sharePeople as $person)
+                                        <flux:checkbox :value="$person->userId" :label="$person->label" data-test="subscription-visibility-user" />
+                                    @endforeach
+                                </flux:checkbox.group>
+                            @endif
+
+                            <flux:checkbox.group wire:model="visibilityRoles" :label="__('Everyone with a role')" data-test="subscription-visibility-roles">
+                                @foreach (\App\Enums\HouseholdRole::narrowedByVisibility() as $role)
+                                    <flux:checkbox :value="$role->value" :label="$role->label()" :description="$role->description()" data-test="subscription-visibility-role" />
+                                @endforeach
+                            </flux:checkbox.group>
+                        </fieldset>
+                    @endif
+                </div>
+            @endif
 
             {{-- A quiet section: nothing here is needed, and the fee is only asked for once a kind is chosen. --}}
             <fieldset class="space-y-4 rounded-xl border border-zinc-300 p-4" data-test="subscription-minimum-term">

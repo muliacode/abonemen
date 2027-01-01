@@ -259,7 +259,7 @@ class OverduePaymentsBlockTest extends TestCase
         $mine = $this->overdue('2027-03-03', ['name' => 'Mine', 'holder_id' => $member->id]);
         $theirs = $this->overdue('2027-03-03', ['name' => 'Theirs']);
 
-        $this->block($user)->assertSee('Mine')->assertDontSee('Theirs')->call('pay', $theirs->id)->assertForbidden();
+        $this->block($user)->assertSee('Mine')->assertDontSee('Theirs')->call('pay', $theirs->id)->assertNotFound();
         $this->block($user)->call('pay', $mine->id)->assertHasNoErrors();
 
         $this->assertSame(PaymentStatus::Paid, $mine->fresh()->status);

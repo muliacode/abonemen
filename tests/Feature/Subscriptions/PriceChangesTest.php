@@ -425,7 +425,7 @@ class PriceChangesTest extends TestCase
 
         Livewire::actingAs($stranger)
             ->test('subscription-prices', ['household' => $this->household, 'subscription' => $subscription->id])
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     public function test_the_subscription_page_shows_the_price_valid_today_and_the_history(): void

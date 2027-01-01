@@ -9,6 +9,7 @@ use App\Mail\ReminderMail;
 use App\Models\Household;
 use App\Models\HouseholdConnection;
 use App\Models\SentReminder;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Connections;
 use App\Support\ReminderAudience;
@@ -104,10 +105,21 @@ class SendReminders
         $sent = 0;
         $users = User::whereIn('id', array_unique(array_map(fn (DueReminder $reminder) => $reminder->userId, $due)))->get()->keyBy('id');
 
+        // Whoever is told must be someone who may see the Subscription (ADR 0002, 0029): a Reminder is a way to read it. Today's
+        // recipients (Owners, and a Holder) always may, so this holds when Follows and other audiences are added.
+        $readable = [];
+        $subscriptionIds = array_values(array_unique(array_map(fn (DueReminder $reminder) => $reminder->subscription->getKey(), $due)));
+
         foreach ($due as $reminder) {
             $user = $users->get($reminder->userId);
 
-            if ($user !== null && $this->send($household, $reminder, $user)) {
+            if ($user === null) {
+                continue;
+            }
+
+            $readable[$user->getKey()] ??= array_flip(Subscription::query()->readableBy($user, $household)->whereKey($subscriptionIds)->pluck('id')->all());
+
+            if (isset($readable[$user->getKey()][$reminder->subscription->getKey()]) && $this->send($household, $reminder, $user)) {
                 $sent++;
             }
         }

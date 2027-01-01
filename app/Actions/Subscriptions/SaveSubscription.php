@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SaveSubscription
 {
-    public function __construct(private SyncCurrentPrices $sync, private SyncSubscriptionTags $tags)
+    public function __construct(private SyncCurrentPrices $sync, private SyncSubscriptionTags $tags, private ChangeVisibility $visibility)
     {
         //
     }
@@ -60,6 +60,7 @@ class SaveSubscription
             ]);
 
             $this->syncTags($subscription, $details);
+            $this->setVisibility($subscription, $details);
 
             return $subscription;
         });
@@ -107,9 +108,20 @@ class SaveSubscription
 
             $this->correctPrice($subscription, $details);
             $this->syncTags($subscription, $details);
+            $this->setVisibility($subscription, $details);
 
             return $subscription;
         });
+    }
+
+    /**
+     * Give it the Visibility the details ask for, unless they say nothing about it.
+     */
+    private function setVisibility(Subscription $subscription, SubscriptionDetails $details): void
+    {
+        if ($details->visibility !== null) {
+            $this->visibility->handle($subscription, $details->visibility);
+        }
     }
 
     /**

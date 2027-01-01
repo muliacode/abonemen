@@ -29,7 +29,7 @@ new class extends Component {
     public function mount(Household $household, int $subscription): void
     {
         $this->household = $household;
-        $this->subscriptionId = $household->subscriptions()->findOrFail($subscription)->id;
+        $this->subscriptionId = $household->subscriptions()->readableBy(Auth::user(), $household)->findOrFail($subscription)->id;
 
         Gate::authorize('view', $this->model());
     }
@@ -133,7 +133,7 @@ new class extends Component {
 
     private function model(): Subscription
     {
-        return $this->loaded ??= $this->household->subscriptions()->withMax('logo as logo_updated_at', 'updated_at')->findOrFail($this->subscriptionId);
+        return $this->loaded ??= $this->household->subscriptions()->readableBy(Auth::user(), $this->household)->withMax('logo as logo_updated_at', 'updated_at')->findOrFail($this->subscriptionId);
     }
 }; ?>
 
