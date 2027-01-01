@@ -6,6 +6,7 @@ use App\Data\NeedsActionItem;
 use App\Enums\NeedsActionKind;
 use App\Enums\SubscriptionStatus;
 use App\Models\Household;
+use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -20,12 +21,16 @@ use DateTimeInterface;
  * - a Commitment's end date, which is a cancel-by date (Subscription::cancelByDates);
  * - a Paused Subscription's resume date;
  * - a Cancelled Subscription's "ends on" date, while it can still be undone;
- * - the "renew by" date of a Subscription that does not renew automatically, near or already passed.
+ * - the "renew by" date of a Subscription that does not renew automatically, near or already passed;
+ * - in Recorded mode, the Payments nobody has confirmed whose day has passed (Payment::isOverdueOn), however far back.
  *
- * A Subscription has at most one item, so that the list stays short: its cancel-by deadline if it has one in reach,
- * otherwise whichever date falls first. Ended Subscriptions and
- * every date further away say nothing, and neither does anything else about a Subscription: not its price, nor a late
- * payment of one that renews by itself.
+ * A Subscription has at most one item of the dates above, so that the list stays short: its cancel-by deadline if it has
+ * one in reach, otherwise whichever date falls first. Ended Subscriptions and every date further away say nothing, and
+ * neither does anything else about a Subscription: not its price, nor a late payment of one that renews by itself.
+ *
+ * Overdue Payments are a kind of their own, because they are a different question (did it go through?) from a deadline:
+ * a Subscription can have a deadline item and an overdue-Payment item side by side. Several late Payments of one
+ * Subscription make one item, dated by the oldest, so that a few missed months are one line.
  *
  * `items()` is pure: Subscriptions, today and a lead time in, ordered items out, with nothing read from the database. The
  * dashboard reads it through `forUser()`; Reminders (#20) ask the same question to know who to tell, and when.
@@ -39,9 +44,11 @@ class NeedsAction
      * so that the order never changes between two looks at the same day.
      *
      * @param  iterable<Subscription>  $subscriptions
+     * @param  iterable<Payment>  $payments  The Payments of a Household that records them, each with its Subscription loaded;
+     *                                       only the Due ones whose day has passed count. Pass none in Projected mode.
      * @return list<NeedsActionItem>
      */
-    public function items(iterable $subscriptions, CarbonImmutable $today, int $leadDays): array
+    public function items(iterable $subscriptions, CarbonImmutable $today, int $leadDays, iterable $payments = []): array
     {
         $items = [];
 
@@ -64,6 +71,8 @@ class NeedsAction
             }
         }
 
+        array_push($items, ...$this->overduePayments($payments, $today));
+
         usort($items, fn (NeedsActionItem $a, NeedsActionItem $b) => [...$this->order($a), $a->subscription->getKey()] <=> [...$this->order($b), $b->subscription->getKey()]);
 
         return $items;
@@ -78,15 +87,49 @@ class NeedsAction
      */
     public function forUser(User $user, Household $household, ?DateTimeInterface $now = null): array
     {
+        $today = $household->today($now);
+
         return $this->items(
             Subscription::query()
                 ->readableBy($user, $household)
                 ->where('household_id', $household->getKey())
                 ->whereIn('status', [SubscriptionStatus::Trial, SubscriptionStatus::Active, SubscriptionStatus::Paused, SubscriptionStatus::Cancelled])
                 ->get(),
-            $household->today($now),
+            $today,
             $household->reminderLeadDays(),
+            // Only a Household that records its payments has Payments to confirm; in Projected mode nothing is asked, even
+            // of Payments left over from before the switch back (ADR 0019).
+            $household->isRecorded()
+                ? Payment::query()->overdueOn($today)->where('household_id', $household->getKey())->readableBy($user, $household)->with('subscription.prices')->get()
+                : [],
         );
+    }
+
+    /**
+     * Get one item for each Subscription that has overdue Payments, dated by the oldest of them.
+     *
+     * @param  iterable<Payment>  $payments
+     * @return list<NeedsActionItem>
+     */
+    private function overduePayments(iterable $payments, CarbonImmutable $today): array
+    {
+        $bySubscription = [];
+
+        foreach ($payments as $payment) {
+            if ($payment->isOverdueOn($today)) {
+                $bySubscription[$payment->subscription_id][] = $payment;
+            }
+        }
+
+        $items = [];
+
+        foreach ($bySubscription as $overdue) {
+            usort($overdue, fn (Payment $a, Payment $b) => [$a->due_on->format('Y-m-d'), $a->getKey()] <=> [$b->due_on->format('Y-m-d'), $b->getKey()]);
+
+            $items[] = new NeedsActionItem(NeedsActionKind::PaymentOverdue, $overdue[0]->subscription, CarbonImmutable::parse($overdue[0]->due_on->format('Y-m-d')), $today, $overdue);
+        }
+
+        return $items;
     }
 
     /**

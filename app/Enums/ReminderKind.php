@@ -7,7 +7,9 @@ namespace App\Enums;
  *
  * Every kind but one is a "needs action" kind (NeedsActionKind), told ahead of time. The exception is an ordinary
  * payment of a Subscription that renews by itself, which "needs action" never lists because there is nothing to do,
- * but which a Reminder still announces.
+ * but which a Reminder still announces. An overdue Payment is told at most twice, as two kinds: the first on its first
+ * overdue day, and one follow-up a week later while it is still unconfirmed (ADR 0018). Being two kinds is what lets the
+ * ledger's key, which holds the kind and the Payment's day, tell the two apart.
  */
 enum ReminderKind: string
 {
@@ -17,6 +19,8 @@ enum ReminderKind: string
     case CommitmentCancelBy = 'commitment-cancel-by';
     case TrialEnds = 'trial-ends';
     case Resumes = 'resumes';
+    case PaymentOverdue = 'payment-overdue';
+    case PaymentOverdueAgain = 'payment-overdue-again';
 
     /**
      * Get the kind a "needs action" kind is told as, or null when no Reminder is sent for it.
@@ -32,6 +36,7 @@ enum ReminderKind: string
             NeedsActionKind::TrialEnds => self::TrialEnds,
             NeedsActionKind::RenewBy => self::RenewBy,
             NeedsActionKind::Resumes => self::Resumes,
+            NeedsActionKind::PaymentOverdue => self::PaymentOverdue,
             NeedsActionKind::Ends => null,
         };
     }
@@ -48,6 +53,7 @@ enum ReminderKind: string
             self::CommitmentCancelBy => NeedsActionKind::CommitmentCancelBy,
             self::TrialEnds => NeedsActionKind::TrialEnds,
             self::Resumes => NeedsActionKind::Resumes,
+            self::PaymentOverdue, self::PaymentOverdueAgain => NeedsActionKind::PaymentOverdue,
         };
     }
 }

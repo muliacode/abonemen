@@ -976,5 +976,12 @@
     "Type the amount that really left your account, with tax and fees. It is paid in :currency.": "Ketik jumlah yang benar-benar keluar dari rekening Anda, termasuk pajak dan biaya. Dibayar dalam :currency.",
     "Undo": "Urungkan",
     "What was charged for :name?": "Berapa yang ditagihkan untuk :name?",
-    "Enter the amount as a number, such as 9.99, with no more decimals than the currency has.": "Masukkan jumlah sebagai angka, seperti 9,99, dengan desimal tidak lebih dari yang dimiliki mata uang."
+    "Enter the amount as a number, such as 9.99, with no more decimals than the currency has.": "Masukkan jumlah sebagai angka, seperti 9,99, dengan desimal tidak lebih dari yang dimiliki mata uang.",
+    ":count payments of :name are overdue, the oldest was due on :date. Did they go through?": ":count pembayaran :name terlambat, yang tertua jatuh tempo pada :date. Apakah berhasil?",
+    "Payment of :amount for :name was due on :date. Did it go through?": "Pembayaran :amount untuk :name jatuh tempo pada :date. Apakah berhasil?",
+    ":name: did the payment of :date go through?": ":name: apakah pembayaran tanggal :date berhasil?",
+    ":name: the payment of :date is still not confirmed": ":name: pembayaran tanggal :date masih belum dikonfirmasi",
+    "Payment of :amount for :name, due on :date, is still not confirmed. Did it go through?": "Pembayaran :amount untuk :name, jatuh tempo pada :date, masih belum dikonfirmasi. Apakah berhasil?",
+    "Review payments": "Tinjau pembayaran",
+    "And :count more payment to confirm|And :count more payments to confirm": "Dan :count pembayaran lagi untuk dikonfirmasi"
 }

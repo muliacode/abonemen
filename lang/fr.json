@@ -976,5 +976,12 @@
     "Type the amount that really left your account, with tax and fees. It is paid in :currency.": "Saisissez le montant qui a vraiment quitté votre compte, taxes et frais compris. Il est payé en :currency.",
     "Undo": "Annuler",
     "What was charged for :name?": "Qu'est-ce qui a été prélevé pour :name ?",
-    "Enter the amount as a number, such as 9.99, with no more decimals than the currency has.": "Saisissez le montant sous forme de nombre, par exemple 9,99, avec au plus le nombre de décimales de la devise."
+    "Enter the amount as a number, such as 9.99, with no more decimals than the currency has.": "Saisissez le montant sous forme de nombre, par exemple 9,99, avec au plus le nombre de décimales de la devise.",
+    ":count payments of :name are overdue, the oldest was due on :date. Did they go through?": ":count paiements de :name sont en retard, le plus ancien était dû le :date. Sont-ils passés ?",
+    "Payment of :amount for :name was due on :date. Did it go through?": "Le paiement de :amount pour :name était dû le :date. Est-il passé ?",
+    ":name: did the payment of :date go through?": ":name : le paiement du :date est-il passé ?",
+    ":name: the payment of :date is still not confirmed": ":name : le paiement du :date n'est toujours pas confirmé",
+    "Payment of :amount for :name, due on :date, is still not confirmed. Did it go through?": "Le paiement de :amount pour :name, dû le :date, n'est toujours pas confirmé. Est-il passé ?",
+    "Review payments": "Examiner les paiements",
+    "And :count more payment to confirm|And :count more payments to confirm": "Et :count autre paiement à confirmer|Et :count autres paiements à confirmer"
 }

@@ -976,5 +976,12 @@
     "Type the amount that really left your account, with tax and fees. It is paid in :currency.": "Typ het bedrag dat echt van je rekening is gegaan, met btw en kosten. Het wordt betaald in :currency.",
     "Undo": "Ongedaan maken",
     "What was charged for :name?": "Wat is er afgeschreven voor :name?",
-    "Enter the amount as a number, such as 9.99, with no more decimals than the currency has.": "Voer het bedrag in als een getal, zoals 9,99, met niet meer decimalen dan de valuta heeft."
+    "Enter the amount as a number, such as 9.99, with no more decimals than the currency has.": "Voer het bedrag in als een getal, zoals 9,99, met niet meer decimalen dan de valuta heeft.",
+    ":count payments of :name are overdue, the oldest was due on :date. Did they go through?": ":count betalingen van :name zijn te laat, de oudste was verschuldigd op :date. Zijn ze gelukt?",
+    "Payment of :amount for :name was due on :date. Did it go through?": "De betaling van :amount voor :name was verschuldigd op :date. Is het gelukt?",
+    ":name: did the payment of :date go through?": ":name: is de betaling van :date gelukt?",
+    ":name: the payment of :date is still not confirmed": ":name: de betaling van :date is nog niet bevestigd",
+    "Payment of :amount for :name, due on :date, is still not confirmed. Did it go through?": "De betaling van :amount voor :name, verschuldigd op :date, is nog niet bevestigd. Is het gelukt?",
+    "Review payments": "Betalingen bekijken",
+    "And :count more payment to confirm|And :count more payments to confirm": "En nog :count betaling om te bevestigen|En nog :count betalingen om te bevestigen"
 }
