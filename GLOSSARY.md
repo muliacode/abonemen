@@ -162,6 +162,13 @@ The dashboard list of each Subscription's next payment in the next 30 days, in t
 **Will start billing**:
 The dashboard line of Trials set to convert, with the price each will first pay and from when. It is information and never part of a total.
 
+**Statistics**:
+The page that says where the money goes: the cost by Category, by Member (the Holder) and by Payment method over the last 12 or the next 12 months, and the cost of each of those 24 months. The unit is cash, what is charged in a month as the payments fall, not the Monthly equivalent. It covers only the Subscriptions the person may see and says so; each currency is on its own, with a converted view only while exchange rates are on. Every chart is a picture of a table that holds the same numbers. (ADR 0032)
+_Avoid_: Reports, analytics
+
+**Calculated** and **Recorded** (statistics):
+What a period of the statistics is made of. Calculated is worked out from prices and cycles, as every figure is in Projected mode and every month before recording began or after today. Recorded is read from the Household's stored Payments, at the amount paid. A month that holds days of both is said to be "Recorded and calculated", in words and in the table. (ADR 0032)
+
 **Main currency**:
 The currency a Household thinks in, chosen and changed by an Owner. It is the default currency of new Subscriptions, the currency Budgets are in, and the currency of the converted total. Changing it changes only what is converted and shown, never a price anyone entered.
 

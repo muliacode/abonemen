@@ -48,6 +48,8 @@ Route::prefix('{current_household}')
         Route::post('subscriptions/{subscription}/logo', [SubscriptionLogoController::class, 'store'])->whereNumber('subscription')->middleware('throttle:logos')->name('subscriptions.logo.store');
 
         Route::livewire('payments', 'pages::payments.index')->name('payments.index');
+
+        Route::livewire('statistics', 'pages::statistics')->name('statistics');
     });
 
 require __DIR__.'/settings.php';
