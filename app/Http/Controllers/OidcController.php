@@ -117,8 +117,10 @@ class OidcController extends Controller
         $request->session()->put(self::SIGNED_IN_BY_PROVIDER, true);
 
         // The provider has just checked the person, and an account made here has no password to confirm with. Confirming it
-        // lets them reach Security to set up a second factor. An Instance Admin has a password and is asked for it as always.
-        if (! $user->is_instance_admin) {
+        // lets them reach Security to set up a first second factor. Someone who already has one is asked for the password as
+        // always, so that switching it off or adding another takes more than the provider's word, and an Instance Admin has a
+        // password and is asked for it too.
+        if (! $user->is_instance_admin && ! $user->hasSecondFactor()) {
             $request->session()->put('auth.password_confirmed_at', time());
         }
 

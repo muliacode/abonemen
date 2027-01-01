@@ -141,6 +141,32 @@ class OidcSecondFactorTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_a_trusted_sign_in_does_not_confirm_the_password_of_someone_who_already_has_a_second_factor(): void
+    {
+        // The shortcut is for setting a first factor up. Someone who has one could otherwise switch it off, or add a passkey,
+        // on the provider's word alone.
+        app(PlatformSettings::class)->setTrustProviderLogin(true);
+        User::factory()->withTwoFactor()->withHousehold()->create(['email' => 'pat@example.com']);
+
+        $this->signInThroughProvider();
+
+        $this->assertAuthenticated();
+        $this->assertNull(session('auth.password_confirmed_at'));
+        $this->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+    }
+
+    public function test_a_sign_in_does_not_confirm_the_password_of_someone_who_has_a_passkey(): void
+    {
+        $user = User::factory()->withHousehold()->create(['email' => 'pat@example.com']);
+        $user->passkeys()->forceCreate(['user_id' => $user->id, 'name' => 'Phone', 'credential_id' => 'xyz', 'credential' => []]);
+
+        $this->signInThroughProvider();
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull(session('auth.password_confirmed_at'));
+        $this->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+    }
+
     public function test_a_user_without_a_second_factor_is_signed_in_and_marked_as_having_come_through_the_provider(): void
     {
         $user = User::factory()->withHousehold()->create(['email' => 'pat@example.com']);
