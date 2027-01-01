@@ -280,7 +280,7 @@ new #[Title('Budgets')] class extends Component
      */
     private function find(int $id): Budget
     {
-        return Budget::query()->where('household_id', $this->household->id)->findOrFail($id);
+        return Budget::query()->visibleTo(Auth::user(), $this->household)->findOrFail($id);
     }
 
     private function plainAmount(Budget $budget): string

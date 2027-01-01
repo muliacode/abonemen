@@ -217,9 +217,12 @@ class BudgetAccessTest extends TestCase
             // test page, so each call opens its own.
             $this->livewire($who)->set('target', 'household')->set('amount', '5')->call('add')->assertForbidden();
 
-            foreach ([$this->whole, $this->forCategory, $this->forMember] as $budget) {
-                $this->livewire($who)->call('edit', $budget->id)->assertForbidden();
-                $this->livewire($who)->call('confirmDelete', $budget->id)->assertForbidden();
+            // A Budget the person may see is refused; one they may not see is not found, so its id says nothing.
+            foreach ([$this->whole, $this->forCategory, $this->forMember] as $index => $budget) {
+                $seen = $this->expectedView()[$who][$index];
+
+                $this->livewire($who)->call('edit', $budget->id)->assertStatus($seen ? 403 : 404);
+                $this->livewire($who)->call('confirmDelete', $budget->id)->assertStatus($seen ? 403 : 404);
             }
         }
 
