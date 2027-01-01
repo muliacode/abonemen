@@ -8,7 +8,6 @@ use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\BudgetScope;
 use App\Enums\HouseholdPermission;
 use App\Enums\PermissionScope;
-use App\ValueObjects\Money;
 use Database\Factories\BudgetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +20,7 @@ use Illuminate\Support\Carbon;
  * A monthly amount a Household sets for the whole Household, one Category or one Member, in its main currency.
  *
  * The amount is stored protected, so it cannot be summed or compared in SQL. It has no currency of its own: it is in the
- * Household's main currency, as the glossary says, and follows it if an Owner changes it (ADR 0024).
+ * Household's main currency, as the glossary says, and follows it if an Owner changes it (ADR 0025).
  *
  * Who may see a Budget is decided by BudgetPolicy; scopeVisibleTo is the same rule for a list.
  *
@@ -54,14 +53,6 @@ class Budget extends Model implements HoldsWaitingProtectedValues
             'scope' => BudgetScope::class,
             'amount_minor' => ProtectedAttribute::class.':household,,int',
         ];
-    }
-
-    /**
-     * Get the monthly amount, in the Household's main currency.
-     */
-    public function amount(): Money
-    {
-        return Money::ofMinor($this->amount_minor, $this->household->main_currency);
     }
 
     /**

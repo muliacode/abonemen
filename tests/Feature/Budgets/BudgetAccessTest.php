@@ -15,7 +15,7 @@ use Tests\Concerns\BuildsSubscriptions;
 use Tests\TestCase;
 
 /**
- * Who sees and sets Budgets (ADR 0024). Owners and Editors see every Budget and set them; a Member's own User sees that Member's
+ * Who sees and sets Budgets (ADR 0025). Owners and Editors see every Budget and set them; a Member's own User sees that Member's
  * Budget and nobody else's; a Viewer, a Contributor, another Member's User, a non-member and an Instance Admin who is not in the
  * Household see none. Every cell is checked at the policy, the list, the page, the Livewire calls and the export.
  */

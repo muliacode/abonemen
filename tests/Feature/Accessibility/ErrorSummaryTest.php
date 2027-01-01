@@ -48,6 +48,19 @@ class ErrorSummaryTest extends TestCase
         $this->assertSummaryLinksToInvalidFields($this->parse($html), ['name', 'email']);
     }
 
+    public function test_a_failed_budget_form_lists_each_invalid_field_in_a_summary(): void
+    {
+        $user = User::factory()->withHousehold()->create();
+
+        $html = Livewire::actingAs($user)->test('pages::households.budgets', ['household' => $user->currentHousehold])
+            ->set('target', 'household')
+            ->set('amount', '')
+            ->call('add')
+            ->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), ['amount'], 'budget-');
+    }
+
     public function test_a_failed_lifecycle_dialog_lists_the_date_in_a_summary(): void
     {
         $user = User::factory()->withHousehold()->create();

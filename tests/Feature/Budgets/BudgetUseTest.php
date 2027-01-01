@@ -21,7 +21,7 @@ use Tests\TestCase;
 
 /**
  * How much of a Budget is used: the monthly equivalent of the Active, Cancelled and Trial-converting Subscriptions in its scope,
- * at today's price, in the main currency (ADR 0024).
+ * at today's price, in the main currency (ADR 0025).
  */
 class BudgetUseTest extends TestCase
 {

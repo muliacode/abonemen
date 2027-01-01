@@ -10,7 +10,7 @@ use App\Models\Household;
 use App\Models\User;
 
 /**
- * Who may see and set a Household's Budgets (ADR 0024).
+ * Who may see and set a Household's Budgets (ADR 0025).
  *
  * Nothing here is a new permission. Whoever may change all of the Household's data (the Owner and the Editor) manages
  * the Budgets and sees every one, exactly as they see every Subscription (ADR 0002). Everyone else sees only the Budget

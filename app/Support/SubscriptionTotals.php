@@ -92,7 +92,7 @@ class SubscriptionTotals
      *
      * It is the headline figure of `of()` and counts the same Subscriptions (Active, and Cancelled until its "ends on"
      * date), with the one addition Budgets need: a Trial set to start billing can count too, at the price valid today.
-     * Budgets (ADR 0024) ask this instead of adding up again.
+     * Budgets (ADR 0025) ask this instead of adding up again.
      *
      * @param  iterable<Subscription>  $subscriptions  With their prices loaded
      * @return array<string, int> Minor units by currency, only for currencies that have something to count

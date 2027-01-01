@@ -118,7 +118,7 @@ _Avoid_: Label, keyword
 A Household-level label typed by the user, such as "Visa ending 42", that a Subscription is paid with. It holds no real card or bank details, and something that looks like a card or account number is refused. Deleting one leaves its Subscriptions with no Payment method. An Owner or Editor adds, renames and deletes them.
 
 **Logo**:
-A small square picture that a Subscription shows in lists and on its page, so that the list is easy to scan. It is uploaded by someone who may edit the Subscription, or made from the icon of the Subscription's website. Either way it is re-drawn by the application (never kept as it arrived), stored protected, and shown only to people who may read the Subscription. A Subscription without one shows a tile with its initial. (ADR 0024)
+A small square picture that a Subscription shows in lists and on its page, so that the list is easy to scan. It is uploaded by someone who may edit the Subscription, or made from the icon of the Subscription's website. Either way it is re-drawn by the application (never kept as it arrived), stored protected, and shown only to people who may read the Subscription. A Subscription without one shows a tile with its initial. (ADR 0025)
 _Avoid_: Avatar, thumbnail
 
 ### Payments and money
@@ -164,10 +164,10 @@ _Avoid_: Currency conversion rate, FX
 The single figure in the main currency that the dashboard shows when exchange rates are on and every currency has a rate, told with the date of its rates and with the amounts per currency one click away. If any currency has no rate there is no converted total, and that currency is named. A Paid Payment keeps the rate it was converted at. (ADR 0023)
 
 **Budget**:
-A monthly amount in the Household's main currency for the whole Household, one Category, or one Member (by Holder); there is at most one for each. Household and Category Budgets are shown to Owners and Editors only; a Member's Budget is also shown to that Member's User. It has no currency of its own: it follows the main currency. (ADR 0024)
+A monthly amount in the Household's main currency for the whole Household, one Category, or one Member (by Holder); there is at most one for each. Household and Category Budgets are shown to Owners and Editors only; a Member's Budget is also shown to that Member's User. It has no currency of its own: it follows the main currency. (ADR 0025)
 
 **Use** (of a Budget):
-The Monthly equivalent of the Active, Cancelled and Trial-converting Subscriptions in the Budget's scope, at the price valid today, in the main currency. Other currencies are converted at the latest rate and the screen says from which day; with exchange rates off only Subscriptions in the main currency count, and the screen says so. A Budget is over when its Use is above its amount. (ADR 0024)
+The Monthly equivalent of the Active, Cancelled and Trial-converting Subscriptions in the Budget's scope, at the price valid today, in the main currency. Other currencies are converted at the latest rate and the screen says from which day; with exchange rates off only Subscriptions in the main currency count, and the screen says so. A Budget is over when its Use is above its amount. (ADR 0025)
 
 ### Connections
 
@@ -176,7 +176,7 @@ An outbound call the platform makes, such as sending email. Each is off until th
 _Avoid_: Integration, channel
 
 **Website icon**:
-The Connection that fetches the icon of a Subscription's website to use as its Logo. It carries Household data, because the website is asked for it: the Subscription's site goes to that site. The Instance Admin makes it available, an Owner switches it on for the Household after reading the Disclosure, and it is asked only when someone who may edit the Subscription presses the button. (ADR 0024)
+The Connection that fetches the icon of a Subscription's website to use as its Logo. It carries Household data, because the website is asked for it: the Subscription's site goes to that site. The Instance Admin makes it available, an Owner switches it on for the Household after reading the Disclosure, and it is asked only when someone who may edit the Subscription presses the button. (ADR 0025)
 
 **Disclosure**:
 The plain statement of what a Connection sends: which messages, what data each holds, who receives them and through which server. An Owner confirms it before switching a Connection on, and confirms again when the server or the data or recipients in it change.
