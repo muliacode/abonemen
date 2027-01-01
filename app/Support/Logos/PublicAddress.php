@@ -26,15 +26,19 @@ final class PublicAddress
     /** The ranges a home or office network is built from: private, carrier-grade NAT (Tailscale, for one) and unique local. */
     private const PRIVATE_NETWORK = ['10.0.0.0/8', '100.64.0.0/10', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7'];
 
+    /** Cloud metadata services inside the private ranges: a provider on a home network has no business asking them. */
+    private const METADATA_SERVICES = ['100.100.100.200/32', 'fd00:ec2::/32'];
+
     /**
      * Whether an address is on a private network of the kind a home or office has, and not merely somewhere that is not public.
-     * Loopback, link-local (the cloud metadata address), multicast and the other special ranges are not.
+     * Loopback, link-local (the cloud metadata address), multicast and the other special ranges are not, nor are the metadata
+     * services that sit inside a private range (Alibaba Cloud's, and AWS's over IPv6).
      */
     public static function isPrivateNetwork(string $address): bool
     {
         $packed = @inet_pton($address);
 
-        return $packed !== false && self::inAny($packed, self::PRIVATE_NETWORK);
+        return $packed !== false && self::inAny($packed, self::PRIVATE_NETWORK) && ! self::inAny($packed, self::METADATA_SERVICES);
     }
 
     /**

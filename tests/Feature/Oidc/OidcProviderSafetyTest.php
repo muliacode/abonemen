@@ -4,6 +4,7 @@ namespace Tests\Feature\Oidc;
 
 use App\Exceptions\OidcException;
 use App\Models\User;
+use App\Support\Logos\PublicAddress;
 use App\Support\Logos\ResolvesHosts;
 use App\Support\Oidc\OidcClient;
 use App\Support\Oidc\OidcHttp;
@@ -182,6 +183,30 @@ class OidcProviderSafetyTest extends TestCase
         $this->answer()->assertRedirect(route('login'));
 
         $this->refusedAndNeverAsked('127.0.0.1');
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function metadataAddressesInsidePrivateRanges(): array
+    {
+        return [
+            'the Alibaba Cloud metadata address' => ['100.100.100.200'],
+            'the AWS metadata address over IPv6' => ['fd00:ec2::254'],
+        ];
+    }
+
+    #[DataProvider('metadataAddressesInsidePrivateRanges')]
+    public function test_a_cloud_metadata_address_is_not_a_private_network_even_inside_a_private_range(string $address): void
+    {
+        $this->assertFalse(PublicAddress::isPrivateNetwork($address));
+        $this->assertFalse(PublicAddress::isPublic($address));
+    }
+
+    public function test_a_neighbouring_address_in_the_same_private_range_is_still_a_private_network(): void
+    {
+        $this->assertTrue(PublicAddress::isPrivateNetwork('100.100.100.201'));
+        $this->assertTrue(PublicAddress::isPrivateNetwork('fd00:ec3::254'));
     }
 
     public function test_a_provider_with_a_public_and_a_private_address_is_judged_as_a_public_one(): void
