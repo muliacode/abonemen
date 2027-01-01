@@ -50,6 +50,12 @@ new #[Title('Connections')] class extends Component {
      */
     public ?string $ratesWarning = null;
 
+    /**
+     * The confirmation of the exchange-rates form. Apart from $status, so that each form's message appears only beside the
+     * form it confirms and is announced once (docs/accessibility.md).
+     */
+    public ?string $ratesStatus = null;
+
     public function mount(): void
     {
         $this->refresh();
@@ -89,9 +95,9 @@ new #[Title('Connections')] class extends Component {
 
         try {
             $fetch->handle();
-            $this->status = __('Saved.');
+            $this->ratesStatus = __('Saved.');
         } catch (ExchangeRateException) {
-            $this->status = null;
+            $this->ratesStatus = null;
             $this->ratesWarning = __('Exchange rates are on, but the rates could not be fetched just now. It is tried again every evening.');
         }
 
@@ -104,12 +110,13 @@ new #[Title('Connections')] class extends Component {
         $this->ratesWarning = null;
 
         $this->refresh();
-        $this->status = __('Saved.');
+        $this->ratesStatus = __('Saved.');
     }
 
     public function updated(): void
     {
         $this->status = null;
+        $this->ratesStatus = null;
         $this->ratesWarning = null;
     }
 
@@ -207,7 +214,7 @@ new #[Title('Connections')] class extends Component {
                     <flux:button type="submit" variant="primary" data-test="rates-on-button">{{ __('Turn exchange rates on') }}</flux:button>
                 @endif
 
-                <x-status-message :message="$status" />
+                <x-status-message :message="$ratesStatus" />
             </form>
 
             @if ($ratesWarning)

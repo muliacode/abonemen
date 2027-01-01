@@ -36,6 +36,11 @@ final readonly class RateQuote
             throw new InvalidArgumentException("\"{$value}\" is not a positive decimal rate.");
         }
 
+        // No real rate has more than a dozen whole digits; refusing them keeps a bogus answer from overflowing the column.
+        if (strlen(explode('.', $value)[0]) > 12) {
+            throw new InvalidArgumentException("\"{$value}\" is not a plausible rate.");
+        }
+
         $this->value = $value;
     }
 }

@@ -203,6 +203,7 @@ class RateBookTest extends TestCase
             'zero' => ['EUR', 'USD', '2026-01-30', '0'],
             'not a number' => ['EUR', 'USD', '2026-01-30', 'NaN'],
             'negative' => ['EUR', 'USD', '2026-01-30', '-1.05'],
+            'absurd' => ['EUR', 'USD', '2026-01-30', '1234567890123.5'],
         ];
     }
 

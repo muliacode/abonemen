@@ -70,7 +70,7 @@ class AdminExchangeRatesTest extends TestCase
             ->assertSee('the rates could not be fetched just now')
             ->assertSeeHtml('role="alert"')
             ->assertSeeHtml('data-test="rates-warning"')
-            ->assertSet('status', null)
+            ->assertSet('ratesStatus', null)
             ->assertOk();
 
         $this->assertTrue(app(PlatformSettings::class)->exchangeRatesAreOn());
