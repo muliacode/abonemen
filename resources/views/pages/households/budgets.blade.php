@@ -304,40 +304,6 @@ new #[Title('Budgets')] class extends Component
         @endphp
 
         <div class="space-y-8">
-            @if ($this->canManage)
-                <section aria-labelledby="budget-add-heading" data-test="budget-add">
-                    <h3 id="budget-add-heading" class="text-base font-semibold">{{ __('Add a Budget') }}</h3>
-
-                    @if ($this->choices === [])
-                        <p class="mt-1 text-sm text-muted" data-test="budget-all-set">{{ __('Everything already has a Budget.') }}</p>
-                    @else
-                        <form wire:submit="add" class="mt-3 space-y-4" data-test="budget-add-form">
-                            <x-error-summary prefix="budget-" :only="['target', 'amount']" />
-
-                            <flux:select id="budget-target" error:id="budget-error-target" wire:model="target" :label="__('What is it for?')" required data-test="budget-target">
-                                @foreach ($this->choices as $group => $options)
-                                    @if ($group === '')
-                                        @foreach ($options as $value => $label)
-                                            <flux:select.option :value="$value">{{ $label }}</flux:select.option>
-                                        @endforeach
-                                    @else
-                                        <optgroup label="{{ $group }}">
-                                            @foreach ($options as $value => $label)
-                                                <flux:select.option :value="$value">{{ $label }}</flux:select.option>
-                                            @endforeach
-                                        </optgroup>
-                                    @endif
-                                @endforeach
-                            </flux:select>
-
-                            <flux:input id="budget-amount" error:id="budget-error-amount" wire:model="amount" inputmode="decimal" :label="__('Amount a month, in :currency', ['currency' => $main])" :description="__('For example 100 or 99.50.')" required data-test="budget-amount" />
-
-                            <flux:button variant="primary" type="submit" data-test="budget-add-submit">{{ __('Add Budget') }}</flux:button>
-                        </form>
-                    @endif
-                </section>
-            @endif
-
             {{-- Shown only when there is something to say, then focused so that it is read out. --}}
             @if (filled($status))
                 <x-status-message :message="$status" wire:key="budget-status-{{ md5($status) }}" x-data x-init="$nextTick(() => $el.focus())" />
@@ -416,6 +382,40 @@ new #[Title('Budgets')] class extends Component
                     </ul>
                 @endif
             </section>
+
+            @if ($this->canManage)
+                <section aria-labelledby="budget-add-heading" data-test="budget-add">
+                    <h3 id="budget-add-heading" class="text-base font-semibold">{{ __('Add a Budget') }}</h3>
+
+                    @if ($this->choices === [])
+                        <p class="mt-1 text-sm text-muted" data-test="budget-all-set">{{ __('Everything already has a Budget.') }}</p>
+                    @else
+                        <form wire:submit="add" class="mt-3 space-y-4" data-test="budget-add-form">
+                            <x-error-summary prefix="budget-" :only="['target', 'amount']" />
+
+                            <flux:select id="budget-target" error:id="budget-error-target" wire:model="target" :label="__('What is it for?')" required data-test="budget-target">
+                                @foreach ($this->choices as $group => $options)
+                                    @if ($group === '')
+                                        @foreach ($options as $value => $label)
+                                            <flux:select.option :value="$value">{{ $label }}</flux:select.option>
+                                        @endforeach
+                                    @else
+                                        <optgroup label="{{ $group }}">
+                                            @foreach ($options as $value => $label)
+                                                <flux:select.option :value="$value">{{ $label }}</flux:select.option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                @endforeach
+                            </flux:select>
+
+                            <flux:input id="budget-amount" error:id="budget-error-amount" wire:model="amount" inputmode="decimal" :label="__('Amount a month, in :currency', ['currency' => $main])" :description="__('For example 100 or 99.50.')" required data-test="budget-amount" />
+
+                            <flux:button variant="primary" type="submit" data-test="budget-add-submit">{{ __('Add Budget') }}</flux:button>
+                        </form>
+                    @endif
+                </section>
+            @endif
         </div>
 
         @if ($this->canManage)
