@@ -7,6 +7,8 @@ use App\Export\ExportRegistry;
 use App\Http\Middleware\EnsureInstanceAdmin;
 use App\Http\Middleware\RequireSecondFactor;
 use App\Http\Middleware\RequireSecondFactorForEveryone;
+use App\Support\InstanceKeys;
+use App\Support\KeyCustody;
 use App\Support\KeyRing;
 use App\Support\Logos\DnsHostResolver;
 use App\Support\Logos\ResolvesHosts;
@@ -31,7 +33,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(InstanceKeys::class);
         $this->app->singleton(KeyRing::class);
+        $this->app->singleton(KeyCustody::class);
         $this->app->scoped(PlatformSettings::class);
         $this->app->singleton(MailConfiguration::class);
         $this->app->scoped(ExportRegistry::class);

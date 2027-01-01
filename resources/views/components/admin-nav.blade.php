@@ -9,6 +9,7 @@
         'instance.users' => __('Users'),
         'instance.general' => __('General'),
         'instance.connections' => __('Connections'),
+        'instance.keys' => __('Keys'),
         'instance.email' => __('Email'),
         'instance.server' => __('Server'),
     ] as $route => $label)

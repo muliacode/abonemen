@@ -13,8 +13,10 @@ return [
     | both the database and this key can read everything.
     |
     | It is 32 random bytes written as "base64:...". Losing it means losing
-    | the data, so keep a copy somewhere safe. Generate one with
-    | "php artisan master-key:generate".
+    | the data unless the recovery key was backed up, so keep a copy somewhere
+    | safe. Generate one with "php artisan master-key:generate", change it with
+    | "php artisan master-key:rotate" and get it back with
+    | "php artisan master-key:recover" (see the README and ADR 0030).
     |
     */
 

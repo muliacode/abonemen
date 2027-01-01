@@ -10,6 +10,7 @@ use App\Enums\TrackingMode;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Support\KeyCustody;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Testing\TestResponse;
@@ -31,7 +32,7 @@ trait RendersPages
             $names = [
                 'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'forgot password asking the operator', 'reset password', 'reset link', 'reset link unusable', 'two-factor challenge',
                 'verify email', 'confirm password', 'dashboard', 'to confirm', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
-                'households', 'household settings', 'household connections', 'household members', 'household categories', 'household budgets', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance health', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
+                'households', 'household settings', 'household connections', 'household members', 'household categories', 'household budgets', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance health', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance keys', 'instance server', 'setup recovery key',
             ],
             array_map(fn (string $name) => [$name], $names),
         );
@@ -102,10 +103,22 @@ trait RendersPages
             'instance health' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.health')),
             'instance users' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.users')),
             'instance server' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.server')),
+            'instance keys' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.keys')),
+            'setup recovery key' => $this->awaitingRecoveryKey(),
             'instance email' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.email')),
             'instance connections' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.connections')),
             'instance general' => $this->actingAs(User::factory()->instanceAdmin()->create())->withSession(['auth.password_confirmed_at' => time()])->get(route('instance.general')),
         };
+    }
+
+    /**
+     * The step a new install's first Instance Admin sees until the recovery key is backed up.
+     */
+    private function awaitingRecoveryKey(): TestResponse
+    {
+        app(KeyCustody::class)->requireRecoveryKey();
+
+        return $this->actingAs(User::factory()->instanceAdmin()->withHousehold()->create())->get(route('setup.recovery-key'));
     }
 
     private function subscriptionOf(User $user): Subscription

@@ -73,6 +73,13 @@ new #[Title('Server')] class extends Component {
                 <td class="py-3">{{ filled(config('protection.master_key')) ? __('Set') : __('Missing') }}</td>
             </tr>
             <tr class="border-b border-zinc-200">
+                <th scope="row" class="py-3 pe-4 text-start align-top font-medium">{{ __('Recovery key') }}</th>
+                <td class="py-3">
+                    {{ app(\App\Support\KeyCustody::class)->hasRecoveryKey() ? __('Set up') : __('Not set up') }}
+                    <p><flux:link :href="route('instance.keys')" wire:navigate>{{ __('See the Keys page') }}</flux:link></p>
+                </td>
+            </tr>
+            <tr class="border-b border-zinc-200">
                 <th scope="row" class="py-3 pe-4 text-start align-top font-medium">{{ __('Application key') }}</th>
                 <td class="py-3">{{ filled(config('app.key')) ? __('Set') : __('Missing') }}</td>
             </tr>

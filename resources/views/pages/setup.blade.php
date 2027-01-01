@@ -7,6 +7,18 @@
 
             <x-error-summary />
 
+            @if ($masterKeyProblem)
+                <div id="master_key" tabindex="-1" class="rounded-lg border-2 border-danger p-4" data-test="setup-master-key-problem">
+                    <h2 class="flex items-center gap-2 text-base font-semibold text-danger">
+                        <flux:icon name="exclamation-triangle" variant="mini" class="shrink-0" />
+                        {{ __('The master key needs attention') }}
+                    </h2>
+                    <p class="mt-2">{{ $masterKeyProblem }}</p>
+                </div>
+            @elseif ($masterKeyWillBeMade)
+                <p id="master_key" tabindex="-1" class="text-muted" data-test="setup-master-key-note">{{ __('There is no master key yet. One will be made for you and saved in your .env file. The next step shows how to keep your data recoverable.') }}</p>
+            @endif
+
             <flux:input
                 id="token"
                 name="token"

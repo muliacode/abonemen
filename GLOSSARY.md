@@ -30,6 +30,17 @@ _Avoid_: Super admin, root
 The Instance Admin's page of platform-wide totals: Households, Users, Subscriptions, database size, logo size and failed jobs. Only totals: no name or count of what is inside a Household. Where a total could stand for one Household it is a range, and sizes are rounded. The Households list carries the only per-Household facts: name, creation date, user count and a coarse storage size, never a count of Subscriptions or Members. (ADR 0027)
 _Avoid_: Statistics, analytics (nothing is measured about people)
 
+**Master key**:
+The one key in the environment (`ABONEMEN_MASTER_KEY`) that wraps every other key: each Household's data key, the platform keys and the key check. It protects no data itself, so changing it wraps a few keys again and re-encrypts nothing. The Instance Admin is responsible for it; without it or the recovery key the data cannot be read by anyone. (ADR 0005, ADR 0030)
+_Avoid_: Encryption key, password
+
+**Recovery key**:
+A secret, shown once as 14 groups of four letters and digits, that gives the master key back if it is lost. The server keeps only what is needed to check and use it (a public half and the master key sealed to it), never the key. A new install cannot finish setup before its first Instance Admin has backed it up. It reads no data by itself and is kept apart from the database and its backups. (ADR 0030)
+_Avoid_: Backup code, password reset
+
+**Key check**:
+A small sealed marker that shows whether the master key in the environment is the one the install was made with. Signing in and registering stop with "the master key does not match" when it is not, instead of saying the password is wrong. (ADR 0030)
+
 **Role**:
 A named set of Permissions that a User holds in a Household. Owner, Editor, Contributor and Viewer are the default roles; Households may add custom roles after 1.0.
 _Avoid_: Level, type

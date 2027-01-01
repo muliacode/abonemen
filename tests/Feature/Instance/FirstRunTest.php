@@ -63,7 +63,8 @@ class FirstRunTest extends TestCase
         $admin = User::whereEmail('ada@example.com')->sole();
         $household = $admin->currentHousehold;
 
-        $response->assertRedirect(route('dashboard', ['current_household' => $household->ulid], absolute: false));
+        // The recovery key comes first (ADR 0030); the dashboard follows once it is backed up.
+        $response->assertRedirect(route('setup.recovery-key'));
 
         $this->assertSame("Ada Admin's household", $household->name);
         $this->assertSame(HouseholdRole::Owner, $admin->householdRole($household));

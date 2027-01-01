@@ -11,6 +11,7 @@ use App\Models\PaymentMethod;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\Connections;
+use App\Support\PendingRecoveryKey;
 use DOMElement;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -284,6 +285,19 @@ class ErrorSummaryTest extends TestCase
             ->html();
 
         $this->assertSummaryLinksToInvalidFields($this->parse($html), ['password'], 'delete-user-');
+    }
+
+    public function test_a_failed_recovery_key_confirmation_lists_each_group_in_a_summary(): void
+    {
+        $admin = User::factory()->instanceAdmin()->withHousehold()->create();
+
+        $component = Livewire::actingAs($admin)->test('recovery-key-steps')->call('start')->call('saved');
+
+        $positions = app(PendingRecoveryKey::class)->positions();
+
+        $html = $component->set('groups', array_fill_keys($positions, 'ZZZZ'))->call('confirm')->html();
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($html), array_map(fn (int $position) => "groups.{$position}", $positions));
     }
 
     /**
