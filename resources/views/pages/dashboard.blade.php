@@ -1,8 +1,11 @@
 <?php
 
+use App\Data\ConvertedFigures;
 use App\Data\DashboardFigures;
 use App\Models\Household;
 use App\Models\Subscription;
+use App\Support\ConvertedTotals;
+use App\Support\ExchangeRates;
 use App\Support\SubscriptionTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
@@ -60,6 +63,26 @@ new #[Title('Dashboard')] class extends Component
             $this->today,
         );
     }
+
+    /**
+     * The costs in the Household's main currency when exchange rates are on, else null. It only reads the stored rates: a page
+     * never asks the rate service for anything (ADR 0023).
+     */
+    #[Computed]
+    public function converted(): ?ConvertedFigures
+    {
+        $rates = app(ExchangeRates::class);
+
+        if (! $rates->areOn()) {
+            return null;
+        }
+
+        $totals = $this->figures->totals;
+        $main = $this->household->main_currency;
+        $book = $rates->bookFor([...array_map(fn ($total) => $total->currency, $totals), $main], $this->today);
+
+        return app(ConvertedTotals::class)->of($totals, $main, $book, $this->today);
+    }
 }; ?>
 
 <section class="w-full">
@@ -104,21 +127,37 @@ new #[Title('Dashboard')] class extends Component
                 @if ($totals === [])
                     <p class="rounded-xl border border-zinc-300 bg-surface p-6 text-muted" data-test="dashboard-no-costs">{{ __('Nothing is costing money right now.') }}</p>
                 @else
-                    <div class="grid gap-5 md:grid-cols-2">
-                        @foreach ($totals as $total)
-                            <div class="rounded-xl border border-zinc-300 bg-surface p-6" data-test="dashboard-total" data-currency="{{ $total->currency }}">
-                                @if (count($totals) > 1)
-                                    <h3 class="mb-3 text-lg font-semibold">{{ __('Costs in :currency', ['currency' => $total->currency]) }}</h3>
-                                @endif
+                    @php
+                        $converted = $this->converted;
+                        $rateDate = $converted?->rateDate;
+                    @endphp
 
-                                <p class="text-2xl font-semibold tabular-nums" data-test="dashboard-monthly">{{ __('About :amount a month', ['amount' => $total->monthlyEquivalent->format($formats)]) }}</p>
-                                <p class="mt-1 max-w-prose text-muted">{{ __('Adds up what is paid in :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; Paused Subscriptions and Trials do not.', ['currency' => $total->currency]) }}</p>
+                    @if ($converted?->total)
+                        {{-- One total in the main currency, with the amounts per currency one click away. --}}
+                        <div class="rounded-xl border border-zinc-300 bg-surface p-6" data-test="dashboard-converted" data-currency="{{ $converted->total->currency }}">
+                            <h3 class="mb-3 text-lg font-semibold">{{ __('Everything in :currency', ['currency' => $converted->total->currency]) }}</h3>
 
-                                <p class="mt-6 text-xl font-semibold tabular-nums" data-test="dashboard-due-this-month">{{ __('This month you\'ll pay :amount', ['amount' => $total->dueThisMonth->format($formats)]) }}</p>
-                                <p class="mt-1 max-w-prose text-muted">{{ __('What is charged from :first to :last, as the payments fall.', ['first' => $formats->date($today->startOfMonth(), withYear: false), 'last' => $formats->date($today->endOfMonth())]) }}</p>
-                            </div>
-                        @endforeach
-                    </div>
+                            <p class="text-2xl font-semibold tabular-nums" data-test="dashboard-monthly">{{ __('About :amount a month', ['amount' => $converted->total->monthlyEquivalent->format($formats)]) }}</p>
+                            <p class="mt-1 max-w-prose text-muted">{{ __('Adds up every currency, converted into :currency, with yearly costs spread over 12 months. Cancelled Subscriptions count until they end; Paused Subscriptions and Trials do not.', ['currency' => $converted->total->currency]) }}</p>
+
+                            <p class="mt-6 text-xl font-semibold tabular-nums" data-test="dashboard-due-this-month">{{ __('This month you\'ll pay :amount', ['amount' => $converted->total->dueThisMonth->format($formats)]) }}</p>
+                            <p class="mt-1 max-w-prose text-muted">{{ __('What is charged from :first to :last, as the payments fall.', ['first' => $formats->date($today->startOfMonth(), withYear: false), 'last' => $formats->date($today->endOfMonth())]) }}</p>
+
+                            <p class="mt-6 max-w-prose text-sm text-muted" data-test="dashboard-rate-date">{{ __('Converted at ECB rates of :date.', ['date' => $formats->date($rateDate, withYear: $rateDate->year !== $today->year)]) }}</p>
+                        </div>
+
+                        <details class="mt-5" data-test="dashboard-breakdown">
+                            <summary class="cursor-pointer font-medium underline-offset-2 hover:underline">{{ __('Show the amounts in each currency') }}</summary>
+
+                            <x-currency-totals class="mt-4" :totals="$totals" :today="$today" />
+                        </details>
+                    @else
+                        @if ($converted?->unconverted)
+                            <p class="mb-4 max-w-prose text-muted" data-test="dashboard-unconverted">{{ __('There is no exchange rate for :currencies, so the amounts stay in each currency.', ['currencies' => implode(', ', $converted->unconverted)]) }}</p>
+                        @endif
+
+                        <x-currency-totals :totals="$totals" :today="$today" />
+                    @endif
                 @endif
             </section>
 

@@ -29,3 +29,7 @@ Schedule::command('reminders:send')->hourly()->withoutOverlapping(55);
 // lifecycle command above, so that a Trial that has just started billing is Active. Safe to run again at any time, and a run
 // after downtime catches up on the days it missed (ADR 0019).
 Schedule::command('payments:generate-due')->hourly()->withoutOverlapping(55);
+
+// The ECB publishes its rates in the afternoon, Central European Time; this asks for them once that is done, and only while the
+// Instance Admin has turned exchange rates on. It stores just what is missing, so a repeat or a run after downtime is safe (ADR 0023).
+Schedule::command('exchange-rates:fetch')->dailyAt('17:30')->timezone('Europe/Berlin')->withoutOverlapping(120);

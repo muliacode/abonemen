@@ -463,16 +463,26 @@ class ExportContentTest extends TestCase
         $skipped = Payment::factory()->skipped()->create(['subscription_id' => $subscription->id, 'due_on' => '2027-01-15', 'settled_at' => '2027-01-20 08:00:00']);
 
         $this->assertSame([
-            ['id' => $skipped->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-01-15', 'status' => 'skipped', 'amount' => null, 'amount_minor' => null, 'currency' => null, 'settled_at' => '2027-01-20T08:00:00Z'],
-            ['id' => $paid->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-02-15', 'status' => 'paid', 'amount' => '10.89', 'amount_minor' => 1089, 'currency' => 'EUR', 'settled_at' => '2027-02-16T10:30:00Z'],
-            ['id' => $due->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-03-15', 'status' => 'due', 'amount' => null, 'amount_minor' => null, 'currency' => null, 'settled_at' => null],
+            ['id' => $skipped->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-01-15', 'status' => 'skipped', 'amount' => null, 'amount_minor' => null, 'currency' => null, 'settled_at' => '2027-01-20T08:00:00Z', 'rate' => null, 'rate_currency' => null, 'rate_date' => null],
+            ['id' => $paid->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-02-15', 'status' => 'paid', 'amount' => '10.89', 'amount_minor' => 1089, 'currency' => 'EUR', 'settled_at' => '2027-02-16T10:30:00Z', 'rate' => null, 'rate_currency' => null, 'rate_date' => null],
+            ['id' => $due->id, 'subscription_id' => $subscription->id, 'due_on' => '2027-03-15', 'status' => 'due', 'amount' => null, 'amount_minor' => null, 'currency' => null, 'settled_at' => null, 'rate' => null, 'rate_currency' => null, 'rate_date' => null],
         ], collect($this->jsonExport()['payments'])->sortBy('due_on')->values()->all());
 
         $csv = $this->csvExport()['payments'];
 
-        $this->assertSame(['id', 'subscription_id', 'due_on', 'status', 'amount', 'amount_minor', 'currency', 'settled_at'], $csv[0]);
+        $this->assertSame(['id', 'subscription_id', 'due_on', 'status', 'amount', 'amount_minor', 'currency', 'settled_at', 'rate', 'rate_currency', 'rate_date'], $csv[0]);
         $this->assertCount(4, $csv);
         $this->assertContains('10.89', array_column($csv, 4));
+    }
+
+    public function test_a_paid_payment_exports_the_rate_it_was_converted_at(): void
+    {
+        $subscription = $this->netflix();
+        $paid = Payment::factory()->paid(1089, 'USD')->create(['subscription_id' => $subscription->id, 'due_on' => '2027-02-15', 'rate' => '0.944733113840', 'rate_currency' => 'EUR', 'rate_date' => '2027-02-13']);
+
+        $row = collect($this->jsonExport()['payments'])->firstWhere('id', $paid->id);
+
+        $this->assertSame(['0.944733113840', 'EUR', '2027-02-13'], [$row['rate'], $row['rate_currency'], $row['rate_date']]);
     }
 
     public function test_a_household_that_never_recorded_has_an_empty_payments_list(): void

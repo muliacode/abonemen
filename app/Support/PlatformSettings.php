@@ -31,6 +31,8 @@ class PlatformSettings
 
     private const MAIL_TESTED = 'mail_tested';
 
+    private const EXCHANGE_RATES = 'exchange_rates';
+
     /** @var array<string, string|null>|null */
     private ?array $values = null;
 
@@ -104,6 +106,23 @@ class PlatformSettings
     public function setConnectionAvailable(Connection $connection, bool $available): void
     {
         $this->put('connection.'.$connection->value, $available ? '1' : '0');
+    }
+
+    /**
+     * Whether the Instance Admin has turned on exchange rates. Off until they do: while it is off nothing is requested
+     * from the rate service and no total is converted (ADR 0023).
+     *
+     * A platform switch, not a Household Connection (ADR 0007): what is requested carries no Household data, so no Owner
+     * is asked.
+     */
+    public function exchangeRatesAreOn(): bool
+    {
+        return $this->get(self::EXCHANGE_RATES) === '1';
+    }
+
+    public function setExchangeRates(bool $on): void
+    {
+        $this->put(self::EXCHANGE_RATES, $on ? '1' : '0');
     }
 
     /**

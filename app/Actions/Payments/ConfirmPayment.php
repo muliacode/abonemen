@@ -4,7 +4,9 @@ namespace App\Actions\Payments;
 
 use App\Enums\PaymentStatus;
 use App\Exceptions\PaymentException;
+use App\Models\Household;
 use App\Models\Payment;
+use App\Support\ExchangeRates;
 use App\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -18,9 +20,17 @@ use Illuminate\Support\Facades\DB;
  * Going back to Due is the way to undo a mistaken tap. Every move is checked again under a lock, so two people confirming
  * the same Payment at once cannot both win. Who may do it is decided by the caller, with the Subscription's permission to
  * change it (SubscriptionPolicy::confirmPayment).
+ *
+ * Marking a Payment Paid also freezes the exchange rate into the Household's main currency, when exchange rates are on
+ * (ADR 0023), so that a later change of rates or of main currency never moves what it was converted at.
  */
 class ConfirmPayment
 {
+    public function __construct(private ExchangeRates $rates)
+    {
+        //
+    }
+
     /**
      * Mark the Payment as Paid. The amount defaults to the scheduled price, the one valid on its day, and is the amount
      * that was really charged when the person types one. A Paid Payment may be given another amount, in its own currency.
@@ -52,6 +62,7 @@ class ConfirmPayment
                 'amount_minor' => $amount->minor,
                 'currency' => $amount->currency,
                 'settled_at' => $locked->settled_at ?? now(),
+                ...$this->frozenRate($locked, $amount),
             ])->save();
 
             return $locked;
@@ -92,10 +103,34 @@ class ConfirmPayment
                 throw PaymentException::notSettled();
             }
 
-            $locked->forceFill(['status' => PaymentStatus::Due, 'amount_minor' => null, 'currency' => null, 'settled_at' => null])->save();
+            $locked->forceFill(['status' => PaymentStatus::Due, 'amount_minor' => null, 'currency' => null, 'settled_at' => null, 'rate' => null, 'rate_currency' => null, 'rate_date' => null])->save();
 
             return $locked;
         });
+    }
+
+    /**
+     * The rate to keep with a Paid Payment: the one into the Household's main currency on the day the Payment falls, as
+     * it stands now. A Payment that is Paid again keeps the rate it already has, as long as the currency is the same.
+     * Nothing is kept while exchange rates are off, or when there is no rate, and the Payment is then simply not converted.
+     *
+     * @return array<string, string|null>
+     */
+    private function frozenRate(Payment $payment, Money $amount): array
+    {
+        // Off means nothing is kept, not even the identity rate of a Payment in the main currency.
+        if (! $this->rates->areOn() || ($payment->rate !== null && $payment->getOriginal('currency') === $amount->currency)) {
+            return [];
+        }
+
+        $main = (string) Household::query()->whereKey($payment->household_id)->value('main_currency');
+        $rate = $this->rates->bookFor([$amount->currency, $main], $payment->due_on)->rate($amount->currency, $main, $payment->due_on);
+
+        return [
+            'rate' => $rate?->value,
+            'rate_currency' => $rate?->to,
+            'rate_date' => $rate?->date?->format('Y-m-d'),
+        ];
     }
 
     /**

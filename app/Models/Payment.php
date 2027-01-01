@@ -7,6 +7,7 @@ use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\PaymentStatus;
 use App\ValueObjects\Money;
+use App\ValueObjects\Rate;
 use Carbon\CarbonImmutable;
 use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -34,12 +35,15 @@ use Illuminate\Support\Carbon;
  * @property PaymentStatus $status
  * @property int|null $amount_minor
  * @property string|null $currency
+ * @property string|null $rate
+ * @property string|null $rate_currency
+ * @property CarbonImmutable|null $rate_date
  * @property Carbon|null $settled_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Subscription $subscription
  */
-#[Fillable(['household_id', 'subscription_id', 'due_on', 'status', 'amount_minor', 'currency', 'settled_at'])]
+#[Fillable(['household_id', 'subscription_id', 'due_on', 'status', 'amount_minor', 'currency', 'rate', 'rate_currency', 'rate_date', 'settled_at'])]
 class Payment extends Model implements HoldsWaitingProtectedValues
 {
     /** @use HasFactory<PaymentFactory> */
@@ -56,6 +60,8 @@ class Payment extends Model implements HoldsWaitingProtectedValues
             'due_on' => 'date',
             'status' => PaymentStatus::class,
             'amount_minor' => ProtectedAttribute::class.':household,,int',
+            'rate' => 'string',
+            'rate_date' => 'date:Y-m-d',
             'settled_at' => 'datetime',
         ];
     }
@@ -72,6 +78,32 @@ class Payment extends Model implements HoldsWaitingProtectedValues
             PaymentStatus::Due => $this->expected(),
             PaymentStatus::Skipped => null,
         };
+    }
+
+    /**
+     * Get the rate this Payment was converted at when it was confirmed, or null when it was not converted then: exchange rates
+     * were off, or there was no rate. It is the Payment's own, frozen (ADR 0023), so statistics and Budgets use it instead
+     * of today's rate and a past period never changes.
+     */
+    public function frozenRate(): ?Rate
+    {
+        if ($this->status !== PaymentStatus::Paid || $this->rate === null || $this->rate_currency === null) {
+            return null;
+        }
+
+        return new Rate((string) $this->currency, $this->rate_currency, $this->rate, $this->rate_date);
+    }
+
+    /**
+     * Get what a Paid Payment was worth in the Household's main currency when it was confirmed, or null when it was not
+     * converted then.
+     */
+    public function convertedAmount(): ?Money
+    {
+        $rate = $this->frozenRate();
+        $amount = $this->amount();
+
+        return $rate === null || $amount === null ? null : $rate->apply($amount);
     }
 
     /**
