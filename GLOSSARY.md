@@ -45,7 +45,7 @@ _Avoid_: Household admin, administrator
 The Household role that creates and edits all Subscriptions and other Household data, but does not manage the Household itself.
 
 **Contributor**:
-The Household role that creates and manages only the Subscriptions held by its own Member, and cannot reassign them.
+The Household role that creates and manages only the Subscriptions held by its own Member, and cannot reassign them. It reads what any Member reads until Visibility narrows that. Deleting what it holds is a Permission on the role that is off until an Owner switches it on for the Household ("Contributors may delete their own subscriptions"); each Household has its own Contributor role for that reason.
 
 **Viewer**:
 The Household role that can only read.

@@ -10,7 +10,7 @@ use Spatie\Permission\PermissionRegistrar;
 class SyncDefaultRoles
 {
     /**
-     * Create the default household roles, shared by every household, with their permissions.
+     * Create the default household roles that every household shares, with their permissions.
      */
     public function handle(): void
     {
@@ -19,6 +19,11 @@ class SyncDefaultRoles
         $registrar->setPermissionsTeamId(null);
 
         foreach (HouseholdRole::cases() as $role) {
+            // The Household's own roles are made with the Household, not shared (see ContributorRole).
+            if ($role->isPerHousehold()) {
+                continue;
+            }
+
             $permissions = array_map(
                 fn (string $name) => Permission::findOrCreate($name, 'web'),
                 $role->permissions(),

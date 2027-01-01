@@ -248,12 +248,12 @@ class OverduePaymentsBlockTest extends TestCase
     {
         $user = User::factory()->create();
         $member = $this->household->members()->create(['name' => $user->name, 'user_id' => $user->id]);
-        $role = Role::create(['name' => 'contributor', 'guard_name' => 'web', 'household_id' => $this->household->id]);
+        $role = Role::create(['name' => 'own-holder', 'guard_name' => 'web', 'household_id' => $this->household->id]);
         $role->givePermissionTo([
             Permission::findOrCreate(HouseholdPermission::ReadData->named(PermissionScope::Own), 'web'),
             Permission::findOrCreate(HouseholdPermission::WriteData->named(PermissionScope::Own), 'web'),
         ]);
-        $user->assignHouseholdRole($this->household, 'contributor');
+        $user->assignHouseholdRole($this->household, 'own-holder');
         $user = $user->fresh();
 
         $mine = $this->overdue('2027-03-03', ['name' => 'Mine', 'holder_id' => $member->id]);

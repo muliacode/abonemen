@@ -69,12 +69,12 @@ class HouseholdPermissionTest extends TestCase
         $household = Household::factory()->create();
         $household->members()->create(['name' => $user->name, 'user_id' => $user->id]);
 
-        $role = Role::create(['name' => 'contributor', 'guard_name' => 'web', 'household_id' => $household->id]);
+        $role = Role::create(['name' => 'own-holder', 'guard_name' => 'web', 'household_id' => $household->id]);
         $role->givePermissionTo([
             Permission::findOrCreate(HouseholdPermission::ReadData->named(PermissionScope::Visible), 'web'),
             Permission::findOrCreate(HouseholdPermission::WriteData->named(PermissionScope::Own), 'web'),
         ]);
-        $user->assignHouseholdRole($household, 'contributor');
+        $user->assignHouseholdRole($household, 'own-holder');
 
         $this->assertSame(
             [PermissionScope::Own],

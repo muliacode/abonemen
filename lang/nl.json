@@ -115,6 +115,7 @@
     "Categories, Tags and payment methods": "Categorieën, labels en betaalmethoden",
     "Category": "Categorie",
     "Change anything, including who holds it.": "Pas alles aan, ook wie het abonnement beheert.",
+    "Change anything except who holds it.": "Pas alles aan, behalve wie het abonnement beheert.",
     "Change it with the DB_ settings in .env. The README explains how.": "Wijzig dit met de DB_-instellingen in .env. De README legt uit hoe.",
     "Character {current} of {total}": "Teken {current} van {total}",
     "Choices for this instance": "Keuzes voor deze instantie",
@@ -958,6 +959,8 @@
     ":name: free trial ends on :date": ":name: gratis proefperiode eindigt op :date",
     ":name: starts again on :date": ":name: begint weer op :date",
     "A payment is coming up on :date.": "Er staat een betaling gepland op :date.",
+    "Adds and changes every Subscription, but does not manage the Household.": "Voegt elk abonnement toe en wijzigt het, maar beheert het huishouden niet.",
+    "Adds Subscriptions held by their own Member and changes only those.": "Voegt abonnementen toe die door het eigen lid worden gehouden en wijzigt alleen die.",
     "Payment on": "Betaling op",
     "Free trial ends": "Gratis proefperiode eindigt",
     "Starts again": "Begint weer",
@@ -969,8 +972,11 @@
     "How many days ahead Reminders are emailed and listed as needing your attention.": "Hoeveel dagen vooruit herinneringen worden gemaild en bij Dit vraagt je aandacht komen te staan.",
     "Amount paid": "Betaald bedrag",
     "Back to due.": "Weer te bevestigen.",
+    "Can look at everything, but changes nothing.": "Kan alles bekijken, maar wijzigt niets.",
     "Change amount": "Bedrag wijzigen",
     "Confirm what was charged. Each payment is one tap from paid.": "Bevestig wat er is afgeschreven. Elke betaling is met één tik betaald.",
+    "Contributor": "Bijdrager",
+    "Contributors may delete their own subscriptions": "Bijdragers mogen hun eigen abonnementen verwijderen",
     "Due": "Verschuldigd",
     "Due on": "Verschuldigd op",
     "Every charge becomes a payment you confirm as paid, with the amount that was really charged, or skip.": "Elke afschrijving wordt een betaling die je bevestigt als betaald, met het bedrag dat echt is afgeschreven, of overslaat.",
@@ -1072,5 +1078,7 @@
     "Not available": "Niet beschikbaar",
     "Under 100 KB": "Minder dan 100 KB",
     "Storage": "Opslag",
-    "Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.": "Opslag is een schatting van wat een huishouden aan de database toevoegt, afgerond. Het zegt niet wat erin staat."
+    "Storage is an estimate of what a Household adds to the database, rounded. It does not say what is in it.": "Opslag is een schatting van wat een huishouden aan de database toevoegt, afgerond. Het zegt niet wat erin staat.",
+    "Manages the Household and everything in it.": "Beheert het huishouden en alles wat erin zit.",
+    "Off by default. A Contributor can always change the Subscriptions they hold; this also lets them delete them for good.": "Standaard uit. Een bijdrager kan de abonnementen die hij houdt altijd wijzigen; hiermee mag hij ze ook definitief verwijderen."
 }

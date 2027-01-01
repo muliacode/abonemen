@@ -268,6 +268,10 @@ new #[Title('Members')] class extends Component
                                         {{ __('Cannot sign in') }}
                                     @endif
                                 </p>
+
+                                @if ($row->role !== null)
+                                    <p class="text-sm text-muted" data-test="member-role-description">{{ $row->role->description() }}</p>
+                                @endif
                             </div>
 
                             @if ($this->canManage)
@@ -302,11 +306,13 @@ new #[Title('Members')] class extends Component
                 <flux:input id="edit-member-editNickname" error:id="edit-member-error-editNickname" wire:model="editNickname" :label="__('Nickname')" :description="__('Shown instead of the name. Use it to tell two Members with the same name apart.')" data-test="edit-member-nickname" />
 
                 @if ($this->editing?->hasUser)
-                    <flux:select id="edit-member-editRole" error:id="edit-member-error-editRole" wire:model="editRole" :label="__('Role')" :disabled="$this->editing->isLastOwner" required data-test="edit-member-role">
+                    <flux:select id="edit-member-editRole" error:id="edit-member-error-editRole" wire:model="editRole" aria-describedby="edit-member-role-guide" :label="__('Role')" :disabled="$this->editing->isLastOwner" required data-test="edit-member-role">
                         @foreach ($this->roles() as $role)
                             <flux:select.option :value="$role->value">{{ $role->label() }}</flux:select.option>
                         @endforeach
                     </flux:select>
+
+                    <x-role-guide id="edit-member-role-guide" :roles="$this->roles()" />
 
                     @if ($this->editing->isLastOwner)
                         <p class="text-sm text-muted" data-test="role-locked-note">{{ __('This is the only Owner who can sign in, so the role cannot change. Make someone else an Owner first.') }}</p>
