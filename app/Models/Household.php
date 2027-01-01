@@ -133,6 +133,16 @@ class Household extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
+     * Get the Budgets: monthly amounts for the whole Household, a Category or a Member. Read them through Budget::visibleTo.
+     *
+     * @return HasMany<Budget, $this>
+     */
+    public function budgets(): HasMany
+    {
+        return $this->hasMany(Budget::class);
+    }
+
+    /**
      * Get the Subscriptions of this household.
      *
      * @return HasMany<Subscription, $this>

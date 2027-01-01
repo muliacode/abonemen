@@ -53,6 +53,7 @@ class PlatformHealth
         'subscription_prices' => ['household_id', ['price_minor']],
         'subscription_logos' => ['household_id', ['image']],
         'payments' => ['household_id', ['amount_minor']],
+        'budgets' => ['household_id', ['amount_minor']],
         'invites' => ['household_id', ['email']],
         'household_connections' => ['household_id', ['confirmed_destination']],
         // Only who holds which role: no text, so a row costs the flat allowance.

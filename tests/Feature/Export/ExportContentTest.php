@@ -110,7 +110,7 @@ class ExportContentTest extends TestCase
             ['id' => $this->household->ulid, 'name' => 'The Smiths', 'main_currency' => 'EUR', 'timezone' => 'Europe/Amsterdam'],
             $export['household'],
         );
-        $this->assertSame(['subscriptions', 'price_history', 'commitments', 'payments', 'categories', 'payment_methods', 'tags', 'subscription_tags', 'members'], array_slice(array_keys($export), 5));
+        $this->assertSame(['subscriptions', 'price_history', 'commitments', 'payments', 'categories', 'payment_methods', 'tags', 'subscription_tags', 'members', 'budgets'], array_slice(array_keys($export), 5));
 
         $this->assertCount(1, $export['subscriptions']);
         $this->assertSame([
@@ -164,7 +164,7 @@ class ExportContentTest extends TestCase
         $zip = $this->download('csv')->assertOk()->streamedContent();
         $read = $this->unzip($zip);
 
-        $this->assertSame(['subscriptions.csv', 'price_history.csv', 'commitments.csv', 'payments.csv', 'categories.csv', 'payment_methods.csv', 'tags.csv', 'subscription_tags.csv', 'members.csv'], array_keys($read['files']));
+        $this->assertSame(['subscriptions.csv', 'price_history.csv', 'commitments.csv', 'payments.csv', 'categories.csv', 'payment_methods.csv', 'tags.csv', 'subscription_tags.csv', 'members.csv', 'budgets.csv'], array_keys($read['files']));
         $this->assertSame('abonemen-export version 1', $read['comment']);
 
         $rows = $this->csvRows($read['files']['subscriptions.csv']);

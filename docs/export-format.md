@@ -12,7 +12,8 @@ renaming a column, raises it; adding a column or a list does not, so a reader mu
 ## What goes in
 
 - Every User gets **what I can see**: the Subscriptions the User may read, and the Household's Categories, Payment
-  methods, Tags and Members, which every Member sees, and which Tags each exported Subscription carries.
+  methods, Tags and Members, which every Member sees, which Tags each exported Subscription carries, and the Budgets the
+  User may see (Owners and Editors all of them, anyone else only the Budget of their own Member).
 - An Owner can instead choose **Whole Household**: everything in the Household, including anything hidden from other
   Members. Until Visibility exists, the two hold the same.
 - Commitments (the minimum term of a Subscription and its early-cancellation fee) are in their own list, `commitments`.
@@ -36,6 +37,7 @@ The Instance Admin has no export of a Household they do not belong to.
 | `tags` | Tag of the Household |
 | `subscription_tags` | Tag on a Subscription the requester may read |
 | `members` | Member of the Household |
+| `budgets` | Budget the requester may see |
 
 Each list is a table: the same columns in the same order in JSON and CSV. A text column that has no value is `null` in
 JSON and an empty cell in CSV.
@@ -131,6 +133,19 @@ on a Subscription hidden from the requester is not.
 
 `id`, `name`, `nickname` (text or null), `role` (`owner`, `editor` or `viewer`, or null for a Member nobody signs in as).
 
+### `budgets`
+
+A monthly Budget, for the whole Household, one Category or one Member. Only the Budgets the requester may see: an Owner or an Editor gets all of them, anyone
+else only the Budget set for their own Member, and a Viewer or Contributor with none gets an empty list. A Household has at most one Budget for each of these.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | integer | The Budget's id in this export. |
+| `scope` | text | `household`, `category` or `member`. |
+| `category_id` | integer or null | For `category`: the Category (`categories.id`). |
+| `member_id` | integer or null | For `member`: the Member (`members.id`), whose Subscriptions it counts. |
+| `amount`, `amount_minor`, `currency` | text, integer, text | The monthly amount, written like a price (`100.00`, `10000`, `EUR`). The currency is always the Household's main currency. |
+
 ## Types
 
 - **Dates** are `YYYY-MM-DD`. **Timestamps** are ISO 8601 in UTC, `2026-12-31T09:30:00Z`.
@@ -160,7 +175,8 @@ readable and a tool can read it by line.
   "payment_methods": [],
   "tags": [],
   "subscription_tags": [],
-  "members": []
+  "members": [],
+  "budgets": []
 }
 ```
 
@@ -171,7 +187,7 @@ readable and a tool can read it by line.
 
 ## CSV
 
-A ZIP file with `subscriptions.csv`, `price_history.csv`, `commitments.csv`, `payments.csv`, `categories.csv`, `payment_methods.csv`, `tags.csv`, `subscription_tags.csv` and `members.csv`, following
+A ZIP file with `subscriptions.csv`, `price_history.csv`, `commitments.csv`, `payments.csv`, `categories.csv`, `payment_methods.csv`, `tags.csv`, `subscription_tags.csv`, `members.csv` and `budgets.csv`, following
 [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180). The ZIP's comment is `abonemen-export version 1`. It is one file per
 list because a spreadsheet holds one table.
 
