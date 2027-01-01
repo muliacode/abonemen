@@ -23,7 +23,7 @@ A sign-in identity. A User can belong to several Households, and belongs to a Ho
 _Avoid_: Account, login
 
 **Instance Admin**:
-A User who operates the platform (platform configuration and administration), separate from any Household role. Never sees a Household's financial information unless they are a Member of that Household. An instance always has at least one, and an Instance Admin enters their section only with a second factor. An Instance Admin can also require a second factor (two-factor authentication or a passkey) of every User; whoever has none is sent to set one up before reaching anything else. (ADR 0028)
+A User who operates the platform (platform configuration and administration), separate from any Household role. Never sees a Household's financial information unless they are a Member of that Household. An instance always has at least one, and an Instance Admin enters their section only with a second factor. An Instance Admin can also require a second factor (two-factor authentication or a passkey) of every User; whoever has none is sent to set one up before reaching anything else. (ADR 0028) On the public password pages, where a visitor cannot be expected to know the term, they are called "the instance operator".
 _Avoid_: Super admin, root
 
 **Platform health**:
@@ -52,6 +52,12 @@ The Household role that can only read.
 
 **Invite**:
 How a User joins a Household: an Owner invites one email address, choosing the role and the Member it links to (an unlinked one or a new one). It is a single-use link that expires after 7 days and can be revoked. Only the person with that email address can accept it, and they cannot choose their own Member. It works even while registration is closed, for that address alone.
+
+**Password reset mode**:
+How a forgotten password is handled, chosen by the Instance Admin: by email (only while email reaches people) or by asking the instance operator, in which case the public page sends nothing and reveals nothing. (ADR 0025)
+
+**Reset link**:
+A single-use link an Instance Admin makes for a User, found by exact email, and hands over outside the app, whatever the password reset mode is. It lets its holder choose a new password, expires after an hour, is shown once, is replaced by a newer link, and stops when the User's password or email changes. Each making and use is logged without secrets. It signs nobody in and does not lower the second factor. (ADR 0025)
 
 ### Subscriptions
 

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Connection;
 use App\Enums\Locale;
+use App\Enums\PasswordResetMode;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +27,8 @@ class PlatformSettings
     private const CURRENCY = 'default_currency';
 
     private const TIMEZONE = 'default_timezone';
+
+    private const PASSWORD_RESET = 'password_reset_mode';
 
     private const MAIL = 'mail';
 
@@ -68,6 +71,20 @@ class PlatformSettings
     public function setRequireSecondFactor(bool $required): void
     {
         $this->put(self::SECOND_FACTOR, $required ? '1' : '0');
+    }
+
+    /**
+     * The password reset mode an Instance Admin saved, or null when they never chose one. What is in force is decided
+     * by PasswordResets, which also looks at whether email is set up.
+     */
+    public function savedPasswordResetMode(): ?PasswordResetMode
+    {
+        return PasswordResetMode::tryFrom((string) $this->get(self::PASSWORD_RESET));
+    }
+
+    public function setPasswordResetMode(PasswordResetMode $mode): void
+    {
+        $this->put(self::PASSWORD_RESET, $mode->value);
     }
 
     /**

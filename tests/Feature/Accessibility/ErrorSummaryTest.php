@@ -4,6 +4,7 @@ namespace Tests\Feature\Accessibility;
 
 use App\Actions\Households\CreatedInvite;
 use App\Actions\Households\CreateInvite;
+use App\Actions\Instance\CreateResetLink;
 use App\Enums\Connection;
 use App\Enums\HouseholdRole;
 use App\Models\PaymentMethod;
@@ -99,10 +100,23 @@ class ErrorSummaryTest extends TestCase
 
     public function test_a_failed_password_reset_request_lists_the_invalid_field_in_a_summary(): void
     {
+        $this->emailIsSetUp();
+
         $response = $this->from(route('password.request'))->followingRedirects()
             ->post(route('password.email'), ['email' => '']);
 
         $this->assertSummaryLinksToInvalidFields($this->parse($response->getContent()), ['email']);
+    }
+
+    public function test_a_failed_reset_link_password_lists_the_invalid_field_in_a_summary(): void
+    {
+        $created = app(CreateResetLink::class)->handle(User::factory()->instanceAdmin()->create(), User::factory()->create());
+        $address = route('reset-link.show', $created->token);
+
+        $response = $this->from($address)->followingRedirects()
+            ->post(route('reset-link.update', $created->token), ['password' => '', 'password_confirmation' => '']);
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($response->getContent()), ['password']);
     }
 
     public function test_a_failed_new_password_lists_each_invalid_field_in_a_summary(): void

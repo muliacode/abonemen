@@ -28,6 +28,15 @@ abstract class TestCase extends BaseTestCase
         app(PlatformSettings::class)->openRegistration(true);
     }
 
+    /**
+     * Email that reaches people, which self-service password reset needs. The test mailer is not counted as delivering, so
+     * this names one that keeps what it is sent in memory instead.
+     */
+    protected function emailIsSetUp(): void
+    {
+        config(['mail.mailers.delivered' => ['transport' => 'array'], 'mail.default' => 'delivered']);
+    }
+
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {

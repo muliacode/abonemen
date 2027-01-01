@@ -7,6 +7,7 @@ use App\Concerns\HasHouseholds;
 use App\Enums\DateFormat;
 use App\Enums\Locale;
 use App\Enums\NumberFormat;
+use App\Enums\ResetLinkStatus;
 use App\Enums\Theme;
 use App\Enums\TimeFormat;
 use App\Enums\WeekStart;
@@ -63,6 +64,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasHouseholds, Localizable, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * A reset link an Instance Admin made stops working when the User's password or email changes, however it changed.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (self $user) {
+            if ($user->wasChanged('password') || $user->wasChanged('email_index')) {
+                ResetLink::endPendingFor($user, ResetLinkStatus::Changed);
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

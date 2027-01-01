@@ -2,7 +2,9 @@
 
 use App\Concerns\PasswordValidationRules;
 use App\Enums\Locale;
+use App\Enums\PasswordResetMode;
 use App\Rules\HouseholdSettingRules;
+use App\Support\PasswordResets;
 use App\Support\PlatformSettings;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -17,6 +19,7 @@ new #[Title('General')] class extends Component {
     public bool $requireSecondFactor = true;
 
     public bool $requireSecondFactorForEveryone = false;
+    public string $passwordResetMode = '';
 
     public string $language = '';
 
@@ -37,12 +40,20 @@ new #[Title('General')] class extends Component {
     public bool $wasRequired = true;
 
     /**
+     * The mode the page opened with, so that a choice nobody made is not saved: an instance that has no email yet still
+     * switches to email by itself once email is set up. Locked, like the other guards on this page.
+     */
+    #[Locked]
+    public string $openedWithResetMode = '';
+
+    /**
      * The confirmation shown next to Save until the admin changes something again.
      */
     public ?string $status = null;
 
-    public function mount(PlatformSettings $settings): void
+    public function mount(PlatformSettings $settings, PasswordResets $resets): void
     {
+        $this->passwordResetMode = $this->openedWithResetMode = $resets->mode()->value;
         $this->registrationOpen = $settings->registrationIsOpen();
         $this->requireSecondFactor = $this->wasRequired = $settings->requireSecondFactor();
         $this->requireSecondFactorForEveryone = $settings->requireSecondFactorForEveryone();
@@ -51,7 +62,7 @@ new #[Title('General')] class extends Component {
         $this->timezone = $settings->defaultTimezone();
     }
 
-    public function save(PlatformSettings $settings): void
+    public function save(PlatformSettings $settings, PasswordResets $resets): void
     {
         $loweringProtection = $this->wasRequired && ! $this->requireSecondFactor;
 
@@ -59,6 +70,8 @@ new #[Title('General')] class extends Component {
             'registrationOpen' => ['boolean'],
             'requireSecondFactor' => ['boolean'],
             'requireSecondFactorForEveryone' => ['boolean'],
+            // Email is only offered while someone would receive the emails.
+            'passwordResetMode' => ['required', Rule::enum(PasswordResetMode::class)->when(! $resets->emailIsAvailable(), fn ($rule) => $rule->only(PasswordResetMode::AdminAssisted))],
             'language' => ['required', Rule::in(Locale::codes())],
             'currency' => HouseholdSettingRules::mainCurrency(),
             'timezone' => HouseholdSettingRules::timezone(),
@@ -68,6 +81,12 @@ new #[Title('General')] class extends Component {
         $settings->openRegistration($this->registrationOpen);
         $settings->setRequireSecondFactor($this->requireSecondFactor);
         $settings->setRequireSecondFactorForEveryone($this->requireSecondFactorForEveryone);
+
+        if ($this->passwordResetMode !== $this->openedWithResetMode) {
+            $settings->setPasswordResetMode(PasswordResetMode::from($this->passwordResetMode));
+            $this->openedWithResetMode = $this->passwordResetMode;
+        }
+
         $settings->setDefaults(Locale::from($this->language), $this->currency, $this->timezone);
 
         $this->wasRequired = $this->requireSecondFactor;
@@ -129,6 +148,28 @@ new #[Title('General')] class extends Component {
                 :description="__('Anyone without two-factor authentication or a passkey is sent to set one up the next time they sign in, before they reach anything else.')"
                 data-test="second-factor-everyone-switch"
             />
+        </fieldset>
+
+        <fieldset class="flex flex-col gap-5">
+            <legend class="mb-1 text-lg font-semibold">{{ __('Forgotten passwords') }}</legend>
+
+            @php($emailIsAvailable = app(PasswordResets::class)->emailIsAvailable())
+
+            <flux:radio.group
+                id="passwordResetMode"
+                wire:model="passwordResetMode"
+                :label="__('How do people get back in?')"
+                :description="$emailIsAvailable ? __('You can always create a reset link for someone on the Users page, whatever you choose here.') : __('Email is not set up yet, so people cannot be emailed. You can always create a reset link for someone on the Users page.')"
+                data-test="password-reset-mode"
+            >
+                @foreach (PasswordResetMode::cases() as $mode)
+                    <flux:radio :value="$mode->value" :label="$mode->label()" :description="$mode->description()" :disabled="$mode === PasswordResetMode::SelfService && ! $emailIsAvailable" />
+                @endforeach
+            </flux:radio.group>
+
+            @unless ($emailIsAvailable)
+                <p><flux:link :href="route('instance.email')" wire:navigate>{{ __('Set up email') }}</flux:link></p>
+            @endunless
         </fieldset>
 
         <fieldset class="flex flex-col gap-5">

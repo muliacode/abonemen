@@ -103,6 +103,7 @@ class ProtectedEmailTest extends TestCase
     public function test_a_password_reset_works_without_a_readable_email_in_the_token_table(): void
     {
         Notification::fake();
+        $this->emailIsSetUp();
 
         $user = User::factory()->create(['email' => 'sanne@example.com']);
 

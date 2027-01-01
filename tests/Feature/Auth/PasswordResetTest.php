@@ -17,6 +17,8 @@ class PasswordResetTest extends TestCase
     {
         parent::setUp();
 
+        $this->emailIsSetUp();
+
         $this->skipUnlessFortifyHas(Features::resetPasswords());
     }
 

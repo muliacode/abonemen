@@ -77,6 +77,8 @@ class StatusMessageTest extends TestCase
 
     public function test_a_status_from_a_sign_in_screen_is_announced(): void
     {
+        $this->emailIsSetUp();
+
         $page = $this->parse($this->withSession(['status' => 'We have emailed your password reset link.'])->get(route('password.request'))->getContent());
 
         $this->assertStatus('We have emailed your password reset link.', $page);
