@@ -30,7 +30,7 @@ trait RendersPages
         return array_combine(
             $names = [
                 'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'forgot password asking the operator', 'reset password', 'reset link', 'reset link unusable', 'two-factor challenge',
-                'verify email', 'confirm password', 'dashboard', 'to confirm', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
+                'verify email', 'confirm password', 'dashboard', 'statistics', 'to confirm', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
                 'households', 'household settings', 'household connections', 'household members', 'household categories', 'household budgets', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance health', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
             ],
             array_map(fn (string $name) => [$name], $names),
@@ -79,6 +79,7 @@ trait RendersPages
             'verify email' => $this->actingAs(User::factory()->unverified()->create())->get(route('verification.notice')),
             'confirm password' => $this->actingAs($user)->get(route('password.confirm')),
             'dashboard' => $this->actingAs($user)->get(route('dashboard')),
+            'statistics' => $this->actingAs($user)->get(route('statistics', $user->currentHousehold)),
             'to confirm' => $this->actingAs($user)->get(route('payments.index', $this->recordedWithDuePayment($user)->household)),
             'subscriptions' => $this->actingAs($user)->get(route('subscriptions.index', $user->currentHousehold)),
             'add subscription' => $this->actingAs($user)->get(route('subscriptions.create', $user->currentHousehold)),

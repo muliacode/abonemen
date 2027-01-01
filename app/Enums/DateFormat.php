@@ -35,4 +35,16 @@ enum DateFormat: string
             self::NumericMonthDayYear => $withYear ? 'MM/DD/YYYY' : 'MM/DD',
         };
     }
+
+    /**
+     * Get the pattern for a month with its year, in Carbon's isoFormat tokens: "March 2026", "2026-03" or "03/2026".
+     */
+    public function monthPattern(): string
+    {
+        return match ($this) {
+            self::DayMonthYear, self::MonthDayYear => 'MMMM YYYY',
+            self::YearMonthDay => 'YYYY-MM',
+            self::NumericDayMonthYear, self::NumericMonthDayYear => 'MM/YYYY',
+        };
+    }
 }

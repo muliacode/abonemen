@@ -115,6 +115,22 @@ final readonly class Formats
     }
 
     /**
+     * Write the month a date is in, with its year: "March 2026", or in digits when the reader chose digits.
+     */
+    public function month(DateTimeInterface $date): string
+    {
+        return $this->in($date)->isoFormat($this->dates->monthPattern());
+    }
+
+    /**
+     * Write the short name of the month a date is in, in the reader's language ("Mar"), for a crowded axis.
+     */
+    public function monthName(DateTimeInterface $date): string
+    {
+        return $this->in($date)->isoFormat('MMM');
+    }
+
+    /**
      * Write a time of day on the chosen clock.
      */
     public function time(DateTimeInterface $moment): string
