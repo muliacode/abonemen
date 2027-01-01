@@ -63,15 +63,25 @@ class ResetLink extends Model
     }
 
     /**
+     * Find the link a token belongs to, if it can still be used.
+     */
+    public static function findUsableByToken(string $token): ?self
+    {
+        $link = static::findByToken($token);
+
+        return $link?->isUsable() ? $link : null;
+    }
+
+    /**
      * Stop every link of the User that was not used yet. Called when a newer one is made, and when the User's password or
      * email changes, so that a link never outlives the account state it was made for.
      */
-    public static function endPendingFor(User $user, string $reason): void
+    public static function endPendingFor(User $user, ResetLinkStatus $reason): void
     {
         static::where('user_id', $user->getKey())
             ->whereNull('used_at')
             ->whereNull('ended_reason')
-            ->update(['ended_reason' => $reason, 'updated_at' => now()]);
+            ->update(['ended_reason' => $reason->value, 'updated_at' => now()]);
     }
 
     /**

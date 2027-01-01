@@ -7,6 +7,7 @@ use App\Concerns\HasHouseholds;
 use App\Enums\DateFormat;
 use App\Enums\Locale;
 use App\Enums\NumberFormat;
+use App\Enums\ResetLinkStatus;
 use App\Enums\Theme;
 use App\Enums\TimeFormat;
 use App\Enums\WeekStart;
@@ -71,7 +72,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         static::updated(function (self $user) {
             if ($user->wasChanged('password') || $user->wasChanged('email_index')) {
-                ResetLink::endPendingFor($user, 'changed');
+                ResetLink::endPendingFor($user, ResetLinkStatus::Changed);
             }
         });
     }

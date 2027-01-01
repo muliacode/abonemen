@@ -41,7 +41,7 @@ class ResetLinkController extends Controller
 
     private function usable(string $token): bool
     {
-        return ResetLink::findByToken($token)?->isUsable() ?? false;
+        return ResetLink::findUsableByToken($token) !== null;
     }
 
     private function unusable(): Response

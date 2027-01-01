@@ -23,7 +23,7 @@ A sign-in identity. A User can belong to several Households, and belongs to a Ho
 _Avoid_: Account, login
 
 **Instance Admin**:
-A User who operates the platform (platform configuration and administration), separate from any Household role. Never sees a Household's financial information unless they are a Member of that Household. An instance always has at least one, and an Instance Admin enters their section only with a second factor. An Instance Admin can also require a second factor (two-factor authentication or a passkey) of every User; whoever has none is sent to set one up before reaching anything else. (ADR 0028)
+A User who operates the platform (platform configuration and administration), separate from any Household role. Never sees a Household's financial information unless they are a Member of that Household. An instance always has at least one, and an Instance Admin enters their section only with a second factor. An Instance Admin can also require a second factor (two-factor authentication or a passkey) of every User; whoever has none is sent to set one up before reaching anything else. (ADR 0028) On the public password pages, where a visitor cannot be expected to know the term, they are called "the instance operator".
 _Avoid_: Super admin, root
 
 **Platform health**:

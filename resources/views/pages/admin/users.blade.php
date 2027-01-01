@@ -37,6 +37,7 @@ new #[Title('Users')] class extends Component {
     /**
      * The reset link an admin just made, to hand over. It is shown once: only a hash of it is stored.
      */
+    #[Locked]
     public ?string $resetLinkUrl = null;
 
     /**
@@ -180,7 +181,7 @@ new #[Title('Users')] class extends Component {
                                 <flux:button id="resetLink" wire:click="createResetLink" data-test="create-reset-link-button">{{ __('Create a reset link') }}</flux:button>
                             </div>
 
-                            <div role="status" data-test="reset-link">
+                            <div data-test="reset-link">
                                 @if ($resetLinkUrl)
                                     <p class="mt-4">{{ __('Copy this link and hand it over now. It is not shown again, and a newer link replaces it.') }}</p>
                                     <flux:input class="mt-2" :label="__('Reset link')" :value="$resetLinkUrl" readonly copyable data-test="reset-link-value" />

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -139,6 +140,15 @@ class ResetLinkTest extends TestCase
         $send();
 
         $this->assertSame(0, ResetLink::count());
+    }
+
+    public function test_the_link_on_the_page_cannot_be_set_from_the_browser(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::test('pages::admin.users')->set('resetLinkUrl', 'https://example.com/elsewhere');
     }
 
     public function test_making_links_is_limited(): void

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Instance;
 
+use App\Enums\ResetLinkStatus;
 use App\Exceptions\ResetLinkException;
 use App\Models\ResetLink;
 use App\Models\User;
@@ -32,14 +33,14 @@ class CreateResetLink
 
         $key = 'reset-link-create:'.$admin->getKey();
 
-        throw_if(RateLimiter::tooManyAttempts($key, self::PER_HOUR), ResetLinkException::tooMany());
-        RateLimiter::hit($key, 3600);
+        // Counted first and in one step, so that two requests at once cannot both slip under the cap.
+        throw_if(RateLimiter::hit($key, 3600) > self::PER_HOUR, ResetLinkException::tooMany());
 
         $token = ResetLink::newToken();
 
         $link = DB::transaction(function () use ($admin, $for, $token) {
             // Only the newest link works: handing out a second one cancels the first.
-            ResetLink::endPendingFor($for, 'replaced');
+            ResetLink::endPendingFor($for, ResetLinkStatus::Replaced);
 
             return ResetLink::create([
                 'user_id' => $for->getKey(),
