@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Budgets;
 
+use App\Actions\Households\RemoveMember;
 use App\Actions\Households\SaveBudget;
 use App\Enums\BudgetScope;
 use App\Enums\HouseholdRole;
@@ -190,6 +191,20 @@ class ManagingBudgetsTest extends TestCase
         $streaming->delete();
 
         $this->assertSame([$whole->id], Budget::pluck('id')->all());
+    }
+
+    public function test_removing_a_member_takes_their_budget_and_nobody_elses_with_it(): void
+    {
+        $leaving = $this->userWith(HouseholdRole::Viewer);
+        $staying = $this->userWith(HouseholdRole::Viewer);
+        $gone = $this->budget(10_00, $this->memberOf($leaving));
+        $kept = $this->budget(20_00, $this->memberOf($staying));
+        $whole = $this->budget(30_00);
+
+        app(RemoveMember::class)->handle($this->memberOf($leaving));
+
+        $this->assertEqualsCanonicalizing([$kept->id, $whole->id], Budget::pluck('id')->all());
+        $this->assertNull(Budget::find($gone->id));
     }
 
     public function test_the_amount_is_stored_protected_and_unreadable_in_the_raw_database(): void

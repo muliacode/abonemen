@@ -5,8 +5,11 @@ namespace Tests\Feature\Budgets;
 use App\Enums\HouseholdRole;
 use App\Models\ExchangeRate;
 use App\Models\User;
+use App\Support\HouseholdBudgets;
 use App\Support\PlatformSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Concerns\BuildsBudgets;
@@ -186,5 +189,33 @@ class BudgetsPageTest extends TestCase
             ->assertOk()
             ->assertSee('Over budget met 12,00 EUR')
             ->assertSee('Het hele huishouden: tot 100,00 EUR per maand');
+    }
+
+    public function test_the_number_of_queries_does_not_grow_with_the_number_of_budgets(): void
+    {
+        foreach (['Streaming', 'Sport', 'News', 'Music'] as $name) {
+            $this->subscription(['price_minor' => 10_00, 'category_id' => $this->category($name)->id]);
+        }
+
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            app(HouseholdBudgets::class)->for($this->owner, $this->household, CarbonImmutable::today());
+            $queries = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $queries;
+        };
+
+        $this->budget(100_00);
+        $one = $count();
+
+        foreach ($this->household->categories()->get() as $category) {
+            $this->budget(10_00, $category);
+        }
+        $this->budget(10_00, $this->memberOf($this->owner));
+        $this->assertGreaterThan(4, $this->household->budgets()->count());
+
+        $this->assertSame($one, $count());
     }
 }
