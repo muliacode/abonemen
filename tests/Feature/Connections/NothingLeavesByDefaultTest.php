@@ -3,9 +3,14 @@
 namespace Tests\Feature\Connections;
 
 use App\Enums\Connection;
+use App\Enums\IconFetch;
+use App\Models\Category;
 use App\Models\Household;
+use App\Models\Member;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Connections;
+use App\Support\Logos\WebsiteIconFetcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\StrayRequestException;
 use Illuminate\Support\Facades\Http;
@@ -90,6 +95,23 @@ class NothingLeavesByDefaultTest extends TestCase
 
         $this->sendNoteTo($household);
         $this->assertSame(1, $this->delivered());
+    }
+
+    public function test_a_new_instance_fetches_no_website_icon_even_for_a_subscription_with_an_address(): void
+    {
+        $household = Household::factory()->create();
+        $subscription = Subscription::factory()->create(['household_id' => $household->id, 'holder_id' => Member::factory()->create(['household_id' => $household->id])->id, 'category_id' => Category::factory()->create(['household_id' => $household->id])->id, 'url' => 'https://example.com']);
+        $fetcher = app(WebsiteIconFetcher::class);
+
+        $this->assertSame(IconFetch::NotAllowed, $fetcher->fetch($subscription));
+
+        // The Instance Admin alone is not enough: the Household's Owner has to say yes as well.
+        app(Connections::class)->makeAvailable(Connection::WebsiteIcon);
+
+        $this->assertSame(IconFetch::NotAllowed, $fetcher->fetch($subscription));
+
+        // Nothing was asked of any site: an unplanned request would have thrown.
+        Http::assertNothingSent();
     }
 
     private function isAnotherOrigin(string $url): bool

@@ -113,6 +113,10 @@ _Avoid_: Label, keyword
 **Payment method**:
 A Household-level label typed by the user, such as "Visa ending 42", that a Subscription is paid with. It holds no real card or bank details, and something that looks like a card or account number is refused. Deleting one leaves its Subscriptions with no Payment method. An Owner or Editor adds, renames and deletes them.
 
+**Logo**:
+A small square picture that a Subscription shows in lists and on its page, so that the list is easy to scan. It is uploaded by someone who may edit the Subscription, or made from the icon of the Subscription's website. Either way it is re-drawn by the application (never kept as it arrived), stored protected, and shown only to people who may read the Subscription. A Subscription without one shows a tile with its initial. (ADR 0024)
+_Avoid_: Avatar, thumbnail
+
 ### Payments and money
 
 **Tracking mode**:
@@ -163,6 +167,9 @@ A monthly amount in the Household's main currency for the whole Household, one C
 **Connection**:
 An outbound call the platform makes, such as sending email. Each is off until the Instance Admin makes it available. A Connection that carries Household data is also off until an Owner switches it on for the Household, after reading what it sends. Account emails (password reset, verification) carry no Household data and depend only on the mail setup. Exchange rates carry none either and are a platform switch only: the Instance Admin turns them on and no Owner is asked.
 _Avoid_: Integration, channel
+
+**Website icon**:
+The Connection that fetches the icon of a Subscription's website to use as its Logo. It carries Household data, because the website is asked for it: the Subscription's site goes to that site. The Instance Admin makes it available, an Owner switches it on for the Household after reading the Disclosure, and it is asked only when someone who may edit the Subscription presses the button. (ADR 0024)
 
 **Disclosure**:
 The plain statement of what a Connection sends: which messages, what data each holds, who receives them and through which server. An Owner confirms it before switching a Connection on, and confirms again when the server or the data or recipients in it change.

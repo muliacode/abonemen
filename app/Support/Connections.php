@@ -33,6 +33,22 @@ class Connections
     {
         return match ($connection) {
             Connection::Email => $this->mail->delivers(),
+            // Nothing has to be set up: the fetch goes to the website a Subscription names.
+            Connection::WebsiteIcon => true,
+        };
+    }
+
+    /**
+     * Where a Connection sends what it carries, as recorded with an Owner's consent. A different destination ends the
+     * consent until they confirm again (ADR 0007). Email goes through the configured mail server. The website icon goes to
+     * whichever site a Subscription names, which nothing the platform does can change, so its destination is fixed and
+     * its consent ends only when its Disclosure does.
+     */
+    public function destinationFor(Connection $connection): string
+    {
+        return match ($connection) {
+            Connection::Email => $this->mail->destination(),
+            Connection::WebsiteIcon => 'subscription-websites',
         };
     }
 
@@ -77,7 +93,7 @@ class Connections
             ['household_id' => $household->id, 'connection' => $connection],
             [
                 'enabled_by_user_id' => $owner->id,
-                'confirmed_destination' => $this->mail->destination(),
+                'confirmed_destination' => $this->destinationFor($connection),
                 'confirmed_version' => $connection->disclosureVersion(),
                 'enabled_at' => now(),
             ],
@@ -133,7 +149,7 @@ class Connections
     public function householdCounts(Connection $connection): array
     {
         $switchedOn = HouseholdConnection::where('connection', $connection)->count();
-        $destination = $this->canBeMadeAvailable($connection) ? $this->mail->destination() : null;
+        $destination = $this->canBeMadeAvailable($connection) ? $this->destinationFor($connection) : null;
         $current = HouseholdConnection::withCurrentConsent($connection, $destination)->count();
 
         return ['on' => $current, 'waiting' => $switchedOn - $current];
@@ -152,7 +168,7 @@ class Connections
      */
     private function consentIsCurrent(Connection $connection, Household $household): bool
     {
-        return HouseholdConnection::withCurrentConsent($connection, $this->mail->destination())
+        return HouseholdConnection::withCurrentConsent($connection, $this->destinationFor($connection))
             ->where('household_id', $household->id)
             ->exists();
     }

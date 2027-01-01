@@ -62,6 +62,18 @@ class ErrorSummaryTest extends TestCase
         $this->assertSummaryLinksToInvalidFields($this->parse($html), ['date'], 'lifecycle-');
     }
 
+    public function test_a_failed_logo_upload_lists_the_picture_in_a_summary(): void
+    {
+        $user = User::factory()->withHousehold()->create();
+        $household = $user->currentHousehold;
+        $subscription = $this->subscriptionOf($user);
+
+        $response = $this->actingAs($user)->from(route('subscriptions.show', [$household, $subscription->id]))->followingRedirects()
+            ->post(route('subscriptions.logo.store', [$household, $subscription->id]), []);
+
+        $this->assertSummaryLinksToInvalidFields($this->parse($response->getContent()), ['logo']);
+    }
+
     public function test_a_failed_registration_lists_each_invalid_field_in_a_summary(): void
     {
         $this->openRegistration();

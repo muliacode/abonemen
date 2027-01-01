@@ -36,7 +36,7 @@ final class SubscriptionsPart implements ExportPart
 
         $fields = $this->fields();
 
-        foreach ($context->subscriptions()->lazyById(200) as $subscription) {
+        foreach ($context->subscriptions()->withExists('logo as has_logo')->lazyById(200) as $subscription) {
             yield array_map(fn (Closure $read) => $read($subscription, $labels), $fields);
         }
     }
@@ -70,6 +70,8 @@ final class SubscriptionsPart implements ExportPart
             'category' => fn (Subscription $s, array $labels) => $labels['category'][$s->category_id] ?? null,
             'payment_method_id' => fn (Subscription $s) => $s->payment_method_id,
             'payment_method' => fn (Subscription $s, array $labels) => $s->payment_method_id === null ? null : ($labels['payment_method'][$s->payment_method_id] ?? null),
+            // Whether it has a logo, not the picture: a logo is protected data that a file of text is no place for.
+            'has_logo' => fn (Subscription $s) => (bool) $s->getAttribute('has_logo'),
             'created_at' => fn (Subscription $s) => $s->created_at?->utc()->format('Y-m-d\TH:i:s\Z'),
             'updated_at' => fn (Subscription $s) => $s->updated_at?->utc()->format('Y-m-d\TH:i:s\Z'),
         ];

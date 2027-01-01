@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\SetupController;
+use App\Http\Controllers\SubscriptionLogoController;
 use App\Http\Middleware\EnsureHouseholdMembership;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,10 @@ Route::prefix('{current_household}')
         Route::livewire('subscriptions/new', 'pages::subscriptions.create')->name('subscriptions.create');
         Route::livewire('subscriptions/{subscription}', 'pages::subscriptions.show')->whereNumber('subscription')->name('subscriptions.show');
         Route::livewire('subscriptions/{subscription}/edit', 'pages::subscriptions.edit')->whereNumber('subscription')->name('subscriptions.edit');
+
+        // The logo is protected data: it is read and written only through these, never as a file.
+        Route::get('subscriptions/{subscription}/logo', [SubscriptionLogoController::class, 'show'])->whereNumber('subscription')->name('subscriptions.logo.show');
+        Route::post('subscriptions/{subscription}/logo', [SubscriptionLogoController::class, 'store'])->whereNumber('subscription')->middleware('throttle:logos')->name('subscriptions.logo.store');
 
         Route::livewire('payments', 'pages::payments.index')->name('payments.index');
     });

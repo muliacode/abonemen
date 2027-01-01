@@ -135,6 +135,7 @@ class ExportContentTest extends TestCase
             'category' => 'Streaming',
             'payment_method_id' => $this->visa->id,
             'payment_method' => 'Visa ending 42',
+            'has_logo' => false,
             'created_at' => $subscription->created_at->utc()->format('Y-m-d\TH:i:s\Z'),
             'updated_at' => $subscription->updated_at->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $export['subscriptions'][0]);
@@ -169,7 +170,7 @@ class ExportContentTest extends TestCase
         $rows = $this->csvRows($read['files']['subscriptions.csv']);
 
         $this->assertSame(
-            ['id', 'name', 'notes', 'url', 'price', 'price_minor', 'currency', 'cycle_count', 'cycle_unit', 'cycle_start_date', 'next_payment_date', 'renews_automatically', 'status', 'resume_on', 'ends_on', 'holder_id', 'holder', 'category_id', 'category', 'payment_method_id', 'payment_method', 'created_at', 'updated_at'],
+            ['id', 'name', 'notes', 'url', 'price', 'price_minor', 'currency', 'cycle_count', 'cycle_unit', 'cycle_start_date', 'next_payment_date', 'renews_automatically', 'status', 'resume_on', 'ends_on', 'holder_id', 'holder', 'category_id', 'category', 'payment_method_id', 'payment_method', 'has_logo', 'created_at', 'updated_at'],
             $rows[0],
         );
         $this->assertCount(2, $rows);

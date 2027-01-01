@@ -83,6 +83,7 @@ new #[Title('Subscriptions')] class extends Component
             ->when(ctype_digit($this->paymentMethod), fn ($query) => $query->where('payment_method_id', (int) $this->paymentMethod))
             ->when(ctype_digit($this->tag), fn ($query) => $query->whereHas('tags', fn ($tags) => $tags->whereKey((int) $this->tag)))
             ->with(['holder', 'category', 'paymentMethod', 'prices', 'tags'])
+            ->withMax('logo as logo_updated_at', 'updated_at')
             ->get()
             ->map(fn (Subscription $subscription) => SubscriptionRow::of($subscription, $this->household))
             ->when($needle !== '', fn (Collection $rows) => $rows->filter(fn (SubscriptionRow $row) => $this->matches($row, $needle)));
@@ -256,7 +257,10 @@ new #[Title('Subscriptions')] class extends Component
             <ul class="divide-y divide-zinc-300 rounded-xl border border-zinc-300 bg-surface" aria-label="{{ __('Subscriptions') }}">
                 @foreach ($this->rows as $row)
                     <li wire:key="subscription-{{ $row->id }}" class="grid gap-x-6 gap-y-1 p-4 sm:grid-cols-[minmax(0,1fr)_auto]" data-test="subscription-row">
-                        <div class="min-w-0">
+                        <div class="flex min-w-0 items-start gap-3">
+                            <x-subscription-logo :name="$row->name" :url="$row->logoUrl($household)" />
+
+                            <div class="min-w-0">
                             <h2 class="text-base font-semibold">
                                 <a href="{{ route('subscriptions.show', [$household, $row->id]) }}" wire:navigate class="break-words underline-offset-2 hover:underline" data-test="subscription-link">{{ $row->name }}</a>
                             </h2>
@@ -272,6 +276,7 @@ new #[Title('Subscriptions')] class extends Component
                             @if ($row->status !== \App\Enums\SubscriptionStatus::Active)
                                 <p class="text-sm font-medium" data-test="subscription-status">{{ $row->status->label() }}</p>
                             @endif
+                            </div>
                         </div>
 
                         <div class="sm:text-end">

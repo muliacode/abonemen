@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -68,6 +69,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, SubscriptionPrice> $prices
  * @property-read Collection<int, Payment> $payments
+ * @property-read SubscriptionLogo|null $logo
  */
 #[Fillable([
     'household_id', 'holder_id', 'category_id', 'payment_method_id', 'name', 'notes', 'url', 'price_minor', 'currency',
@@ -408,5 +410,16 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class, 'subscription_tag');
+    }
+
+    /**
+     * Get its logo, if it has one. The picture is protected and large: to only know whether there is one, and which one,
+     * ask for the logo_updated_at column with withMax('logo as logo_updated_at', 'updated_at') instead of loading it.
+     *
+     * @return HasOne<SubscriptionLogo, $this>
+     */
+    public function logo(): HasOne
+    {
+        return $this->hasOne(SubscriptionLogo::class);
     }
 }

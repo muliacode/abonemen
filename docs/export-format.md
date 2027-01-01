@@ -61,6 +61,7 @@ JSON and an empty cell in CSV.
 | `holder_id`, `holder` | integer, text | The Member who holds it, and how that Member is shown (nickname, otherwise name). |
 | `category_id`, `category` | integer, text | Its Category. |
 | `payment_method_id`, `payment_method` | integer or null, text or null | The Payment method it is paid with, if any. |
+| `has_logo` | boolean | Whether the Subscription has a logo. Only that: the picture is protected data and is not in the export, in either format. |
 | `created_at`, `updated_at` | timestamp | When it was added and last changed. |
 
 ### `price_history`
