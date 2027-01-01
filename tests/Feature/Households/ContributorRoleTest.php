@@ -166,6 +166,19 @@ class ContributorRoleTest extends TestCase
         $this->assertSame([], $viewer->fresh()->householdPermissionScopes($this->household, HouseholdPermission::WriteData));
     }
 
+    public function test_running_the_migration_again_keeps_a_household_that_switched_deleting_on(): void
+    {
+        $contributor = $this->userWith(HouseholdRole::Contributor);
+        app(ContributorRole::class)->allowDelete($this->household, true);
+
+        $migration = require database_path('migrations/2027_01_05_093011_add_contributor_role_to_households.php');
+        $migration->up();
+
+        $this->assertTrue(app(ContributorRole::class)->mayDelete($this->household));
+        $this->assertSame(HouseholdRole::Contributor, $contributor->fresh()->householdRole($this->household));
+        $this->assertSame(1, Role::query()->where('name', 'contributor')->where('household_id', $this->household->id)->count());
+    }
+
     public function test_syncing_the_shared_roles_never_makes_a_shared_contributor_role(): void
     {
         app(SyncDefaultRoles::class)->handle();
