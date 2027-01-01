@@ -1190,5 +1190,9 @@
     "Used": "Dipakai",
     "You can always create a reset link for someone on the Users page, whatever you choose here.": "Kamu selalu bisa membuat tautan atur ulang untuk seseorang di halaman Pengguna, apa pun yang kamu pilih di sini.",
     "You made many reset links in a short time. Wait a little before you make another.": "Kamu membuat banyak tautan atur ulang dalam waktu singkat. Tunggu sebentar sebelum membuat lagi.",
-    "Your password is changed. Log in with the new one.": "Kata sandi kamu sudah diubah. Masuk dengan kata sandi yang baru."
+    "Your password is changed. Log in with the new one.": "Kata sandi kamu sudah diubah. Masuk dengan kata sandi yang baru.",
+    "Your Abonemen password was changed": "Kata sandi Abonemen Anda telah diubah",
+    "The password for your Abonemen account was just changed.": "Kata sandi akun Abonemen Anda baru saja diubah.",
+    "If you asked for this, or someone helped you get back in, there is nothing more to do.": "Jika Anda memintanya, atau seseorang membantu Anda masuk kembali, tidak ada yang perlu dilakukan lagi.",
+    "If you did not expect this, tell the person who runs this server right away.": "Jika Anda tidak mengharapkannya, segera beri tahu orang yang menjalankan server ini."
 }

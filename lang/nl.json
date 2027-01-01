@@ -1190,5 +1190,9 @@
     "Used": "Gebruikt",
     "You can always create a reset link for someone on the Users page, whatever you choose here.": "Je kunt altijd een herstellink voor iemand maken op de pagina Gebruikers, wat je hier ook kiest.",
     "You made many reset links in a short time. Wait a little before you make another.": "Je hebt kort achter elkaar veel herstellinks gemaakt. Wacht even voordat je er nog een maakt.",
-    "Your password is changed. Log in with the new one.": "Je wachtwoord is gewijzigd. Log in met het nieuwe wachtwoord."
+    "Your password is changed. Log in with the new one.": "Je wachtwoord is gewijzigd. Log in met het nieuwe wachtwoord.",
+    "Your Abonemen password was changed": "Je Abonemen-wachtwoord is gewijzigd",
+    "The password for your Abonemen account was just changed.": "Het wachtwoord van je Abonemen-account is zojuist gewijzigd.",
+    "If you asked for this, or someone helped you get back in, there is nothing more to do.": "Als je hierom hebt gevraagd, of iemand je heeft geholpen weer binnen te komen, hoef je niets meer te doen.",
+    "If you did not expect this, tell the person who runs this server right away.": "Verwachtte je dit niet, zeg het dan meteen tegen degene die deze server beheert."
 }

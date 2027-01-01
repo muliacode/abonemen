@@ -22,6 +22,7 @@ class HouseholdMailArchitectureTest extends TestCase
      */
     private const ACCOUNT_EMAILS = [
         'TestMail' => 'The test email an Instance Admin sends to themselves.',
+        'PasswordChangedMail' => 'The notice to a User whose password was set through a reset link.',
     ];
 
     /**

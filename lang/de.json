@@ -1190,5 +1190,9 @@
     "Used": "Verwendet",
     "You can always create a reset link for someone on the Users page, whatever you choose here.": "Du kannst auf der Seite „Benutzer“ jederzeit einen Link zum Zurücksetzen für jemanden erstellen, was du hier auch wählst.",
     "You made many reset links in a short time. Wait a little before you make another.": "Du hast kurz hintereinander viele Links zum Zurücksetzen erstellt. Warte etwas, bevor du einen weiteren erstellst.",
-    "Your password is changed. Log in with the new one.": "Dein Passwort wurde geändert. Melde dich mit dem neuen an."
+    "Your password is changed. Log in with the new one.": "Dein Passwort wurde geändert. Melde dich mit dem neuen an.",
+    "Your Abonemen password was changed": "Dein Abonemen-Passwort wurde geändert",
+    "The password for your Abonemen account was just changed.": "Das Passwort für dein Abonemen-Konto wurde gerade geändert.",
+    "If you asked for this, or someone helped you get back in, there is nothing more to do.": "Wenn du darum gebeten hast oder dir jemand beim Zurückkommen geholfen hat, musst du nichts weiter tun.",
+    "If you did not expect this, tell the person who runs this server right away.": "Wenn du das nicht erwartet hast, sag es sofort der Person, die diesen Server betreibt."
 }

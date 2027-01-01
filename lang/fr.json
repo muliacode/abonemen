@@ -1190,5 +1190,9 @@
     "Used": "Utilisé",
     "You can always create a reset link for someone on the Users page, whatever you choose here.": "Vous pouvez toujours créer un lien de réinitialisation pour quelqu’un sur la page Utilisateurs, quel que soit votre choix ici.",
     "You made many reset links in a short time. Wait a little before you make another.": "Vous avez créé beaucoup de liens de réinitialisation en peu de temps. Attendez un peu avant d’en créer un autre.",
-    "Your password is changed. Log in with the new one.": "Votre mot de passe est modifié. Connectez-vous avec le nouveau."
+    "Your password is changed. Log in with the new one.": "Votre mot de passe est modifié. Connectez-vous avec le nouveau.",
+    "Your Abonemen password was changed": "Votre mot de passe Abonemen a été modifié",
+    "The password for your Abonemen account was just changed.": "Le mot de passe de votre compte Abonemen vient d'être modifié.",
+    "If you asked for this, or someone helped you get back in, there is nothing more to do.": "Si vous l'avez demandé, ou si quelqu'un vous a aidé à retrouver l'accès, il n'y a rien d'autre à faire.",
+    "If you did not expect this, tell the person who runs this server right away.": "Si vous ne vous y attendiez pas, prévenez tout de suite la personne qui gère ce serveur."
 }
