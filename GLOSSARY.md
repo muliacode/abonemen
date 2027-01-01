@@ -159,6 +159,10 @@ The cash view: the amount actually charged in the current month.
 **Coming up**:
 The dashboard list of each Subscription's next payment in the next 30 days, in the Household's time zone. Trials, Paused and Ended Subscriptions are not in it.
 
+**Calendar**:
+The month view of when money leaves, for the Subscriptions the person may see, on the Household's own calendar days, in the person's first day of the week. Each day holds its payments, a sum per currency (never converted) and a few quiet notes: a Trial that starts billing, the last day to cancel a Trial, and the end of a minimum term. In Recorded mode a stored Payment shows with its state (Due, Paid or Skipped). The same month is also a list, which is what a small screen shows. (ADR 0031)
+_Avoid_: Schedule
+
 **Will start billing**:
 The dashboard line of Trials set to convert, with the price each will first pay and from when. It is information and never part of a total.
 

@@ -106,12 +106,38 @@ final readonly class Formats
     }
 
     /**
+     * Write several amounts side by side, one for each currency: "12.99 EUR · 2.99 USD".
+     *
+     * @param  list<Money>  $amounts
+     */
+    public function moneys(array $amounts): string
+    {
+        return implode(' · ', array_map(fn (Money $money) => $this->money($money), $amounts));
+    }
+
+    /**
      * Write a calendar date, in words or digits as chosen, with the year or without it, and with the weekday in front
      * when it helps to know on which day it falls.
      */
     public function date(DateTimeInterface $date, bool $withYear = true, bool $weekday = false): string
     {
         return $this->in($date)->isoFormat(($weekday ? 'dddd ' : '').$this->dates->pattern($withYear));
+    }
+
+    /**
+     * Write a month with its year in words: "June 2026".
+     */
+    public function monthYear(DateTimeInterface $date): string
+    {
+        return $this->in($date)->isoFormat('MMMM YYYY');
+    }
+
+    /**
+     * Write the name of the weekday a date falls on, in full or short ("Monday", "Mon"), for the head of a calendar column.
+     */
+    public function weekdayName(DateTimeInterface $date, bool $short = false): string
+    {
+        return $this->in($date)->isoFormat($short ? 'ddd' : 'dddd');
     }
 
     /**
