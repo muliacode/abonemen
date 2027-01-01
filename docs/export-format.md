@@ -3,6 +3,9 @@
 Abonemen can export a Household as **JSON** (one file) and as **CSV** (a ZIP file with one CSV file per list). Both use
 open formats, hold the same data and are described here. The page is **Household > Export**.
 
+Exports are for other programs, so they are the same for everyone: dates are ISO (`2027-01-31`), amounts are plain
+decimals with a point (`1234.56`) and times are UTC. A User's language, number format and date format never change a file.
+
 The format has a version. It is `1`. A change that could break a program reading the older files, such as removing or
 renaming a column, raises it; adding a column or a list does not, so a reader must ignore what it does not know.
 

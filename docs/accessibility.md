@@ -4,7 +4,8 @@ Abonemen meets **WCAG 2.2 level AA**, in the light and the dark theme. This page
 the patterns to build with, what to do before calling a screen done, the Flux views we override, and the checks a test
 cannot make. A ticket that adds a screen cites this page in its acceptance criteria instead of repeating it.
 
-A high-contrast theme and a per-User choice of theme belong to the themes ticket (#34). The colour roles below are built
+A User chooses Light, Dark or Follow my device under Settings > Appearance and formats; the server draws it on `<html>` so
+there is no flash of the wrong theme (ADR 0022). A high-contrast theme is not built yet: the colour roles below are built
 so that a third theme can slot in.
 
 ## Definition of done for a screen
@@ -163,7 +164,7 @@ Not covered, so checked by hand:
 
 ## Manual checklist
 
-Do this for a new screen, in the light and in the dark theme (Settings > Appearance), with the keyboard only:
+Do this for a new screen, in the light and in the dark theme (Settings > Appearance and formats), with the keyboard only:
 
 1. **Tab through the page.** Focus is always visible, the order follows the reading order, and nothing is skipped or trapped.
 2. **First Tab** shows the skip link. Enter jumps to the content.

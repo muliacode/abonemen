@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@use('App\Enums\Theme')
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => auth()->user()?->theme === Theme::Dark]) data-theme="{{ auth()->user()?->theme?->value ?? 'system' }}">
     <head>
         @include('partials.head')
     </head>

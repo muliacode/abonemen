@@ -127,7 +127,7 @@ Abonemen looks like a paper binder with an ink spine. A deep ink-blue rail carri
 
 The system is flat and quiet. Corners are 10px, borders are 1px warm greys, nothing casts a shadow except menus and dialogs. Type is Atkinson Hyperlegible Next, chosen so that look-alike characters cannot be confused, because a child, an older relative and a person with low vision use this as much as the parent who runs the money. Red, green and amber appear only to mean something, and always with an icon and words.
 
-The light and dark themes share one set of colour roles; a third (high contrast) is reserved for a later ticket.
+The light and dark themes share one set of colour roles; a third (high contrast) is reserved for a later ticket. A User picks Light, Dark or Follow my device (the default); the server draws their choice on `<html>`, so the page never flashes the wrong theme.
 
 **Key Characteristics:**
 - Ink rail beside paper page, joined by a tab for the current destination.
@@ -235,7 +235,7 @@ A house with a renewal arrow: a solid house in the text colour (currentColor), w
 - **Focus:** the 2px focus ring, offset 2px.
 - **Error:** the field shows its message beneath it in danger with an icon. The form opens with the error summary.
 - **Checkbox and radio rows:** 44px tall so the label is as easy to hit as a button.
-- **Theme choice:** a segmented control with 44px items; the selected one is semibold and outlined with a 2px accent inset ring, not only lighter.
+- **Theme choice** (Settings > Appearance and formats): a segmented control of Light, Dark and Follow my device with 44px items; the selected one is semibold and outlined with a 2px accent inset ring, not only lighter.
 
 ### Navigation
 - **Rail:** ink rail, rail-text items at 500 weight, a 10% white wash on hover, and the paper tab for the current item. Items are 44px.
@@ -278,5 +278,5 @@ Native dialog, named by its heading, with a shadow because it is an overlay.
 
 ### Deliberately open
 - A bottom tab bar when four or more destinations exist, and a denser list row (#13).
-- A high-contrast theme and a per-User theme choice (#34); the colour roles are built so a third theme slots in.
+- A high-contrast theme: no palette has been designed. The colour roles are built so a third theme slots in (a `Theme` case and a set of role values in `app.css`, checked by `ColourTokensTest`).
 - The dashboard's surfaces are empty placeholders until #16; they are not a design for the real dashboard.

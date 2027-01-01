@@ -54,4 +54,4 @@ No testimonials, customers, benchmarks or screenshots of real use exist, and non
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 level AA in the light and the dark theme, as set out in `docs/accessibility.md`: keyboard operable, visible focus, reflow at 400% zoom, touch targets of 44px on touch screens, nothing conveyed by colour alone. The colour roles are checked by `tests/Unit/ColourTokensTest.php`; the look must keep passing it. A high-contrast theme and per-User theme choice belong to #34.
+WCAG 2.2 level AA in the light and the dark theme, as set out in `docs/accessibility.md`: keyboard operable, visible focus, reflow at 400% zoom, touch targets of 44px on touch screens, nothing conveyed by colour alone. The colour roles are checked by `tests/Unit/ColourTokensTest.php`; the look must keep passing it. A User chooses Light, Dark or Follow my device, and how numbers and dates read, under Settings > Appearance and formats (ADR 0022). A high-contrast theme is not built yet.

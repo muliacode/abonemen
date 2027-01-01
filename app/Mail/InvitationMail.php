@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Invite;
+use App\ValueObjects\Formats;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -28,7 +29,7 @@ class InvitationMail extends HouseholdMail
             'householdName' => $this->household->name,
             'inviter' => $this->invite->invitedBy?->label(),
             'url' => $this->url,
-            'expires' => $this->invite->lastDay(),
+            'expires' => $this->invite->lastDay(Formats::automatic(app()->getLocale())),
         ]);
     }
 }

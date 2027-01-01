@@ -124,7 +124,7 @@ class SendReminders
         try {
             // A real send returns the sent message. HouseholdMail returns null when the Connection's gate is closed, so
             // null means nothing left (a faked mailer returns null too: test through a real mailer, as the tests here do).
-            $delivered = Mail::to($user)->send(new ReminderMail($household, $reminder->subscription, $reminder->kind, $reminder->date, $reminder->today)) !== null;
+            $delivered = Mail::to($user)->send(new ReminderMail($household, $reminder->subscription, $reminder->kind, $reminder->date, $reminder->today, $user->formats())) !== null;
         } catch (Throwable $exception) {
             $delivered = false;
 

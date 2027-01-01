@@ -6,6 +6,7 @@ use App\Casts\ProtectedAttribute;
 use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\HouseholdRole;
+use App\ValueObjects\Formats;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -112,11 +113,12 @@ class Invite extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * The last day the link works, in the Household's time zone and the current language.
+     * The last day the link works, in the Household's time zone, written in the given formats or else those of whoever
+     * is reading now. An email to someone with no account passes their language's own.
      */
-    public function lastDay(): string
+    public function lastDay(?Formats $formats = null): string
     {
-        return $this->expires_at->copy()->setTimezone($this->household->timezone)->translatedFormat('j F Y');
+        return ($formats ?? Formats::current())->date($this->expires_at->copy()->setTimezone($this->household->timezone));
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Enums\SubscriptionStatus;
 use App\Exceptions\LifecycleException;
 use App\Models\Household;
 use App\Models\Subscription;
+use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -180,7 +181,8 @@ class SubscriptionLifecycle
         }
 
         $fee = $subscription->expectedEarlyCancellationFee($endsOn);
-        $avoidedBy = CarbonImmutable::instance($commitment->endsOn)->isoFormat('D MMMM YYYY');
+        $formats = Formats::current();
+        $avoidedBy = $formats->date($commitment->endsOn);
 
         if ($fee === null) {
             // A share of payments in more than one currency cannot be added up, so no amount is promised.
@@ -191,7 +193,7 @@ class SubscriptionLifecycle
             return [];
         }
 
-        return [__('Cancelling now may cost about :fee. Ending on :date avoids it.', ['fee' => $fee->format(app()->getLocale()), 'date' => $avoidedBy])];
+        return [__('Cancelling now may cost about :fee. Ending on :date avoids it.', ['fee' => $fee->format($formats), 'date' => $avoidedBy])];
     }
 
     /**
@@ -368,10 +370,12 @@ class SubscriptionLifecycle
             return [];
         }
 
+        $formats = Formats::current();
+
         return [__('The last day to cancel for free was :cancelBy, so the first payment of :price is still charged on :date.', [
-            'cancelBy' => $subscription->trial_cancel_by?->isoFormat('D MMMM YYYY'),
-            'price' => $price->format(app()->getLocale()),
-            'date' => $subscription->trial_ends_on->isoFormat('D MMMM YYYY'),
+            'cancelBy' => $subscription->trial_cancel_by === null ? null : $formats->date($subscription->trial_cancel_by),
+            'price' => $price->format($formats),
+            'date' => $formats->date($subscription->trial_ends_on),
         ])];
     }
 
