@@ -515,7 +515,7 @@
     "Same as my language": "Zoals in mijn taal",
     "Show the amounts in each currency": "Toon de bedragen per valuta",
     "Tags on this Subscription": "Labels van dit abonnement",
-    "The rates are not arriving. Until they do, totals stay in each currency.": "De koersen komen niet meer binnen. Tot het weer lukt, blijven de totalen per valuta.",
+    "The rates are not arriving. If that goes on, totals go back to each currency.": "De koersen komen niet meer binnen. Als dat zo blijft, gaan de totalen terug naar per valuta.",
     "There are no Tags yet.": "Er zijn nog geen labels.",
     "There is no exchange rate for :currencies, so the amounts stay in each currency.": "Er is geen wisselkoers voor :currencies, dus de bedragen blijven per valuta.",
     "Time format": "Tijdnotatie",

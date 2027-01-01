@@ -45,6 +45,11 @@ new #[Title('Connections')] class extends Component {
      */
     public ?string $status = null;
 
+    /**
+     * A problem with the last fetch, shown as a warning and not as a confirmation: a failure must not read as a success.
+     */
+    public ?string $ratesWarning = null;
+
     public function mount(): void
     {
         $this->refresh();
@@ -80,12 +85,14 @@ new #[Title('Connections')] class extends Component {
     public function turnRatesOn(PlatformSettings $settings, FetchExchangeRates $fetch): void
     {
         $settings->setExchangeRates(true);
+        $this->ratesWarning = null;
 
         try {
             $fetch->handle();
             $this->status = __('Saved.');
         } catch (ExchangeRateException) {
-            $this->status = __('Exchange rates are on, but the rates could not be fetched just now. It is tried again every evening.');
+            $this->status = null;
+            $this->ratesWarning = __('Exchange rates are on, but the rates could not be fetched just now. It is tried again every evening.');
         }
 
         $this->refresh();
@@ -94,6 +101,7 @@ new #[Title('Connections')] class extends Component {
     public function turnRatesOff(PlatformSettings $settings): void
     {
         $settings->setExchangeRates(false);
+        $this->ratesWarning = null;
 
         $this->refresh();
         $this->status = __('Saved.');
@@ -102,6 +110,7 @@ new #[Title('Connections')] class extends Component {
     public function updated(): void
     {
         $this->status = null;
+        $this->ratesWarning = null;
     }
 
     /**
@@ -187,7 +196,7 @@ new #[Title('Connections')] class extends Component {
                 </p>
 
                 @if ($ratesStale)
-                    <p class="mt-1" data-test="rates-stale">{{ __('The rates are not arriving. Until they do, totals stay in each currency.') }}</p>
+                    <p class="mt-1" data-test="rates-stale">{{ __('The rates are not arriving. If that goes on, totals go back to each currency.') }}</p>
                 @endif
             @endif
 
@@ -200,6 +209,10 @@ new #[Title('Connections')] class extends Component {
 
                 <x-status-message :message="$status" />
             </form>
+
+            @if ($ratesWarning)
+                <p role="alert" class="mt-2 text-sm font-medium text-danger" data-test="rates-warning">{{ $ratesWarning }}</p>
+            @endif
         </section>
 
         <section aria-labelledby="account-emails-heading" data-test="connection-account-emails">

@@ -112,13 +112,14 @@ class ConfirmPayment
     /**
      * The rate to keep with a Paid Payment: the one into the Household's main currency on the day the Payment falls, as
      * it stands now. A Payment that is Paid again keeps the rate it already has, as long as the currency is the same.
-     * Nothing is kept while exchange rates are off or there is no rate, and the Payment is then simply not converted.
+     * Nothing is kept while exchange rates are off, or when there is no rate, and the Payment is then simply not converted.
      *
      * @return array<string, string|null>
      */
     private function frozenRate(Payment $payment, Money $amount): array
     {
-        if ($payment->rate !== null && $payment->getOriginal('currency') === $amount->currency) {
+        // Off means nothing is kept, not even the identity rate of a Payment in the main currency.
+        if (! $this->rates->areOn() || ($payment->rate !== null && $payment->getOriginal('currency') === $amount->currency)) {
             return [];
         }
 

@@ -16,7 +16,7 @@ use Symfony\Component\Intl\Currencies;
 final readonly class Rate
 {
     /** How many decimals a rate keeps. Enough that a rate between two small currencies does not lose its digits. */
-    public const SCALE = 12;
+    public const SCALE = 18;
 
     /** @var numeric-string A positive plain decimal: units of the currency it converts to for one unit of the one it converts from */
     public string $value;

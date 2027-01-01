@@ -515,7 +515,7 @@
     "Same as my language": "Comme dans ma langue",
     "Show the amounts in each currency": "Afficher les montants de chaque devise",
     "Tags on this Subscription": "Mots clés de cet abonnement",
-    "The rates are not arriving. Until they do, totals stay in each currency.": "Les taux n’arrivent plus. Tant que ce sera le cas, les totaux restent par devise.",
+    "The rates are not arriving. If that goes on, totals go back to each currency.": "Les taux n’arrivent plus. Si cela dure, les totaux repassent par devise.",
     "There are no Tags yet.": "Il n'y a pas encore de mots clés.",
     "There is no exchange rate for :currencies, so the amounts stay in each currency.": "Il n’y a pas de taux de change pour :currencies, donc les montants restent par devise.",
     "Time format": "Format de l'heure",

@@ -55,7 +55,7 @@ class FrozenRateTest extends TestCase
         app(ConfirmPayment::class)->paid($payment);
 
         $payment->refresh();
-        $this->assertSame(['0.800000000000', 'EUR', '2026-01-30'], [$payment->rate, $payment->rate_currency, $payment->rate_date->format('Y-m-d')]);
+        $this->assertSame(['0.800000000000000000', 'EUR', '2026-01-30'], [$payment->rate, $payment->rate_currency, $payment->rate_date->format('Y-m-d')]);
         // 10.00 USD / 1.25 = 8.00 EUR.
         $this->assertSame(800, $payment->convertedAmount()->minor);
         $this->assertSame('EUR', $payment->convertedAmount()->currency);
@@ -97,7 +97,7 @@ class FrozenRateTest extends TestCase
         $payment->refresh();
         $this->assertSame(800, $payment->convertedAmount()->minor, 'The frozen rate is the one it was converted at, in the currency it was converted to.');
         $this->assertSame('EUR', $payment->convertedAmount()->currency);
-        $this->assertSame('0.800000000000', $payment->rate);
+        $this->assertSame('0.800000000000000000', $payment->rate);
     }
 
     public function test_correcting_the_amount_of_a_paid_payment_keeps_the_rate_it_already_has(): void
@@ -111,7 +111,7 @@ class FrozenRateTest extends TestCase
         $confirm->paid($payment, Money::parse('11.00', 'USD'));
 
         $payment->refresh();
-        $this->assertSame('0.800000000000', $payment->rate);
+        $this->assertSame('0.800000000000000000', $payment->rate);
         $this->assertSame(880, $payment->convertedAmount()->minor);
     }
 
@@ -128,6 +128,16 @@ class FrozenRateTest extends TestCase
         $this->assertNull($payment->frozenRate());
         $this->assertNull($payment->convertedAmount());
         $this->assertNothingRequested();
+    }
+
+    public function test_with_rates_off_a_payment_in_the_main_currency_keeps_no_identity_rate_either(): void
+    {
+        $payment = Payment::factory()->create(['subscription_id' => $this->subscription(['price_minor' => 999])->id, 'due_on' => '2026-01-31']);
+
+        app(ConfirmPayment::class)->paid($payment);
+
+        $payment->refresh();
+        $this->assertSame([null, null, null], [$payment->rate, $payment->rate_currency, $payment->rate_date]);
     }
 
     public function test_a_currency_with_no_rate_is_paid_all_the_same_and_not_converted(): void

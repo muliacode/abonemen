@@ -515,7 +515,7 @@
     "Same as my language": "Sama seperti bahasa saya",
     "Show the amounts in each currency": "Tampilkan jumlah per mata uang",
     "Tags on this Subscription": "Tag pada langganan ini",
-    "The rates are not arriving. Until they do, totals stay in each currency.": "Kurs tidak lagi masuk. Selama itu, total tetap per mata uang.",
+    "The rates are not arriving. If that goes on, totals go back to each currency.": "Kurs tidak lagi masuk. Jika berlanjut, total kembali per mata uang.",
     "There are no Tags yet.": "Belum ada Tag.",
     "There is no exchange rate for :currencies, so the amounts stay in each currency.": "Tidak ada kurs untuk :currencies, jadi jumlahnya tetap per mata uang.",
     "Time format": "Format waktu",

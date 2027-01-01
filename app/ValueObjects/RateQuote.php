@@ -32,7 +32,7 @@ final readonly class RateQuote
             throw new InvalidArgumentException("\"{$date}\" is not a calendar day.");
         }
 
-        if (! is_numeric($value) || ! preg_match('/^\d+(?:\.\d+)?$/', $value) || (float) $value <= 0) {
+        if (! is_numeric($value) || ! preg_match('/^\d+(?:\.\d+)?$/', $value) || bccomp($value, '0', Rate::SCALE) <= 0) {
             throw new InvalidArgumentException("\"{$value}\" is not a positive decimal rate.");
         }
 

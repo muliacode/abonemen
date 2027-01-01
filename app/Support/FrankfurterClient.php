@@ -21,7 +21,7 @@ use Symfony\Component\Intl\Currencies;
  */
 class FrankfurterClient
 {
-    /** Seconds to wait for a connection, and for the whole answer. The scheduled job can afford to wait; a page must not. */
+    /** Seconds to wait for a connection, and for the whole answer. The scheduled job can afford to wait, and so can the Instance Admin's own switch, which fetches once when it is turned on. No other page ever calls this. */
     private const CONNECT_TIMEOUT = 5;
 
     private const TIMEOUT = 15;

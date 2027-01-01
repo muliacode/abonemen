@@ -173,6 +173,16 @@ class RateBookTest extends TestCase
         (new Rate('USD', 'EUR', '0.94'))->apply(Money::ofMinor(100, 'GBP'));
     }
 
+    public function test_a_small_cross_rate_keeps_its_digits(): void
+    {
+        // 1 / 19,000 is 0.0000526315789...: cut at twelve decimals it would lose about 2e-8 of itself, and round down.
+        $book = new RateBook([new RateQuote('EUR', 'VND', '2026-01-30', '19000')]);
+
+        $rate = $book->rate('VND', 'EUR', $this->day('2026-01-30'));
+
+        $this->assertSame('0.000052631578947368', $rate->value);
+    }
+
     public function test_a_large_amount_keeps_every_digit(): void
     {
         // One billion rupiah (it has no minor unit) at 19,605.54 per euro is 51,005.99 EUR: exact, with no float in between.
