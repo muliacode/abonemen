@@ -23,8 +23,10 @@ final class ByteSize
         }
 
         $step = 10 ** (strlen((string) $bytes) - 2);
+        $rounded = (int) (round($bytes / $step) * $step);
 
-        return (int) (round($bytes / $step) * $step);
+        // Rounding can land a little under the floor: that is still "under", so the label and the figure agree.
+        return $rounded < self::FLOOR ? 0 : $rounded;
     }
 
     /**

@@ -183,6 +183,32 @@ class AdminAggregatesBoundaryTest extends TestCase
         $this->assertNotEmpty($queries);
     }
 
+    public function test_the_pages_themselves_run_no_query_on_subscriptions_or_members_beyond_the_known_ones(): void
+    {
+        $this->signInAsAdmin();
+
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
+
+        Livewire::test('pages::admin.households');
+        Livewire::test('pages::admin.health');
+
+        foreach ($queries as $sql) {
+            // A page (and not only the service) that counted a Household's Subscriptions or Members would show here.
+            if (str_contains($sql, 'subscriptions') && str_contains($sql, 'count(')) {
+                $this->assertSame('select count(*) as "aggregate" from "subscriptions"', $sql);
+            }
+            if (str_contains($sql, '"members"') && str_contains($sql, 'count(')) {
+                $this->assertStringContainsString('"user_id" is not null', $sql);
+            }
+            $this->assertDoesNotMatchRegularExpression('/as "(?!users_count)\w+_count"/', $sql);
+        }
+
+        $this->assertNotEmpty($queries);
+    }
+
     public function test_the_households_page_has_only_the_allowed_columns_and_no_content(): void
     {
         $admin = $this->signInAsAdmin();

@@ -6,6 +6,7 @@ use App\Actions\Households\SeedCategories;
 use App\Enums\HouseholdRole;
 use App\Models\Household;
 use App\Models\User;
+use App\Support\ByteSize;
 use App\Support\PlatformHealth;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -228,6 +229,15 @@ class AdminHealthTest extends TestCase
         $this->logo($this->household, 2_000_000);
 
         $this->assertSame(0, $this->health()->householdStorage([$other->id])[$other->id]);
+    }
+
+    public function test_sizes_are_rounded_and_the_smallest_are_only_under_the_floor(): void
+    {
+        $this->assertSame(0, ByteSize::coarse(0));
+        $this->assertSame(0, ByteSize::coarse(ByteSize::FLOOR - 1));
+        $this->assertSame(0, ByteSize::coarse(ByteSize::FLOOR), 'Rounds to 100,000, which is under the floor.');
+        $this->assertSame(110000, ByteSize::coarse(108_000));
+        $this->assertSame(2_500_000, ByteSize::coarse(2_499_999));
     }
 
     public function test_every_table_with_a_household_id_is_measured(): void
