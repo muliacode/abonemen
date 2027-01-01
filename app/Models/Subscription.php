@@ -7,8 +7,10 @@ use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\CycleUnit;
 use App\Enums\HouseholdPermission;
+use App\Enums\HouseholdVisibility;
 use App\Enums\PermissionScope;
 use App\Enums\SubscriptionStatus;
+use App\Enums\Visibility;
 use App\ValueObjects\Commitment;
 use App\ValueObjects\Cycle;
 use App\ValueObjects\EarlyCancellationFee;
@@ -52,6 +54,7 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable $cycle_start_date
  * @property bool $renews_automatically
  * @property SubscriptionStatus $status
+ * @property Visibility $visibility
  * @property CarbonImmutable|null $resume_on
  * @property CarbonImmutable|null $ends_on
  * @property CarbonImmutable|null $commitment_ends_on
@@ -70,12 +73,13 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, SubscriptionPrice> $prices
  * @property-read Collection<int, Payment> $payments
  * @property-read SubscriptionLogo|null $logo
+ * @property-read Collection<int, VisibilityGrant> $visibilityGrants
  */
 #[Fillable([
     'household_id', 'holder_id', 'category_id', 'payment_method_id', 'name', 'notes', 'url', 'price_minor', 'currency',
     'cycle_count', 'cycle_unit', 'next_payment_date', 'cycle_start_date', 'renews_automatically', 'status', 'resume_on', 'ends_on',
     'commitment_ends_on', 'commitment_renewal_months', 'commitment_fee',
-    'trial_ends_on', 'trial_cancel_by', 'trial_converts',
+    'trial_ends_on', 'trial_cancel_by', 'trial_converts', 'visibility',
 ])]
 class Subscription extends Model implements HoldsWaitingProtectedValues
 {
@@ -99,6 +103,7 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
             'cycle_start_date' => 'date',
             'renews_automatically' => 'boolean',
             'status' => SubscriptionStatus::class,
+            'visibility' => Visibility::class,
             'resume_on' => 'date',
             'ends_on' => 'date',
             'commitment_ends_on' => 'date',
@@ -214,10 +219,19 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * Keep only the Subscriptions the User may read in the Household.
+     * Keep only the Subscriptions the User may read in the Household: the one definition of "visible" (ADR 0002, 0029).
      *
-     * It follows the scopes of their data.read permission: all of them (or, until Visibility exists, all that are
-     * visible) or only those they hold. Without any, none.
+     * Every list, total, search, export, Reminder and page starts from this, so no read path can leave it out. It follows the
+     * scopes of their data.read permission:
+     *
+     * - `all` reads everything, Restricted ones included: that is the permission to see Restricted Subscriptions, which the
+     *   Owner and Editor roles hold.
+     * - `visible` reads what the Subscription's Visibility lets them: the ones they hold, the ones visible to everyone (or
+     *   following a Household default that is), and the Restricted ones shared with them or with their role.
+     * - `own` reads only the ones they hold.
+     *
+     * Without any of them, or outside the Household, none. SubscriptionPolicy::view asks this same scope, so a page and a list
+     * can never disagree.
      *
      * @param  Builder<static>  $query
      */
@@ -225,7 +239,25 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
     {
         $scopes = $user->householdPermissionScopes($household, HouseholdPermission::ReadData);
 
-        if (in_array(PermissionScope::All, $scopes, true) || in_array(PermissionScope::Visible, $scopes, true)) {
+        $query->where($this->qualifyColumn('household_id'), $household->getKey());
+
+        if (in_array(PermissionScope::All, $scopes, true)) {
+            return;
+        }
+
+        if (in_array(PermissionScope::Visible, $scopes, true)) {
+            $query->where(fn (Builder $query) => $query
+                ->whereIn('holder_id', $user->members()->where('household_id', $household->getKey())->select('id'))
+                ->orWhere('visibility', Visibility::Everyone)
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('visibility', Visibility::HouseholdDefault)
+                    ->whereIn('household_id', Household::query()->where('default_visibility', HouseholdVisibility::Everyone)->select('id')))
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('visibility', Visibility::Restricted)
+                    ->whereHas('visibilityGrants', fn (Builder $grants) => $grants->where(fn (Builder $grant) => $grant
+                        ->where('user_id', $user->getKey())
+                        ->when($user->householdRole($household), fn (Builder $grant, $role) => $grant->orWhere('role', $role->value))))));
+
             return;
         }
 
@@ -236,6 +268,26 @@ class Subscription extends Model implements HoldsWaitingProtectedValues
         }
 
         $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * Whether the User reads every Subscription of the Household, so that nothing is left out of what they see.
+     *
+     * A view that covers less than that says so ("Showing the subscriptions you can see").
+     */
+    public static function everythingIsReadableBy(User $user, Household $household): bool
+    {
+        return in_array(PermissionScope::All, $user->householdPermissionScopes($household, HouseholdPermission::ReadData), true);
+    }
+
+    /**
+     * Get who a Restricted Subscription is shared with besides the roles that see everything and its Holder.
+     *
+     * @return HasMany<VisibilityGrant, $this>
+     */
+    public function visibilityGrants(): HasMany
+    {
+        return $this->hasMany(VisibilityGrant::class);
     }
 
     /**

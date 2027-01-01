@@ -75,7 +75,7 @@ class DashboardPageTest extends TestCase
     {
         $this->actingAs($this->userWith(HouseholdRole::Viewer))->get(route('dashboard', $this->household))
             ->assertOk()
-            ->assertSee('Nothing has been added to this Household yet.')
+            ->assertSee('There is nothing here that you can see yet.')
             ->assertDontSee('dashboard-add-first', false);
     }
 

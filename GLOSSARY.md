@@ -45,7 +45,7 @@ _Avoid_: Household admin, administrator
 The Household role that creates and edits all Subscriptions and other Household data, but does not manage the Household itself.
 
 **Contributor**:
-The Household role that creates and manages only the Subscriptions held by its own Member, and cannot reassign them. It reads what any Member reads until Visibility narrows that. Deleting what it holds is a Permission on the role that is off until an Owner switches it on for the Household ("Contributors may delete their own subscriptions"); each Household has its own Contributor role for that reason.
+The Household role that creates and manages only the Subscriptions held by its own Member, and cannot reassign them. It reads what Visibility lets it, and always what it holds. Deleting what it holds is a Permission on the role that is off until an Owner switches it on for the Household ("Contributors may delete their own subscriptions"); each Household has its own Contributor role for that reason.
 
 **Viewer**:
 The Household role that can only read.
@@ -70,7 +70,10 @@ The Member in whose name a Subscription is held, and so the one responsible for 
 _Avoid_: Subscriber, owner, account holder
 
 **Visibility**:
-Which Viewers and Contributors can see a Subscription: the Household's default (Visible to everyone, or Hidden from Viewers and Contributors), optionally overridden per Subscription. Roles with the Permission to see Restricted Subscriptions (Owner and Editor by default) see everything, and a Holder always sees what they hold.
+Which Viewers and Contributors can see a Subscription: the Household's default (Visible to everyone, or Hidden from Viewers and Contributors), optionally overridden per Subscription as Household default, Visible to everyone or Restricted. Roles with the Permission to see Restricted Subscriptions (Owner and Editor by default) see everything, and a Holder always sees what they hold. A Subscription that is hidden from a person is not found by them at all: it is in no list, search, total, export or Reminder, and its address answers as an address that does not exist. Members, Categories, Tags and Payment methods are not hidden.
+
+**Restricted**:
+A Subscription's Visibility that lets only Owners, Editors and the Holder see it, plus any extra Users and whole roles (named, such as "Viewer") it was shared with. Because Editors hold the Permission to see Restricted Subscriptions, one cannot be hidden from an Editor; the person is made a Contributor instead.
 
 **Cycle**:
 How often a Subscription is paid: every N days, weeks, months or years. A monthly cycle that starts on the 31st falls on the last day of shorter months and returns to the 31st; a yearly one from 29 February falls on 28 February in common years.

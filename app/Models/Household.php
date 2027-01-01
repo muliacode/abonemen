@@ -7,6 +7,7 @@ use App\Casts\ProtectedAttribute;
 use App\Concerns\HasWaitingProtectedValues;
 use App\Contracts\HoldsWaitingProtectedValues;
 use App\Enums\HouseholdRole;
+use App\Enums\HouseholdVisibility;
 use App\Enums\TrackingMode;
 use Carbon\CarbonImmutable;
 use Database\Factories\HouseholdFactory;
@@ -28,6 +29,7 @@ use Illuminate\Support\Str;
  * @property string $timezone
  * @property int|null $reminder_lead_days
  * @property TrackingMode $tracking_mode
+ * @property HouseholdVisibility $default_visibility
  * @property CarbonImmutable|null $recorded_since
  * @property CarbonImmutable|null $payments_through
  * @property Carbon|null $created_at
@@ -39,7 +41,7 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, Subscription> $subscriptions
  * @property-read Collection<int, Payment> $payments
  */
-#[Fillable(['name', 'main_currency', 'timezone', 'reminder_lead_days', 'tracking_mode', 'recorded_since', 'payments_through'])]
+#[Fillable(['name', 'main_currency', 'timezone', 'reminder_lead_days', 'tracking_mode', 'recorded_since', 'payments_through', 'default_visibility'])]
 #[Hidden(['data_key'])]
 class Household extends Model implements HoldsWaitingProtectedValues
 {
@@ -53,6 +55,7 @@ class Household extends Model implements HoldsWaitingProtectedValues
      */
     protected $attributes = [
         'tracking_mode' => TrackingMode::Projected,
+        'default_visibility' => HouseholdVisibility::Everyone,
     ];
 
     /**
@@ -77,6 +80,7 @@ class Household extends Model implements HoldsWaitingProtectedValues
         return [
             'name' => ProtectedAttribute::class,
             'tracking_mode' => TrackingMode::class,
+            'default_visibility' => HouseholdVisibility::class,
             'recorded_since' => 'date',
             'payments_through' => 'date',
         ];

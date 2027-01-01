@@ -27,5 +27,7 @@ new #[Title('To confirm')] class extends Component
 <section class="w-full max-w-4xl">
     <x-page-header :title="__('To confirm')" :description="$household->isRecorded() ? __('Confirm what was charged. Each payment is one tap from paid.') : __('Payments you still have to confirm. No new ones are added while you track payments as Projected.')" />
 
+    <x-visibility-note :household="$household" />
+
     <livewire:payments-list :household="$household" />
 </section>

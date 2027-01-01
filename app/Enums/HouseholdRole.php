@@ -34,7 +34,7 @@ enum HouseholdRole: string
             self::Owner => __('Manages the Household and everything in it.'),
             self::Editor => __('Adds and changes every Subscription, but does not manage the Household.'),
             self::Contributor => __('Adds Subscriptions held by their own Member and changes only those.'),
-            self::Viewer => __('Can look at everything, but changes nothing.'),
+            self::Viewer => __('Can look at what the Household shows them, but changes nothing.'),
         };
     }
 
@@ -47,6 +47,26 @@ enum HouseholdRole: string
     public function isPerHousehold(): bool
     {
         return $this === self::Contributor;
+    }
+
+    /**
+     * Whether the role reads every Subscription, Restricted ones included: it holds the permission to see Restricted
+     * Subscriptions (data.read at scope "all", ADR 0002). Such a role is never narrowed by Visibility.
+     */
+    public function seesEveryone(): bool
+    {
+        return in_array(HouseholdPermission::ReadData->named(PermissionScope::All), $this->permissions(), true);
+    }
+
+    /**
+     * Get the roles Visibility narrows, which a Restricted Subscription can be shared with whole: the ones that do not see
+     * everything, in the order roles are listed everywhere.
+     *
+     * @return list<self>
+     */
+    public static function narrowedByVisibility(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $role) => ! $role->seesEveryone()));
     }
 
     /**

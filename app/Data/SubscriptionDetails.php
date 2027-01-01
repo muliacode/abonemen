@@ -13,6 +13,7 @@ use DateTimeImmutable;
  * A null Commitment means no minimum term. A null Category means "none chosen": the Subscription goes to the Household's fallback Category.
  * Trial details make it a Trial: its first payment is the day the free period ends, so that is its next payment date.
  * Tag names are the Tags it should carry, made when the Household has none by that name; null leaves its Tags as they are.
+ * A Visibility choice is who may see it (ChangeVisibility); null leaves it as it is, and a new Subscription follows the Household's default.
  */
 final readonly class SubscriptionDetails
 {
@@ -33,6 +34,7 @@ final readonly class SubscriptionDetails
         public ?Commitment $commitment = null,
         public ?TrialDetails $trial = null,
         public ?array $tagNames = null,
+        public ?VisibilityChoice $visibility = null,
     ) {
         //
     }

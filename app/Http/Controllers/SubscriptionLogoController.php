@@ -11,6 +11,7 @@ use App\Support\Logos\LogoImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -70,6 +71,7 @@ class SubscriptionLogoController extends Controller
 
     private function subscription(Household $household, int $id): Subscription
     {
-        return $household->subscriptions()->findOrFail($id);
+        // One the person may not read answers 404, as one that does not exist does, so the address says nothing about it.
+        return $household->subscriptions()->readableBy(Auth::user(), $household)->findOrFail($id);
     }
 }

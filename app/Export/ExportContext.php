@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Gate;
  *
  * It can only be made through for(), which asks the policy, so no part ever runs for someone who may not export. Parts
  * that list Subscriptions, or anything that hangs off one (a price history, say), start from subscriptions(), the one
- * definition of what the requester may read (Subscription::scopeReadableBy). When Visibility arrives it changes that
- * scope and nothing in an export.
+ * definition of what the requester may read (Subscription::scopeReadableBy), which applies Visibility (ADR 0029): a part
+ * that starts here leaves out what the requester may not see, with no code of its own.
  */
 final readonly class ExportContext
 {

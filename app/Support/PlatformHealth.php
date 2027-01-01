@@ -52,6 +52,8 @@ class PlatformHealth
         'subscriptions' => ['household_id', ['name', 'notes', 'url', 'price_minor']],
         'subscription_prices' => ['household_id', ['price_minor']],
         'subscription_logos' => ['household_id', ['image']],
+        // Only who a Subscription is shared with: no text, so a row costs the flat allowance.
+        'subscription_visibility_grants' => ['household_id', []],
         'payments' => ['household_id', ['amount_minor']],
         'budgets' => ['household_id', ['amount_minor']],
         'invites' => ['household_id', ['email']],

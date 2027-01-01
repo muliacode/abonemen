@@ -39,7 +39,9 @@ class HouseholdBudgets
             return [];
         }
 
-        $subscriptions = Subscription::query()->where('household_id', $household->getKey())->with('prices')->get();
+        // Through the same read scope as everything else (ADR 0029). For anyone who sees a Budget it is every Subscription, or only
+        // what they hold; a role that reads less would get a use made only of what it may see.
+        $subscriptions = Subscription::query()->readableBy($user, $household)->with('prices')->get();
 
         $main = $household->main_currency;
         $currencies = $subscriptions->toBase()->map(fn (Subscription $subscription) => $subscription->priceOn($today)->currency)->push($main)->unique()->values();

@@ -1,7 +1,9 @@
 <?php
 
 use App\Actions\Payments\ChangeTrackingMode;
+use App\Enums\HouseholdVisibility;
 use App\Enums\TrackingMode;
+use App\Enums\Visibility;
 use App\Models\Household;
 use App\Rules\HouseholdSettingRules;
 use App\Support\ContributorRole;
@@ -26,6 +28,11 @@ new class extends Component
     public string $trackingMode = '';
 
     /**
+     * What Subscriptions that follow the Household's default get: visible to everyone, or hidden from Viewers and Contributors.
+     */
+    public string $defaultVisibility = '';
+
+    /**
      * Whether Contributors may delete the Subscriptions they hold. Off until an Owner switches it on.
      */
     public bool $contributorsMayDelete = false;
@@ -45,6 +52,7 @@ new class extends Component
         $this->timezone = $household->timezone;
         $this->reminderLeadDays = $household->reminderLeadDays();
         $this->trackingMode = $household->tracking_mode->value;
+        $this->defaultVisibility = $household->default_visibility->value;
         $this->contributorsMayDelete = app(ContributorRole::class)->mayDelete($household);
     }
 
@@ -58,6 +66,7 @@ new class extends Component
             'timezone' => HouseholdSettingRules::timezone(),
             'reminderLeadDays' => HouseholdSettingRules::reminderLeadDays(),
             'trackingMode' => HouseholdSettingRules::trackingMode(),
+            'defaultVisibility' => HouseholdSettingRules::defaultVisibility(),
         ]);
 
         // One save: the settings and the mode are never half applied.
@@ -66,6 +75,7 @@ new class extends Component
                 'name' => $validated['name'],
                 'main_currency' => $validated['mainCurrency'],
                 'timezone' => $validated['timezone'],
+                'default_visibility' => $validated['defaultVisibility'],
                 // Only a number the Owner actually changed is stored, so saving the name alone keeps following the platform default.
                 ...((int) $validated['reminderLeadDays'] === $this->household->reminderLeadDays() ? [] : ['reminder_lead_days' => (int) $validated['reminderLeadDays']]),
             ]);
@@ -82,6 +92,15 @@ new class extends Component
     public function updated(): void
     {
         $this->status = null;
+    }
+
+    /**
+     * How many Subscriptions follow the Household's default, and so change who sees them when it changes. An Owner reads them all.
+     */
+    #[Computed]
+    public function followingTheDefault(): int
+    {
+        return $this->household->subscriptions()->where('visibility', Visibility::HouseholdDefault)->count();
     }
 
     #[Computed]
@@ -133,6 +152,23 @@ new class extends Component
                         {{ __('Recorded starts today: earlier charges are not added. Switching back to Projected keeps the payments you already confirmed and adds no new ones.') }}
                     </p>
 
+                    <flux:radio.group id="defaultVisibility" wire:model.live="defaultVisibility" :label="__('Who can see Subscriptions by default')" data-test="household-default-visibility">
+                        @foreach (HouseholdVisibility::cases() as $choice)
+                            <flux:radio :value="$choice->value" :label="$choice->label()" :description="$choice->description()" data-test="household-default-visibility-{{ $choice->value }}" />
+                        @endforeach
+                    </flux:radio.group>
+
+                    {{-- Live, so that the note below can say how many Subscriptions a changed choice reaches before it is saved (docs/accessibility.md). --}}
+                    {{-- Said before it is saved, so that a change never surprises: it reaches only the Subscriptions set to "Household default". --}}
+                    <p class="-mt-3 text-sm text-muted" data-test="household-default-visibility-note">
+                        @if ($defaultVisibility !== $household->default_visibility->value)
+                            {{ trans_choice('Saving this changes who can see :count Subscription, the one set to "Household default".|Saving this changes who can see :count Subscriptions, the ones set to "Household default".', $this->followingTheDefault) }}
+                        @else
+                            {{ trans_choice(':count Subscription is set to "Household default" and follows this choice.|:count Subscriptions are set to "Household default" and follow this choice.', $this->followingTheDefault) }}
+                        @endif
+                        {{ __('Owners and Editors always see everything. To keep a Subscription from someone, make them a Contributor.') }}
+                    </p>
+
                     <flux:switch id="contributorsMayDelete" wire:model="contributorsMayDelete" :label="__('Contributors may delete their own subscriptions')" :description="__('Off by default. A Contributor can always change the Subscriptions they hold; this also lets them delete them for good.')" align="left" data-test="household-contributors-may-delete" />
 
                     <div class="flex items-center gap-4">
@@ -160,6 +196,10 @@ new class extends Component
                     <div>
                         <dt class="text-sm text-muted">{{ __('Remind me X days before') }}</dt>
                         <dd class="font-medium">{{ $household->reminderLeadDays() }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-sm text-muted">{{ __('Who can see Subscriptions by default') }}</dt>
+                        <dd class="font-medium" data-test="household-default-visibility-value">{{ $household->default_visibility->label() }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm text-muted">{{ __('How do you track payments?') }}</dt>

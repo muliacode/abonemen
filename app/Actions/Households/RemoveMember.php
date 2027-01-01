@@ -4,6 +4,7 @@ namespace App\Actions\Households;
 
 use App\Exceptions\MemberException;
 use App\Models\Member;
+use App\Models\VisibilityGrant;
 use Illuminate\Support\Facades\DB;
 
 class RemoveMember
@@ -37,6 +38,12 @@ class RemoveMember
             }
 
             $user?->forgetHouseholdRoles($household);
+
+            // What was shared with them here goes with them, so that joining again later does not bring it back.
+            if ($user !== null) {
+                VisibilityGrant::query()->where('household_id', $household->getKey())->where('user_id', $user->getKey())->delete();
+            }
+
             $member->delete();
 
             if ($user?->isCurrentHousehold($household)) {

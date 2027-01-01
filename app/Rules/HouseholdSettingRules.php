@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Enums\HouseholdVisibility;
 use App\Enums\TrackingMode;
 use Illuminate\Validation\Rule;
 use Symfony\Component\Intl\Currencies;
@@ -61,5 +62,15 @@ class HouseholdSettingRules
     public static function trackingMode(): array
     {
         return ['required', Rule::enum(TrackingMode::class)];
+    }
+
+    /**
+     * Get the validation rules for what Subscriptions that follow the Household's default get: who may see them.
+     *
+     * @return array<int, mixed>
+     */
+    public static function defaultVisibility(): array
+    {
+        return ['required', Rule::enum(HouseholdVisibility::class)];
     }
 }

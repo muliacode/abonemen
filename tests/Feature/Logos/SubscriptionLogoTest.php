@@ -183,7 +183,7 @@ class SubscriptionLogoTest extends TestCase
         }
 
         $this->show($user, $own)->assertOk();
-        $this->show($user, $others)->assertForbidden();
+        $this->show($user, $others)->assertNotFound();
     }
 
     public function test_a_guest_is_sent_to_sign_in(): void
