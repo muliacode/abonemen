@@ -278,4 +278,15 @@ class ContributorOnLogosTagsAndPaymentsTest extends TestCase
 
         $this->assertSame(HouseholdRole::Contributor, $this->contributor->fresh()->householdRole($this->household));
     }
+
+    public function test_the_edit_page_does_not_promise_a_contributor_they_can_change_who_holds_it(): void
+    {
+        $url = route('subscriptions.edit', [$this->household, $this->mine->id]);
+
+        $this->actingAs($this->contributor)->get($url)->assertOk()
+            ->assertSee('Change anything except who holds it.')
+            ->assertDontSee('including who holds it');
+
+        $this->actingAs($this->owner)->get($url)->assertOk()->assertSee('Change anything, including who holds it.');
+    }
 }

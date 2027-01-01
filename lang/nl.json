@@ -115,6 +115,7 @@
     "Categories, Tags and payment methods": "Categorieën, labels en betaalmethoden",
     "Category": "Categorie",
     "Change anything, including who holds it.": "Pas alles aan, ook wie het abonnement beheert.",
+    "Change anything except who holds it.": "Pas alles aan, behalve wie het abonnement beheert.",
     "Change it with the DB_ settings in .env. The README explains how.": "Wijzig dit met de DB_-instellingen in .env. De README legt uit hoe.",
     "Character {current} of {total}": "Teken {current} van {total}",
     "Choices for this instance": "Keuzes voor deze instantie",

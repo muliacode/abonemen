@@ -21,7 +21,8 @@ new #[Title('Edit Subscription')] class extends Component
 }; ?>
 
 <section class="w-full max-w-2xl">
-    <x-page-header :title="__('Edit Subscription')" :description="__('Change anything, including who holds it.')" />
+    {{-- Only someone who may hand a Subscription to another Member is told they can. --}}
+    <x-page-header :title="__('Edit Subscription')" :description="Gate::allows('assignHolder', [\App\Models\Subscription::class, $household]) ? __('Change anything, including who holds it.') : __('Change anything except who holds it.')" />
 
     <livewire:subscription-form :household="$household" :subscription="$subscriptionId" />
 </section>

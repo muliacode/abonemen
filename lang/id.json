@@ -115,6 +115,7 @@
     "Categories, Tags and payment methods": "Kategori, tag, dan metode pembayaran",
     "Category": "Kategori",
     "Change anything, including who holds it.": "Ubah apa saja, termasuk siapa pemegangnya.",
+    "Change anything except who holds it.": "Ubah apa saja, kecuali siapa pemegangnya.",
     "Change it with the DB_ settings in .env. The README explains how.": "Ubah dengan pengaturan DB_ di .env. README menjelaskan caranya.",
     "Character {current} of {total}": "Karakter {current} dari {total}",
     "Choices for this instance": "Pilihan untuk instans ini",
