@@ -115,7 +115,7 @@
     "Categories, Tags and payment methods": "Kategorien, Stichworte und Zahlungsarten",
     "Category": "Kategorie",
     "Change anything, including who holds it.": "Ändern Sie alles, auch wer es verwaltet.",
-    "Change anything except who holds it.": "Ändern Sie alles außer, wer es verwaltet.",
+    "Change anything except who holds it.": "Ändern Sie alles, nur nicht wer es verwaltet.",
     "Change it with the DB_ settings in .env. The README explains how.": "Ändern Sie es mit den DB_-Einstellungen in der .env-Datei. Die README erklärt, wie.",
     "Character {current} of {total}": "Zeichen {current} von {total}",
     "Choices for this instance": "Entscheidungen für diese Instanz",
