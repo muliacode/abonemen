@@ -41,7 +41,7 @@ class BudgetAccessTest extends TestCase
         $this->people = [
             'owner' => $this->owner,
             'editor' => $this->userWith(HouseholdRole::Editor),
-            'contributor' => $this->contributor(),
+            'contributor' => $this->userWith(HouseholdRole::Contributor),
             'viewer' => $this->userWith(HouseholdRole::Viewer),
             // The Viewer whose Member has a Budget, and another Viewer whose Member has none.
             'member viewer' => $member = $this->userWith(HouseholdRole::Viewer),
@@ -229,6 +229,25 @@ class BudgetAccessTest extends TestCase
         $this->assertSame(3, Budget::count());
         $this->assertSame(100_00, $this->whole->fresh()->amount_minor);
         $this->assertSame(30_00, $this->forMember->fresh()->amount_minor);
+    }
+
+    public function test_a_contributor_sees_their_own_members_budget_and_may_not_change_it(): void
+    {
+        $contributor = $this->userWith(HouseholdRole::Contributor);
+        $mine = $this->budget(15_00, $this->memberOf($contributor));
+
+        $this->assertTrue(Gate::forUser($contributor)->allows('view', $mine));
+        $this->assertFalse(Gate::forUser($contributor)->allows('view', $this->forMember));
+        $this->assertFalse(Gate::forUser($contributor)->allows('update', $mine));
+        $this->assertFalse(Gate::forUser($contributor)->allows('delete', $mine));
+        $this->assertFalse(Gate::forUser($contributor)->allows('create', [Budget::class, $this->household]));
+
+        $page = Livewire::actingAs($contributor)->test('pages::households.budgets', ['household' => $this->household]);
+        $this->assertSame([$mine->id], array_map(fn ($figures) => $figures->budget->id, $page->instance()->figures));
+
+        Livewire::actingAs($contributor)->test('pages::households.budgets', ['household' => $this->household])->call('edit', $mine->id)->assertForbidden();
+        Livewire::actingAs($contributor)->test('pages::households.budgets', ['household' => $this->household])->call('edit', $this->forMember->id)->assertStatus(404);
+        $this->assertSame(15_00, $mine->fresh()->amount_minor);
     }
 
     public function test_a_members_user_cannot_change_or_delete_the_budget_they_see_even_by_forging_a_call(): void
