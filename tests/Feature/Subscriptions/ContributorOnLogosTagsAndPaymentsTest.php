@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\ContributorRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Concerns\BuildsSubscriptions;
@@ -46,7 +47,7 @@ class ContributorOnLogosTagsAndPaymentsTest extends TestCase
         $this->theirs = $this->subscription(['name' => 'Theirs']);
     }
 
-    private function upload(Subscription $subscription, string $content): \Illuminate\Testing\TestResponse
+    private function upload(Subscription $subscription, string $content): TestResponse
     {
         return $this->actingAs($this->contributor)->post(
             route('subscriptions.logo.store', [$this->household, $subscription->id]),
