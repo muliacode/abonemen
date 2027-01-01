@@ -28,11 +28,11 @@ composer dev
 
 ### Creating the first Instance Admin
 
-A new instance has nobody who can run it, and registration is closed. Open `/setup`, enter the **setup token** (`ABONEMEN_SETUP_TOKEN` in your `.env`), the name, email address and password of the first Instance Admin, and two choices: whether the Instance Admin section requires a second factor (on, recommended) and whether anyone can register (off). That person is signed in, gets a Household of their own like anyone who registers, and `/setup` disappears for good: once an Instance Admin exists it answers 404, and it does not exist at all while no token is configured. Make a token with `php artisan setup-token:generate --write`.
+A new instance has nobody who can run it, and registration is closed. Open `/setup`, enter the **setup token** (`ABONEMEN_SETUP_TOKEN` in your `.env`), the name, email address and password of the first Instance Admin, and two choices: whether the Instance Admin section requires a second factor (on, recommended) and whether anyone can register (off). If the instance has no master key yet, setup makes one and saves it in `.env`. That person is signed in, gets a Household of their own like anyone who registers, and is taken straight to one more step that cannot be skipped: backing up the **recovery key** (see below). Then `/setup` disappears for good: once an Instance Admin exists it answers 404, and it does not exist at all while no token is configured. Make a token with `php artisan setup-token:generate --write`.
 
 ### The Instance Admin section
 
-An Instance Admin runs the instance. The section has seven pages: **Households** (how many there are, with each one's creation date, number of Users and a rounded size; nothing about what is inside), **Platform health** (totals of Households, Users, Subscriptions, database size and failed jobs, refreshed every few minutes, and never a count of one Household's Subscriptions or Members, [ADR 0027](docs/adr/0027-platform-health-is-aggregates-only-and-coarse.md)), **Users** (find one by their exact email address, make or remove Instance Admins, create a User, make a reset link), **General** (registration, the second factor requirement, how forgotten passwords are handled and the defaults for new Households), **Connections**, **Email** and **Server**. An Instance Admin cannot read anything inside a Household, and being one gives no access to any of them ([ADR 0003](docs/adr/0003-instance-admin-boundary-is-policy-not-cryptography.md)).
+An Instance Admin runs the instance. The section has eight pages: **Households** (how many there are, with each one's creation date, number of Users and a rounded size; nothing about what is inside), **Platform health** (totals of Households, Users, Subscriptions, database size and failed jobs, refreshed every few minutes, and never a count of one Household's Subscriptions or Members, [ADR 0027](docs/adr/0027-platform-health-is-aggregates-only-and-coarse.md)), **Users** (find one by their exact email address, make or remove Instance Admins, create a User, make a reset link), **General** (registration, the second factor requirement, how forgotten passwords are handled and the defaults for new Households), **Connections**, **Email**, **Keys** (whether the master key and the recovery key are set, and where the recovery key is made or replaced) and **Server**. An Instance Admin cannot read anything inside a Household, and being one gives no access to any of them ([ADR 0003](docs/adr/0003-instance-admin-boundary-is-policy-not-cryptography.md)).
 
 - The section lives under `/instance`. Set `ABONEMEN_ADMIN_PATH` to put it somewhere else; the app refuses to start if the path would hide a page it already has. The path is a first line of quiet, not a lock: to everyone who is not an Instance Admin it answers 404, and the real protection is signing in plus a second factor.
 - An Instance Admin confirms their password to enter it, as for Settings > Security (once, then not again for a few hours: `AUTH_PASSWORD_TIMEOUT`), and enters only after setting up two-factor authentication or a passkey under Settings > Security, unless the instance chose not to require it (General). Turning that requirement off asks for your password; it is your own security decision.
@@ -45,15 +45,43 @@ An Instance Admin runs the instance. The section has seven pages: **Households**
 - Registration is closed by default. Until an Instance Admin opens it, `/register` explains that it is closed and the sign-up links are hidden. When it is open, a new User gets a Household of their own, with them as Owner.
 - The last Instance Admin cannot be removed, and cannot delete their own account.
 
-### The master key
+### Your keys: the master key and the recovery key
 
-Abonemen stores names and email addresses encrypted. The keys that protect them are themselves protected by one **master key**, which lives in your `.env` file as `ABONEMEN_MASTER_KEY` and nowhere else.
+Abonemen stores names, email addresses and everything a Household enters encrypted. Two keys stand behind that, and **as the Instance Admin you are responsible for both**. Nobody, including the people who wrote Abonemen, can get your data back if both are lost.
 
-- **Back it up.** Copy the value somewhere safe, apart from the database and its backups. If the key is lost, the data it protects cannot be read by anyone, including you.
-- **Keep it apart from the database.** Whoever has both the database and the master key can read everything.
-- **Never replace it on a database that holds data.** A different key makes the existing data unreadable, and the app stops with a clear error instead of showing garbage. `php artisan master-key:generate --write` therefore leaves an existing key alone.
+- The **master key** lives in your `.env` file as `ABONEMEN_MASTER_KEY` and nowhere else. It unlocks every Household's data.
+- The **recovery key** gets the master key back if that file is lost. It is shown once, when you set up the instance, and Abonemen does not keep it. **Setup cannot be finished until you have backed it up**: you save it (or download it as a text file) and type three of its groups back to show that you can read your copy.
 
-To make a key by hand, for example for a server's environment settings, run `php artisan master-key:generate` and copy the line it prints into `ABONEMEN_MASTER_KEY`. The app refuses to protect or read data without a valid key, and tells you how to make one.
+What to do with them:
+
+- **Keep a copy of the master key** somewhere safe, apart from the database and its backups. Whoever has both the database and the master key can read everything.
+- **Keep the recovery key somewhere else again**, such as a password manager or paper at home, apart from the server and from database backups. Anyone who has it and a copy of the database can read everything, so do not share it.
+- **Never replace the master key on a database that holds data** by hand. A different key makes the existing data unreadable, and the app stops with a clear error instead of showing garbage. `php artisan master-key:generate --write` therefore leaves an existing key alone, refuses to make a key for a database that already holds data, and the first-run setup does the same.
+
+To make a key by hand, for example for a server's environment settings, run `php artisan master-key:generate` and copy the line it prints into `ABONEMEN_MASTER_KEY`. On a new install you do not need to: setup makes the master key when there is none. The app refuses to protect or read data without a valid key, and tells you how to make one. If the key in `.env` is not the one the install was made with, signing in and registering say "the master key does not match" rather than "the password is wrong".
+
+The **Keys** page in the Instance Admin section shows whether each key is set (never the keys themselves), and is where an instance that was installed before recovery keys existed makes its recovery key, without downtime, and where any recovery key is replaced. Until then the General page shows "Recovery key: not set up".
+
+#### If the master key is lost
+
+Run `php artisan master-key:recover --write` on the server. It asks for your recovery key (typed, not shown) and puts the master key back in `.env`; without `--write` it prints the key for you to place yourself. It does nothing when the master key in the environment already works. If you think the key may have been seen by someone else, change it next.
+
+#### Changing the master key
+
+Make a fresh backup of the database and a copy of the current master key first, then:
+
+```bash
+php artisan master-key:rotate --dry-run                       # checks it can be done, changes nothing
+php artisan master-key:rotate --backup-confirmed --write      # wraps every key again under a new master key
+```
+
+Rotation wraps the Household keys, the keys for sign-in data and the key check under the new master key in one database transaction, so it is all or nothing: if anything fails, nothing is changed and the old key keeps working. No data is re-encrypted, so it takes seconds. The app is in maintenance mode while it runs. `--write` saves the new key in `.env`; without it the new key is printed once for you to place, and the app stays in maintenance mode until you have (`php artisan up`). Restart any queue worker afterwards so that it reads the new key. Your recovery key keeps working: it is not changed by rotating the master key. Rotation does not make a copy of the database that leaked together with the old master key unreadable; it protects a key that was held or backed up carelessly. The application key (`APP_KEY`) is separate and is not changed.
+
+#### Changing the recovery key
+
+Make a new one on the Keys page, or with `php artisan recovery-key:rotate`. The old one keeps working until you have typed three groups of the new one back, and then stops working. Do this when the recovery key may have been seen by someone else, or when your copy is lost while the master key still works.
+
+The design and what each key can and cannot do is in [ADR 0030](docs/adr/0030-the-recovery-key-only-gives-the-master-key-back-and-the-master-key-only-wraps-other-keys.md).
 
 ### Sessions and mail in development
 

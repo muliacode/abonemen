@@ -5,8 +5,10 @@ namespace App\Actions\Fortify;
 use App\Actions\Households\CreateStarterHousehold;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Exceptions\ProtectionException;
 use App\Models\Invite;
 use App\Models\User;
+use App\Support\KeyRing;
 use App\Support\PlatformSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -28,6 +30,13 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        // An account made under the wrong master key could never be read afterwards.
+        try {
+            app(KeyRing::class)->assertMatchesInstall();
+        } catch (ProtectionException $e) {
+            throw $e->asValidation('email');
+        }
+
         // An Invite that can still be used lets its own address register while registration is closed (ADR 0008).
         $token = $input['invite'] ?? null;
         $invite = is_string($token) && $token !== '' ? Invite::findPendingByToken($token) : null;

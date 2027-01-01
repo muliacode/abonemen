@@ -21,6 +21,7 @@ Route::prefix(config('abonemen.admin_path'))
         Route::livewire('users', 'pages::admin.users')->name('instance.users');
         Route::livewire('general', 'pages::admin.general')->name('instance.general');
         Route::livewire('connections', 'pages::admin.connections')->name('instance.connections');
+        Route::livewire('keys', 'pages::admin.keys')->name('instance.keys');
         Route::livewire('email', 'pages::admin.email')->name('instance.email');
         Route::livewire('server', 'pages::admin.server')->name('instance.server');
     });

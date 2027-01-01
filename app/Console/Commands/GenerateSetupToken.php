@@ -36,6 +36,12 @@ class GenerateSetupToken extends Command
             return self::FAILURE;
         }
 
+        if ($problem === 'unwritable') {
+            $this->components->error("The .env file at {$this->laravel->environmentFilePath()} cannot be written.");
+
+            return self::FAILURE;
+        }
+
         if ($problem === 'set') {
             $this->components->info('A setup token is already set and was left unchanged.');
 

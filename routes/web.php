@@ -2,16 +2,25 @@
 
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\OidcController;
+use App\Http\Controllers\RecoveryKeyController;
 use App\Http\Controllers\ResetLinkController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SubscriptionLogoController;
 use App\Http\Middleware\EnsureHouseholdMembership;
+use App\Http\Middleware\EnsureInstanceAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
 Route::get('setup', [SetupController::class, 'show'])->name('setup');
 Route::post('setup', [SetupController::class, 'store'])->name('setup.store');
+
+// The recovery key a new install must back up before its Instance Admin can go on (ADR 0029). It sits outside the
+// Instance Admin section because the section asks for a second factor, which this person has not set up yet.
+Route::middleware(['auth', EnsureInstanceAdmin::class])->group(function () {
+    Route::get('setup/recovery-key', [RecoveryKeyController::class, 'show'])->name('setup.recovery-key');
+    Route::get('recovery-key/download', [RecoveryKeyController::class, 'download'])->name('recovery-key.download');
+});
 
 // The link in an Invite. Anyone holding it can open it, so it is throttled and answers every unusable link alike.
 Route::prefix('invites/{token}')->middleware('throttle:invites')->group(function () {

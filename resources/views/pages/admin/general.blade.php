@@ -105,6 +105,14 @@ new #[Title('General')] class extends Component {
 
     <x-admin-nav />
 
+    @unless (app(\App\Support\KeyCustody::class)->hasRecoveryKey())
+        {{-- Quiet on purpose: an existing install is not blocked, but it is told once more where to look. --}}
+        <p class="mb-8 flex max-w-xl items-center gap-2 text-warning" data-test="recovery-key-warning">
+            <flux:icon name="exclamation-triangle" variant="mini" class="shrink-0" />
+            <span>{{ __('Recovery key: not set up.') }} <flux:link :href="route('instance.keys')" wire:navigate>{{ __('Set it up') }}</flux:link></span>
+        </p>
+    @endunless
+
     <form wire:submit="save" class="flex max-w-xl flex-col gap-10">
         <x-error-summary />
 

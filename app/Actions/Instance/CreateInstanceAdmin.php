@@ -7,6 +7,8 @@ use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Enums\Locale;
 use App\Models\User;
+use App\Support\KeyCustody;
+use App\Support\KeyRing;
 use App\Support\PlatformSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -15,7 +17,7 @@ class CreateInstanceAdmin
 {
     use PasswordValidationRules, ProfileValidationRules;
 
-    public function __construct(private CreateStarterHousehold $createStarterHousehold, private PlatformSettings $settings)
+    public function __construct(private CreateStarterHousehold $createStarterHousehold, private PlatformSettings $settings, private KeyCustody $custody, private KeyRing $ring)
     {
         //
     }
@@ -49,6 +51,11 @@ class CreateInstanceAdmin
             if (User::where('is_instance_admin', true)->lockForUpdate()->exists()) {
                 return null;
             }
+
+            // The key check and the platform keys are stored with the first data, and the recovery key must be backed up
+            // before this Instance Admin can do anything else (ADR 0030).
+            $this->custody->provision($this->ring->masterKey());
+            $this->custody->requireRecoveryKey();
 
             $admin = new User([
                 'name' => $input['name'],

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Instance\CreateInstanceAdmin;
+use App\Actions\Instance\EnsureMasterKey;
+use App\Exceptions\ProtectionException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,14 +13,17 @@ use Illuminate\Validation\ValidationException;
 
 class SetupController extends Controller
 {
-    public function show(): View
+    public function show(EnsureMasterKey $masterKey): View
     {
         $this->abortUnlessOpen();
 
-        return view('pages::setup');
+        return view('pages::setup', [
+            'masterKeyWillBeMade' => $masterKey->willMakeOne(),
+            'masterKeyProblem' => $masterKey->problem()?->getMessage(),
+        ]);
     }
 
-    public function store(Request $request, CreateInstanceAdmin $createInstanceAdmin): RedirectResponse
+    public function store(Request $request, CreateInstanceAdmin $createInstanceAdmin, EnsureMasterKey $masterKey): RedirectResponse
     {
         $expected = $this->abortUnlessOpen();
 
@@ -28,13 +33,20 @@ class SetupController extends Controller
             throw ValidationException::withMessages(['token' => __('That is not the setup token.')]);
         }
 
+        try {
+            $masterKey->handle();
+        } catch (ProtectionException $e) {
+            throw $e->asValidation('master_key');
+        }
+
         $admin = $createInstanceAdmin->handle($request->all());
 
         abort_if($admin === null, 404);
 
         Auth::login($admin);
 
-        return redirect()->to($admin->homeUrl());
+        // The recovery key comes before anything else: it cannot be skipped (ADR 0030).
+        return redirect()->route('setup.recovery-key');
     }
 
     /**

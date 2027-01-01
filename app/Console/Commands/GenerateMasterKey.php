@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Console\Concerns\WritesEnvironmentSetting;
+use App\Support\EnvironmentFile;
+use App\Support\KeyCustody;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -18,7 +20,7 @@ class GenerateMasterKey extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(KeyCustody $custody): int
     {
         $key = 'base64:'.base64_encode(random_bytes(32));
 
@@ -28,10 +30,23 @@ class GenerateMasterKey extends Command
             return self::SUCCESS;
         }
 
+        // A new key for a database that holds data would make all of it unreadable, so it is refused, not done quietly.
+        if (! $this->option('force') && ! (new EnvironmentFile($this->laravel->environmentFilePath()))->has(self::SETTING) && $custody->protectedDataExists()) {
+            $this->components->error('This database already holds protected data, and a new master key would make all of it unreadable, so none was made. If the original key is lost, get it back with "php artisan master-key:recover" and your recovery key. Use --force only if you mean to start over.');
+
+            return self::FAILURE;
+        }
+
         $problem = $this->saveSetting(self::SETTING, $key, (bool) $this->option('force'));
 
         if ($problem === 'missing') {
             $this->components->error("There is no .env file at {$this->laravel->environmentFilePath()}. Copy .env.example to .env first.");
+
+            return self::FAILURE;
+        }
+
+        if ($problem === 'unwritable') {
+            $this->components->error("The .env file at {$this->laravel->environmentFilePath()} cannot be written.");
 
             return self::FAILURE;
         }

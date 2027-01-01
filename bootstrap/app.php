@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\RequireRecoveryKeyBackup;
 use App\Http\Middleware\RequireSecondFactorForEveryone;
 use App\Http\Middleware\SetHouseholdUrlDefaults;
 use App\Http\Middleware\SetLocale;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             SetHouseholdUrlDefaults::class,
             RequireSecondFactorForEveryone::class,
+            RequireRecoveryKeyBackup::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
