@@ -35,6 +35,7 @@ class RawDatabaseTest extends TestCase
 
         $sanne = User::whereEmail('sanne.visser@example.com')->sole();
 
+        $this->emailIsSetUp();
         $this->post(route('password.email'), ['email' => 'sanne.visser@example.com']);
 
         Livewire::test('create-household-modal')

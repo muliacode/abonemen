@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\OidcController;
+use App\Http\Controllers\ResetLinkController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SubscriptionLogoController;
 use App\Http\Middleware\EnsureHouseholdMembership;
@@ -23,6 +24,13 @@ Route::prefix('invites/{token}')->middleware('throttle:invites')->group(function
 Route::prefix('auth/oidc')->middleware(['guest', 'throttle:oidc'])->group(function () {
     Route::get('redirect', [OidcController::class, 'redirect'])->name('oidc.redirect');
     Route::get('callback', [OidcController::class, 'callback'])->name('oidc.callback');
+});
+
+// The link an Instance Admin hands over to a User who cannot sign in (ADR 0025). Anyone holding it can open it, so it is
+// throttled and answers every unusable link alike.
+Route::prefix('reset-link/{token}')->middleware('throttle:reset-link')->group(function () {
+    Route::get('/', [ResetLinkController::class, 'show'])->name('reset-link.show');
+    Route::post('/', [ResetLinkController::class, 'update'])->name('reset-link.update');
 });
 
 Route::prefix('{current_household}')

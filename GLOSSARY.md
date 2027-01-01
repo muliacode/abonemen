@@ -53,6 +53,12 @@ The Household role that can only read.
 **Invite**:
 How a User joins a Household: an Owner invites one email address, choosing the role and the Member it links to (an unlinked one or a new one). It is a single-use link that expires after 7 days and can be revoked. Only the person with that email address can accept it, and they cannot choose their own Member. It works even while registration is closed, for that address alone.
 
+**Password reset mode**:
+How a forgotten password is handled, chosen by the Instance Admin: by email (only while email reaches people) or by asking the instance operator, in which case the public page sends nothing and reveals nothing. (ADR 0025)
+
+**Reset link**:
+A single-use link an Instance Admin makes for a User, found by exact email, and hands over outside the app, whatever the password reset mode is. It lets its holder choose a new password, expires after an hour, is shown once, is replaced by a newer link, and stops when the User's password or email changes. Each making and use is logged without secrets. It signs nobody in and does not lower the second factor. (ADR 0025)
+
 ### Subscriptions
 
 **Subscription**:

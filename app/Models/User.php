@@ -65,6 +65,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     use HasFactory, HasHouseholds, Localizable, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
+     * A reset link an Instance Admin made stops working when the User's password or email changes, however it changed.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (self $user) {
+            if ($user->wasChanged('password') || $user->wasChanged('email_index')) {
+                ResetLink::endPendingFor($user, 'changed');
+            }
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

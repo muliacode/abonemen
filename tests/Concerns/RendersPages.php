@@ -4,6 +4,7 @@ namespace Tests\Concerns;
 
 use App\Actions\Households\CreatedInvite;
 use App\Actions\Households\CreateInvite;
+use App\Actions\Instance\CreateResetLink;
 use App\Enums\HouseholdRole;
 use App\Enums\TrackingMode;
 use App\Models\Payment;
@@ -28,7 +29,7 @@ trait RendersPages
     {
         return array_combine(
             $names = [
-                'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'reset password', 'two-factor challenge',
+                'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'forgot password asking the operator', 'reset password', 'reset link', 'reset link unusable', 'two-factor challenge',
                 'verify email', 'confirm password', 'dashboard', 'to confirm', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
                 'households', 'household settings', 'household connections', 'household members', 'household categories', 'household budgets', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance health', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
             ],
@@ -42,7 +43,7 @@ trait RendersPages
     private function render(string $page): DOMXPath
     {
         // A link that cannot be used answers 404 on purpose, and that page is still a page.
-        return $this->parse($this->visit($page)->assertStatus($page === 'invite unusable' ? 404 : 200)->getContent());
+        return $this->parse($this->visit($page)->assertStatus(in_array($page, ['invite unusable', 'reset link unusable'], true) ? 404 : 200)->getContent());
     }
 
     /**
@@ -69,7 +70,10 @@ trait RendersPages
             'register' => $this->openingRegistration(fn () => $this->get(route('register'))),
             'registration closed' => $this->get(route('register')),
             'setup' => $this->openingSetup(fn () => $this->get(route('setup'))),
-            'forgot password' => $this->get(route('password.request')),
+            'forgot password' => $this->withEmailSetUp(fn () => $this->get(route('password.request'))),
+            'forgot password asking the operator' => $this->get(route('password.request')),
+            'reset link' => $this->get(app(CreateResetLink::class)->handle(User::factory()->instanceAdmin()->create(), $user)->url()),
+            'reset link unusable' => $this->get(route('reset-link.show', 'not-a-token')),
             'reset password' => $this->get(route('password.reset', ['token' => 'a-token'])),
             'two-factor challenge' => $this->twoFactorChallenge(),
             'verify email' => $this->actingAs(User::factory()->unverified()->create())->get(route('verification.notice')),
@@ -128,6 +132,13 @@ trait RendersPages
     private function inviteTo(User $owner): CreatedInvite
     {
         return app(CreateInvite::class)->handle($owner->currentHousehold, $owner, 'invited@example.com', HouseholdRole::Viewer);
+    }
+
+    private function withEmailSetUp(callable $visit): TestResponse
+    {
+        $this->emailIsSetUp();
+
+        return $visit();
     }
 
     private function openingRegistration(callable $visit): TestResponse

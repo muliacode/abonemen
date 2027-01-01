@@ -1,9 +1,12 @@
 <?php
 
 use App\Actions\Instance\ChangeInstanceAdmin;
+use App\Actions\Instance\CreateResetLink;
 use App\Concerns\ProfileValidationRules;
+use App\Exceptions\ResetLinkException;
+use App\Models\ResetLink;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -32,12 +35,18 @@ new #[Title('Users')] class extends Component {
     public ?string $createdPassword = null;
 
     /**
+     * The reset link an admin just made, to hand over. It is shown once: only a hash of it is stored.
+     */
+    public ?string $resetLinkUrl = null;
+
+    /**
      * Look a User up by the exact email address. A part of an address finds nobody.
      */
     public function find(): void
     {
         $this->resetErrorBag();
         $this->createdPassword = null;
+        $this->resetLinkUrl = null;
 
         $this->userId = User::whereEmail(trim($this->email))->value('id');
         $this->searched = true;
@@ -47,6 +56,37 @@ new #[Title('Users')] class extends Component {
     public function user(): ?User
     {
         return $this->userId ? User::find($this->userId) : null;
+    }
+
+    /**
+     * The latest reset links, for the audit record: who made each, for whom, when, and whether it was used.
+     *
+     * @return Collection<int, ResetLink>
+     */
+    #[Computed]
+    public function resetLinks(): Collection
+    {
+        return ResetLink::with(['user', 'createdBy'])->latest('id')->limit(20)->get();
+    }
+
+    /**
+     * Make a single-use link for the User found, to hand over outside the app. The admin learns no password and gets no
+     * access: the link only lets its holder choose one (ADR 0025).
+     */
+    public function createResetLink(CreateResetLink $create): void
+    {
+        $this->resetErrorBag();
+        $this->resetLinkUrl = null;
+
+        if (! $this->user) {
+            return;
+        }
+
+        try {
+            $this->resetLinkUrl = $create->handle(auth()->user(), $this->user)->url();
+        } catch (ResetLinkException $exception) {
+            $this->addError('resetLink', $exception->userMessage());
+        }
     }
 
     public function makeAdmin(ChangeInstanceAdmin $change): void
@@ -131,6 +171,22 @@ new #[Title('Users')] class extends Component {
                                 <flux:button wire:click="makeAdmin" data-test="make-admin-button">{{ __('Make Instance Admin') }}</flux:button>
                             @endif
                         </div>
+
+                        <div class="mt-8" data-test="reset-link-section">
+                            <h3 class="font-semibold">{{ __('Forgotten password') }}</h3>
+                            <p class="mt-1 text-muted">{{ __('Create a link that lets this User choose a new password. It works once and for one hour. Hand it over yourself. You do not see or set their password.') }}</p>
+
+                            <div class="mt-3">
+                                <flux:button id="resetLink" wire:click="createResetLink" data-test="create-reset-link-button">{{ __('Create a reset link') }}</flux:button>
+                            </div>
+
+                            <div role="status" data-test="reset-link">
+                                @if ($resetLinkUrl)
+                                    <p class="mt-4">{{ __('Copy this link and hand it over now. It is not shown again, and a newer link replaces it.') }}</p>
+                                    <flux:input class="mt-2" :label="__('Reset link')" :value="$resetLinkUrl" readonly copyable data-test="reset-link-value" />
+                                @endif
+                            </div>
+                        </div>
                     @else
                         <p>{{ __('There is no User with that email address.') }}</p>
                     @endif
@@ -158,4 +214,49 @@ new #[Title('Users')] class extends Component {
             </form>
         </div>
     </div>
+
+    <section class="mt-12" aria-labelledby="reset-links-heading" data-test="reset-links">
+        <h2 id="reset-links-heading" class="text-lg font-semibold">{{ __('Reset links') }}</h2>
+        <p class="mt-1 text-muted">{{ __('Every link made and every use, newest first. It holds no links and no passwords.') }}</p>
+
+        @if ($this->resetLinks->isEmpty())
+            <p class="mt-4">{{ __('No reset links were made yet.') }}</p>
+        @else
+            @php($formats = auth()->user()->formats())
+
+            <div class="mt-4 overflow-x-auto rounded-xl border border-zinc-300 bg-surface">
+                <table class="w-full text-start">
+                    <caption class="sr-only">{{ __('The latest reset links, newest first') }}</caption>
+
+                    <thead class="border-b border-zinc-300 text-sm text-muted">
+                        <tr>
+                            <th scope="col" class="p-4 text-start font-normal">{{ __('Made') }}</th>
+                            <th scope="col" class="p-4 text-start font-normal">{{ __('Made by') }}</th>
+                            <th scope="col" class="p-4 text-start font-normal">{{ __('For') }}</th>
+                            <th scope="col" class="p-4 text-start font-normal">{{ __('Status') }}</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-zinc-300">
+                        @foreach ($this->resetLinks as $link)
+                            <tr wire:key="reset-link-{{ $link->id }}" data-test="reset-link-row">
+                                <th scope="row" class="p-4 text-start font-medium tabular-nums">
+                                    {{ $formats->date($link->created_at) }}
+                                    <span class="block text-sm font-normal text-muted">{{ $formats->time($link->created_at) }}</span>
+                                </th>
+                                <td class="p-4">{{ $link->createdBy?->name ?? __('A removed User') }}</td>
+                                <td class="p-4">{{ $link->user?->name ?? __('A removed User') }}</td>
+                                <td class="p-4">
+                                    {{ $link->status()->label() }}
+                                    @if ($link->used_at)
+                                        <span class="block text-sm text-muted">{{ $formats->date($link->used_at) }}, {{ $formats->time($link->used_at) }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
 </section>

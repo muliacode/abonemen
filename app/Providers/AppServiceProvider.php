@@ -52,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
         // Signing in through the provider starts a round trip to another site, so each address gets a few a minute.
         RateLimiter::for('oidc', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
 
+        // A reset link can be opened by anyone who holds it, so guessing at links is slowed down.
+        RateLimiter::for('reset-link', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
         // An export reads and decrypts a whole Household, so each User gets a few a minute.
         RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
 
