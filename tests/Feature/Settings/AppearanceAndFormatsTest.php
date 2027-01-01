@@ -193,6 +193,6 @@ class AppearanceAndFormatsTest extends TestCase
         $html = $this->get(route('login'))->getContent();
 
         $this->assertDoesNotMatchRegularExpression('/<html[^>]*class="[^"]*dark/', $html);
-        $this->assertStringNotContainsString('Storage is blocked', $html, 'Only a signed-in User gets the script that keeps the browser equal to their saved theme.');
+        $this->assertStringContainsString('data-theme-sync="system"', $html, 'What a User who signed out left in the browser is cleared.');
     }
 }

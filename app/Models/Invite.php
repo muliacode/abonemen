@@ -113,11 +113,12 @@ class Invite extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * The last day the link works, in the Household's time zone and the current language.
+     * The last day the link works, in the Household's time zone, written in the given formats or else those of whoever
+     * is reading now. An email to someone with no account passes their language's own.
      */
-    public function lastDay(): string
+    public function lastDay(?Formats $formats = null): string
     {
-        return Formats::current()->date($this->expires_at->copy()->setTimezone($this->household->timezone));
+        return ($formats ?? Formats::current())->date($this->expires_at->copy()->setTimezone($this->household->timezone));
     }
 
     /**

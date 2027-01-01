@@ -158,7 +158,7 @@ new #[Title('Dashboard')] class extends Component
                                 <div class="sm:text-end">
                                     <p class="font-medium tabular-nums">{{ $payment->price->format($formats) }} {{ $payment->subscription->cycle()->label() }}</p>
                                     <p class="text-sm text-muted">
-                                        {{ $payment->subscription->renews_automatically ? '' : __('Renew by').': ' }}<time datetime="{{ $payment->date->format('Y-m-d') }}">{{ $payment->date->isoFormat($payment->date->year === $today->year ? 'dddd D MMMM' : 'dddd D MMMM YYYY') }}</time>@if ($payment->date->format('Y-m-d') === $today->format('Y-m-d')) · {{ __('today') }}@endif
+                                        {{ $payment->subscription->renews_automatically ? '' : __('Renew by').': ' }}<time datetime="{{ $payment->date->format('Y-m-d') }}">{{ $formats->date($payment->date, withYear: $payment->date->year !== $today->year, weekday: true) }}</time>@if ($payment->date->format('Y-m-d') === $today->format('Y-m-d')) · {{ __('today') }}@endif
                                     </p>
                                 </div>
                             </li>

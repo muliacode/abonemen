@@ -5,6 +5,7 @@ namespace Tests\Feature\Localisation;
 use App\Actions\Reminders\SendReminders;
 use App\Enums\Connection;
 use App\Enums\HouseholdRole;
+use App\Mail\InvitationMail;
 use App\Models\User;
 use App\Support\Connections;
 use Carbon\CarbonImmutable;
@@ -158,5 +159,8 @@ class FormatsEverywhereTest extends TestCase
 
         $this->actingAs($user);
         $this->assertSame('2027-03-20', $invite->fresh()->lastDay());
+
+        // An email goes to someone with no account: it reads in the language's own habits, not the sender's choices.
+        $this->assertStringContainsString('20 March 2027', (new InvitationMail($invite->fresh(), 'https://example.test/invite'))->render());
     }
 }

@@ -130,6 +130,9 @@ final readonly class Formats
         return CarbonImmutable::parse($day->value)->settings(['locale' => $this->locale])->isoFormat('dddd');
     }
 
+    /**
+     * Get the moment as an immutable date that names its months and days in the reader's language.
+     */
     private function in(DateTimeInterface $date): CarbonImmutable
     {
         return CarbonImmutable::instance($date)->settings(['locale' => $this->locale]);

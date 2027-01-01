@@ -5,6 +5,7 @@ use App\Models\Household;
 use App\Models\Subscription;
 use App\Models\SubscriptionPrice;
 use App\Rules\SubscriptionRules;
+use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -84,11 +85,12 @@ new class extends Component {
         $today = $this->today();
         $current = $subscription->priceHistory()->pointOn($today)->id;
         $first = $subscription->prices->first()?->id;
+        $formats = Formats::current();
 
         return $subscription->prices->map(fn (SubscriptionPrice $step) => [
             'id' => $step->id,
-            'from' => \App\ValueObjects\Formats::current()->date($step->effective_from),
-            'price' => $step->price()->format(\App\ValueObjects\Formats::current()),
+            'from' => $formats->date($step->effective_from),
+            'price' => $step->price()->format($formats),
             'standing' => $step->id === $current ? 'now' : ($step->effective_from->format('Y-m-d') > $today->format('Y-m-d') ? 'planned' : 'earlier'),
             'first' => $step->id === $first,
         ])->reverse()->values();

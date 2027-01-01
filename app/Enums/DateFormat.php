@@ -14,7 +14,8 @@ enum DateFormat: string
     case NumericMonthDayYear = 'mdy-numeric';
 
     /**
-     * Get the format a language writes dates in, which is what a User who never chose gets.
+     * Get the format a language writes dates in, which is what a User who never chose gets. Every launch language writes
+     * day, month in words, year, so none is told apart yet; a language that reads otherwise is added here.
      */
     public static function forLanguage(string $locale): self
     {
