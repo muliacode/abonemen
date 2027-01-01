@@ -32,7 +32,7 @@ use Throwable;
  * every redirect's, each one asked again) must be on the public internet (PublicAddress). The connection is then
  * pinned to the address that was checked, so that the name cannot resolve somewhere else a moment later. Time, redirects
  * and bytes are all limited. Whatever comes back is only ever decoded by LogoImage. A failure of any kind ends as
- * IconFetch::NoIcon and never reaches the page (ADR 0022).
+ * IconFetch::NoIcon and never reaches the page (ADR 0024).
  */
 class WebsiteIconFetcher
 {
@@ -215,7 +215,7 @@ class WebsiteIconFetcher
     }
 
     /**
-     * @param  array{url: string, site: string, host: string, port: int, ip: string}  $target
+     * @param  array{url: string, site: string, host: string, port: int, ips: list<string>}  $target
      */
     private function request(array $target, string $accept, int $limit, int $seconds): Response
     {
@@ -233,11 +233,7 @@ class WebsiteIconFetcher
             },
         ];
 
-        // Connect to the address that was checked, whatever the name resolves to by now.
-        if (defined('CURLOPT_RESOLVE')) {
-            $ip = str_contains($target['ip'], ':') ? '['.$target['ip'].']' : $target['ip'];
-            $options['curl'] = [CURLOPT_RESOLVE => ["{$target['host']}:{$target['port']}:{$ip}"]];
-        }
+        $options['curl'] = $this->pin($target);
 
         return Http::withHeaders(['User-Agent' => self::USER_AGENT, 'Accept' => $accept])
             ->withoutRedirecting()
@@ -248,10 +244,29 @@ class WebsiteIconFetcher
     }
 
     /**
+     * The cURL option that makes the connection go to the addresses that were checked, whatever the name resolves to by
+     * now. Without it the name could resolve somewhere private between the check and the connection (DNS rebinding), so a
+     * server whose PHP has no cURL refuses to fetch rather than fetch unpinned.
+     *
+     * @param  array{url: string, site: string, host: string, port: int, ips: list<string>}  $target
+     * @return array<int, list<string>>
+     */
+    private function pin(array $target): array
+    {
+        if (! defined('CURLOPT_RESOLVE')) {
+            throw new RuntimeException('Pinning the address needs the PHP cURL extension.');
+        }
+
+        $addresses = array_map(fn (string $ip) => str_contains($ip, ':') ? '['.$ip.']' : $ip, $target['ips']);
+
+        return [CURLOPT_RESOLVE => ["{$target['host']}:{$target['port']}:".implode(',', $addresses)]];
+    }
+
+    /**
      * Check an address and where it leads. Null unless it is http or https on a usual port, has a real host name (or a public
      * IPv4 address), carries no credentials and every address its name resolves to is public.
      *
-     * @return array{url: string, site: string, host: string, port: int, ip: string}|null
+     * @return array{url: string, site: string, host: string, port: int, ips: list<string>}|null
      */
     private function target(string $address): ?array
     {
@@ -283,7 +298,7 @@ class WebsiteIconFetcher
             'site' => $site,
             'host' => $host,
             'port' => $port,
-            'ip' => $addresses[0],
+            'ips' => $addresses,
         ];
     }
 

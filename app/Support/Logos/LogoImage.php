@@ -12,7 +12,7 @@ use GdImage;
  * claims), refused when it is large in bytes or in pixels (a small file can unpack to a huge image), decoded, drawn
  * onto a new transparent square and written as a fresh PNG. Everything that was in the original and is not the picture
  * itself, such as metadata, a comment, an appended script or a second image, does not survive. Only PNG, JPEG and WebP
- * are accepted: SVG can carry script and is refused (ADR 0022).
+ * are accepted: SVG can carry script and is refused (ADR 0024).
  */
 final class LogoImage
 {

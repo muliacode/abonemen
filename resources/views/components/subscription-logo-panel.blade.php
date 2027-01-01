@@ -119,15 +119,6 @@ new class extends Component {
         return Gate::allows('update', $this->household);
     }
 
-    public function logoUrl(): ?string
-    {
-        $row = $this->model();
-
-        return $row->logo_updated_at === null
-            ? null
-            : route('subscriptions.logo.show', ['current_household' => $this->household->ulid, 'subscription' => $row->id, 'v' => strtotime((string) $row->logo_updated_at)], false);
-    }
-
     /**
      * The logo changed: go back to the Subscription, which shows it in its heading, and say so.
      */
@@ -183,6 +174,7 @@ new class extends Component {
             <div class="mt-4 flex flex-wrap items-center gap-3">
                 @if ($this->canFetch)
                     <flux:button id="icon" type="button" icon="globe-alt" wire:click="fetchIcon" wire:loading.attr="disabled" wire:target="fetchIcon" data-test="logo-fetch-button">{{ __('Use the website\'s icon') }}</flux:button>
+                    <span role="status" class="text-sm text-muted" wire:loading wire:target="fetchIcon">{{ __('Asking the website…') }}</span>
                 @endif
 
                 @if ($this->hasLogo)

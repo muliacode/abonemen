@@ -33,8 +33,8 @@ class SubscriptionLogoController extends Controller
         return response($logo->bytes(), 200, [
             'Content-Type' => 'image/png',
             'Content-Disposition' => 'inline; filename="logo.png"',
-            // Only this person's browser may keep it, and the address changes with the picture (see x-subscription-logo).
-            'Cache-Control' => 'private, max-age=86400',
+            // Only this person's browser may keep it, and only briefly; the address changes with the picture.
+            'Cache-Control' => 'private, max-age=300',
             // It is a picture and nothing else, and it may not run as anything else however it is opened.
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",

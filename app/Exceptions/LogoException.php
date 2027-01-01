@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Support\Logos\LogoImage;
 use RuntimeException;
 
 /**
@@ -11,7 +12,7 @@ final class LogoException extends RuntimeException
 {
     public static function tooLarge(): self
     {
-        return new self(__('That picture is too large. A logo can be up to :size KB.', ['size' => 512]));
+        return new self(__('That picture is too large. A logo can be up to :size KB.', ['size' => LogoImage::MAX_BYTES / 1024]));
     }
 
     public static function unsupported(): self
@@ -21,7 +22,7 @@ final class LogoException extends RuntimeException
 
     public static function tooManyPixels(): self
     {
-        return new self(__('That picture is too big. Choose one up to :pixels pixels wide and high.', ['pixels' => 2048]));
+        return new self(__('That picture is too big. Choose one up to :pixels pixels wide and high.', ['pixels' => LogoImage::MAX_SIDE]));
     }
 
     public static function unreadable(): self
