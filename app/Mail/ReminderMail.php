@@ -77,7 +77,7 @@ class ReminderMail extends HouseholdMail
     {
         if ($this->kind === ReminderKind::PaymentOverdueAgain) {
             return __('Payment of :amount for :name, due on :date, is still not confirmed. Did it go through?', [
-                'amount' => $this->subscription->priceOn($this->date)->format(app()->getLocale()),
+                'amount' => $this->subscription->priceOn($this->date)->format($this->readAs()),
                 'name' => $this->subscription->name,
                 'date' => $this->longDate(),
             ]);
@@ -87,7 +87,7 @@ class ReminderMail extends HouseholdMail
 
         return $needsAction === null
             ? __('A payment is coming up on :date.', ['date' => $this->longDate()])
-            : (new NeedsActionItem($needsAction, $this->subscription, $this->date, $this->today, $this->readAs()))->reason();
+            : (new NeedsActionItem($needsAction, $this->subscription, $this->date, $this->today, formats: $this->readAs()))->reason();
     }
 
     /**

@@ -98,7 +98,7 @@ readonly class NeedsActionItem
         }
 
         return __('Payment of :amount for :name was due on :date. Did it go through?', [
-            'amount' => $subscription->priceOn($this->date)->format(app()->getLocale()),
+            'amount' => $subscription->priceOn($this->date)->format($this->formats ?? Formats::current()),
             'name' => $subscription->name,
             'date' => $this->longDate(),
         ]);

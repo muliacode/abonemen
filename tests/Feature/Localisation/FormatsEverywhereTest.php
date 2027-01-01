@@ -3,11 +3,20 @@
 namespace Tests\Feature\Localisation;
 
 use App\Actions\Reminders\SendReminders;
+use App\Data\NeedsActionItem;
 use App\Enums\Connection;
+use App\Enums\DateFormat;
 use App\Enums\HouseholdRole;
+use App\Enums\NeedsActionKind;
+use App\Enums\NumberFormat;
+use App\Enums\ReminderKind;
+use App\Enums\TimeFormat;
+use App\Enums\WeekStart;
 use App\Mail\InvitationMail;
+use App\Mail\ReminderMail;
 use App\Models\User;
 use App\Support\Connections;
+use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -162,5 +171,20 @@ class FormatsEverywhereTest extends TestCase
 
         // An email goes to someone with no account: it reads in the language's own habits, not the sender's choices.
         $this->assertStringContainsString('20 March 2027', (new InvitationMail($invite->fresh(), 'https://example.test/invite'))->render());
+    }
+
+    public function test_an_overdue_payment_says_its_amount_and_day_in_the_formats_it_was_given(): void
+    {
+        $this->netflix();
+        $subscription = $this->household->subscriptions()->firstOrFail();
+        $formats = new Formats('en', NumberFormat::PointThenComma, DateFormat::YearMonthDay, WeekStart::Monday, TimeFormat::TwentyFourHour);
+        $day = CarbonImmutable::parse('2027-03-03');
+
+        $item = new NeedsActionItem(NeedsActionKind::PaymentOverdue, $subscription, $day, CarbonImmutable::parse('2027-03-10'), [], $formats);
+
+        $this->assertSame('Payment of 1.234,56 EUR for Netflix was due on 03-03. Did it go through?', $item->reason());
+
+        $mail = new ReminderMail($this->household, $subscription, ReminderKind::PaymentOverdueAgain, $day, CarbonImmutable::parse('2027-03-10'), $formats);
+        $this->assertStringContainsString('Payment of 1.234,56 EUR for Netflix, due on 2027-03-03, is still not confirmed.', $mail->render());
     }
 }
