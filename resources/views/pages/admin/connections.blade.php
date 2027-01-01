@@ -1,9 +1,15 @@
 <?php
 
+use App\Actions\ExchangeRates\FetchExchangeRates;
 use App\Enums\Connection;
 use App\Exceptions\ConnectionException;
+use App\Exceptions\ExchangeRateException;
 use App\Support\Connections;
+use App\Support\ExchangeRates;
 use App\Support\MailConfiguration;
+use App\Support\PlatformSettings;
+use App\ValueObjects\Formats;
+use Carbon\CarbonImmutable;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -21,6 +27,18 @@ new #[Title('Connections')] class extends Component {
 
     #[Locked]
     public int $householdsWaiting = 0;
+
+    /**
+     * Whether exchange rates are on, and how fresh the newest stored rate is. Locked for the same reason.
+     */
+    #[Locked]
+    public bool $ratesOn = false;
+
+    #[Locked]
+    public ?string $ratesDate = null;
+
+    #[Locked]
+    public bool $ratesStale = false;
 
     /**
      * The confirmation shown beside the buttons until the admin does something else.
@@ -55,6 +73,32 @@ new #[Title('Connections')] class extends Component {
         $this->status = __('Saved.');
     }
 
+    /**
+     * Turn exchange rates on and fetch them at once, so that the first total does not wait for tonight's run. If the service
+     * cannot be reached it stays on and the scheduled run tries again: the admin is told, and nothing else breaks.
+     */
+    public function turnRatesOn(PlatformSettings $settings, FetchExchangeRates $fetch): void
+    {
+        $settings->setExchangeRates(true);
+
+        try {
+            $fetch->handle();
+            $this->status = __('Saved.');
+        } catch (ExchangeRateException) {
+            $this->status = __('Exchange rates are on, but the rates could not be fetched just now. It is tried again every evening.');
+        }
+
+        $this->refresh();
+    }
+
+    public function turnRatesOff(PlatformSettings $settings): void
+    {
+        $settings->setExchangeRates(false);
+
+        $this->refresh();
+        $this->status = __('Saved.');
+    }
+
     public function updated(): void
     {
         $this->status = null;
@@ -78,6 +122,14 @@ new #[Title('Connections')] class extends Component {
         $this->emailAvailable = $connections->isAvailable(Connection::Email);
         $this->householdsOn = $counts['on'];
         $this->householdsWaiting = $counts['waiting'];
+
+        $rates = app(ExchangeRates::class);
+        $latest = $rates->latestDate();
+
+        $this->ratesOn = $rates->areOn();
+        $this->ratesDate = $latest === null ? null : Formats::current()->date($latest);
+        // The ECB skips weekends and a few holidays, so a week without a new rate means they have stopped arriving.
+        $this->ratesStale = $this->ratesOn && ($latest === null || $latest < CarbonImmutable::now('UTC')->startOfDay()->subDays(7));
     }
 }; ?>
 
@@ -119,6 +171,35 @@ new #[Title('Connections')] class extends Component {
                 <dt>{{ __('Households that must confirm again') }}</dt>
                 <dd class="font-medium" data-test="households-waiting">{{ $householdsWaiting }}</dd>
             </dl>
+        </section>
+
+        <section aria-labelledby="exchange-rates-heading" data-test="connection-exchange-rates">
+            <h2 id="exchange-rates-heading" class="text-base font-semibold">{{ __('Exchange rates') }}</h2>
+            <p class="text-muted">{{ __('Once a day this instance asks the Frankfurter service for the euro rates published by the European Central Bank, so that Households can see one converted total. The request is the same for everyone and carries no Household data, so no Owner needs to agree. The service only sees the address of this server.') }}</p>
+
+            <p class="mt-3 font-medium" data-test="rates-state">
+                {{ $ratesOn ? __('On') : __('Off') }}
+            </p>
+
+            @if ($ratesOn)
+                <p class="mt-1" data-test="rates-latest">
+                    {{ $ratesDate ? __('Newest rate: :date', ['date' => $ratesDate]) : __('No rates have arrived yet.') }}
+                </p>
+
+                @if ($ratesStale)
+                    <p class="mt-1" data-test="rates-stale">{{ __('The rates are not arriving. Until they do, totals stay in each currency.') }}</p>
+                @endif
+            @endif
+
+            <form wire:submit="turnRatesOn" class="mt-3 flex flex-wrap items-center gap-4">
+                @if ($ratesOn)
+                    <flux:button type="button" wire:click="turnRatesOff" data-test="rates-off-button">{{ __('Turn exchange rates off') }}</flux:button>
+                @else
+                    <flux:button type="submit" variant="primary" data-test="rates-on-button">{{ __('Turn exchange rates on') }}</flux:button>
+                @endif
+
+                <x-status-message :message="$status" />
+            </form>
         </section>
 
         <section aria-labelledby="account-emails-heading" data-test="connection-account-emails">

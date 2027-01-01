@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // The exchange-rate service an Instance Admin can switch on: the ECB's dated euro rates, as published by Frankfurter.
+    // Nothing is requested from it unless the Instance Admin has turned exchange rates on (ADR 0023).
+    'frankfurter' => [
+        'url' => env('FRANKFURTER_URL', 'https://api.frankfurter.dev'),
+    ],
+
 ];

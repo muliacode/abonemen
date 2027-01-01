@@ -145,13 +145,23 @@ The dashboard list of each Subscription's next payment in the next 30 days, in t
 **Will start billing**:
 The dashboard line of Trials set to convert, with the price each will first pay and from when. It is information and never part of a total.
 
+**Main currency**:
+The currency a Household thinks in, chosen and changed by an Owner. It is the default currency of new Subscriptions, the currency Budgets are in, and the currency of the converted total. Changing it changes only what is converted and shown, never a price anyone entered.
+
+**Exchange rate**:
+The value of one currency in another on a day, published by the ECB and fetched from the Frankfurter API by an Instance Admin's switch. It belongs to the platform and carries no Household data. A day without a published rate (weekend, holiday) takes the latest one before it, and a rate that is too old is not used. Off by default. (ADR 0023)
+_Avoid_: Currency conversion rate, FX
+
+**Converted total**:
+The single figure in the main currency that the dashboard shows when exchange rates are on and every currency has a rate, told with the date of its rates and with the amounts per currency one click away. If any currency has no rate there is no converted total, and that currency is named. A Paid Payment keeps the rate it was converted at. (ADR 0023)
+
 **Budget**:
 A monthly amount in the Household's main currency for the whole Household, one Category, or one Member (by Holder). Household and Category Budgets are shown to Owners and Editors only; a Member's Budget is also shown to that Member's User.
 
 ### Connections
 
 **Connection**:
-An outbound call the platform makes, such as sending email. Each is off until the Instance Admin makes it available. A Connection that carries Household data is also off until an Owner switches it on for the Household, after reading what it sends. Account emails (password reset, verification) carry no Household data and depend only on the mail setup.
+An outbound call the platform makes, such as sending email. Each is off until the Instance Admin makes it available. A Connection that carries Household data is also off until an Owner switches it on for the Household, after reading what it sends. Account emails (password reset, verification) carry no Household data and depend only on the mail setup. Exchange rates carry none either and are a platform switch only: the Instance Admin turns them on and no Owner is asked.
 _Avoid_: Integration, channel
 
 **Disclosure**:

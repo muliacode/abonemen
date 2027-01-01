@@ -100,7 +100,7 @@ new class extends Component
 
                     <flux:input id="name" wire:model="name" :label="__('Household name')" required data-test="household-name-input" />
 
-                    <flux:select id="mainCurrency" wire:model="mainCurrency" :label="__('Main currency')" required data-test="household-currency-input">
+                    <flux:select id="mainCurrency" wire:model="mainCurrency" :label="__('Main currency')" :description="__('When exchange rates are on, totals in other currencies are converted into this one. It never changes a price you entered.')" required data-test="household-currency-input">
                         @foreach (Currencies::getNames(app()->getLocale()) as $code => $currencyName)
                             <flux:select.option :value="$code">{{ $code }} – {{ $currencyName }}</flux:select.option>
                         @endforeach

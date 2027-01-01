@@ -102,6 +102,7 @@ later Price change never alters it.
 | `status` | text | `due` (not confirmed yet), `paid` or `skipped`. |
 | `amount`, `amount_minor`, `currency` | text, integer, text | For `paid` only, written like a price (`10.89`, `1089`, `EUR`); otherwise null. |
 | `settled_at` | timestamp or null | When it was marked as Paid or Skipped; null while Due. |
+| `rate`, `rate_currency`, `rate_date` | text, text, date, or null | For `paid` only, and only when exchange rates were on when it was confirmed: the rate it was converted at (`1.0585`, units of `rate_currency` for one unit of `currency`), the Household's main currency of that day, and the day the rate was published. Null otherwise. |
 
 ### `categories`
 
