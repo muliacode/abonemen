@@ -106,12 +106,12 @@ class LifecycleOnTheSubscriptionPageTest extends TestCase
     {
         $user = User::factory()->create();
         $this->household->members()->create(['name' => $user->name, 'user_id' => $user->id]);
-        $role = Role::create(['name' => 'contributor', 'guard_name' => 'web', 'household_id' => $this->household->id]);
+        $role = Role::create(['name' => 'own-holder', 'guard_name' => 'web', 'household_id' => $this->household->id]);
         $role->givePermissionTo([
             Permission::findOrCreate(HouseholdPermission::ReadData->named(PermissionScope::Visible), 'web'),
             Permission::findOrCreate(HouseholdPermission::WriteData->named(PermissionScope::Own), 'web'),
         ]);
-        $user->assignHouseholdRole($this->household, 'contributor');
+        $user->assignHouseholdRole($this->household, 'own-holder');
         $user = $user->fresh();
 
         $own = $this->subscription(['holder_id' => $this->memberOf($user)->id]);
