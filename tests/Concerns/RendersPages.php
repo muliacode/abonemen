@@ -30,7 +30,7 @@ trait RendersPages
             $names = [
                 'welcome', 'login', 'register', 'registration closed', 'setup', 'forgot password', 'reset password', 'two-factor challenge',
                 'verify email', 'confirm password', 'dashboard', 'to confirm', 'subscriptions', 'add subscription', 'subscription', 'edit subscription', 'profile', 'security', 'appearance', 'language',
-                'households', 'household settings', 'household connections', 'household members', 'household categories', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance health', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
+                'households', 'household settings', 'household connections', 'household members', 'household categories', 'household budgets', 'household export', 'invite', 'invite registration', 'invite unusable', 'instance households', 'instance health', 'instance users', 'instance general', 'instance connections', 'instance email', 'instance server',
             ],
             array_map(fn (string $name) => [$name], $names),
         );
@@ -89,6 +89,7 @@ trait RendersPages
             'household connections' => $this->actingAs($user)->get(route('households.connections', $user->currentHousehold)),
             'household members' => $this->actingAs($user)->get(route('households.members', $user->currentHousehold)),
             'household categories' => $this->actingAs($user)->get(route('households.categories', $user->currentHousehold)),
+            'household budgets' => $this->actingAs($user)->get(route('households.budgets', $user->currentHousehold)),
             'household export' => $this->actingAs($user)->get(route('households.export', $user->currentHousehold)),
             'invite' => $this->get($this->inviteTo($user)->url()),
             'invite registration' => $this->get(route('invites.register', $this->inviteTo($user)->token)),

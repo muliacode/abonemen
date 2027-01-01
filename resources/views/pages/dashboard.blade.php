@@ -6,6 +6,7 @@ use App\Models\Household;
 use App\Models\Subscription;
 use App\Support\ConvertedTotals;
 use App\Support\ExchangeRates;
+use App\Support\HouseholdBudgets;
 use App\Support\SubscriptionTotals;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
@@ -65,6 +66,26 @@ new #[Title('Dashboard')] class extends Component
     }
 
     /**
+     * How many of the Budgets the person may see are over and how many are fine, or null when they may see none (so that a
+     * Household without Budgets, or a Viewer, sees nothing). Only what the person may see is counted (ADR 0024).
+     *
+     * @return array{over: int, fine: int}|null
+     */
+    #[Computed]
+    public function budgets(): ?array
+    {
+        $figures = app(HouseholdBudgets::class)->for(Auth::user(), $this->household, $this->today);
+
+        if ($figures === []) {
+            return null;
+        }
+
+        $over = count(array_filter($figures, fn ($budget) => $budget->isOver()));
+
+        return ['over' => $over, 'fine' => count($figures) - $over];
+    }
+
+    /**
      * The costs in the Household's main currency when exchange rates are on, else null. It only reads the stored rates: a page
      * never asks the rate service for anything (ADR 0023).
      */
@@ -116,6 +137,29 @@ new #[Title('Dashboard')] class extends Component
         <livewire:needs-action :household="$household" />
 
         <div class="space-y-10">
+            {{-- One line, only for whoever may see a Budget (so it always leads to a page they can open). --}}
+            @if ($this->budgets)
+                @php
+                    $budgets = $this->budgets;
+                @endphp
+
+                <p data-test="dashboard-budgets" data-over="{{ $budgets['over'] }}" data-fine="{{ $budgets['fine'] }}">
+                    <a href="{{ route('households.budgets', $household) }}" wire:navigate class="inline-flex min-h-11 items-center gap-2 font-medium underline-offset-2 hover:underline @if ($budgets['over'] > 0) text-danger @else text-ink @endif">
+                        @if ($budgets['over'] > 0)
+                            <flux:icon name="exclamation-triangle" variant="mini" class="shrink-0" />
+                        @endif
+
+                        @if ($budgets['over'] > 0 && $budgets['fine'] > 0)
+                            {{ __('Budgets: :over over, :fine fine', ['over' => $budgets['over'], 'fine' => $budgets['fine']]) }}
+                        @elseif ($budgets['over'] > 0)
+                            {{ __('Budgets: :over over', ['over' => $budgets['over']]) }}
+                        @else
+                            {{ __('Budgets: :fine fine', ['fine' => $budgets['fine']]) }}
+                        @endif
+                    </a>
+                </p>
+            @endif
+
             <section aria-labelledby="costs-heading" data-test="dashboard-costs">
                 <h2 id="costs-heading" class="mb-4 text-xl font-semibold">{{ __('What it costs') }}</h2>
 

@@ -53,8 +53,7 @@ class SubscriptionTotals
 
         foreach ($subscriptions as $subscription) {
             if ($subscription->countsAsCostOn($today)) {
-                $price = $subscription->priceOn($today);
-                $this->add($monthly, $subscription->cycle()->monthlyEquivalent($price));
+                $this->add($monthly, $this->monthlyEquivalentOf($subscription, $today));
             }
 
             foreach ($this->paymentDatesIn($subscription, $today->startOfMonth(), $today->endOfMonth()) as $date) {
@@ -86,6 +85,38 @@ class SubscriptionTotals
             comingUp: $comingUp,
             willConvert: $willConvert,
         );
+    }
+
+    /**
+     * Get the Monthly equivalent of the Subscriptions per currency, in minor units, at the price valid on the day.
+     *
+     * It is the headline figure of `of()` and counts the same Subscriptions (Active, and Cancelled until its "ends on"
+     * date), with the one addition Budgets need: a Trial set to start billing can count too, at the price valid today.
+     * Budgets (ADR 0024) ask this instead of adding up again.
+     *
+     * @param  iterable<Subscription>  $subscriptions  With their prices loaded
+     * @return array<string, int> Minor units by currency, only for currencies that have something to count
+     */
+    public function monthlyEquivalents(iterable $subscriptions, CarbonImmutable $today, bool $withConvertingTrials = false): array
+    {
+        $today = CarbonImmutable::parse($today->format('Y-m-d'));
+        $monthly = [];
+
+        foreach ($subscriptions as $subscription) {
+            if ($subscription->countsAsCostOn($today) || ($withConvertingTrials && $subscription->willConvert())) {
+                $this->add($monthly, $this->monthlyEquivalentOf($subscription, $today));
+            }
+        }
+
+        return $monthly;
+    }
+
+    /**
+     * What one Subscription costs per month at the price valid on the day.
+     */
+    private function monthlyEquivalentOf(Subscription $subscription, CarbonImmutable $today): Money
+    {
+        return $subscription->cycle()->monthlyEquivalent($subscription->priceOn($today));
     }
 
     /**

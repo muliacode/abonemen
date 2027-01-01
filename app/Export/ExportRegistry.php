@@ -23,6 +23,7 @@ class ExportRegistry
         TagsPart::class,
         SubscriptionTagsPart::class,
         MembersPart::class,
+        BudgetsPart::class,
     ];
 
     /**
