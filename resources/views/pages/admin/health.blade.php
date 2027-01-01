@@ -21,7 +21,7 @@ new #[Title('Platform health')] class extends Component {
     #[Computed]
     public function formats(): Formats
     {
-        return auth()->user()->formats();
+        return Formats::current();
     }
 }; ?>
 
@@ -31,7 +31,7 @@ new #[Title('Platform health')] class extends Component {
     <x-admin-nav />
 
     @php($totals = $this->totals)
-    @php($size = fn (?int $bytes): string => $bytes === null ? __('Not available') : ByteSize::label($bytes, $this->formats))
+    @php($size = fn (?int $bytes): string => ByteSize::labelOrUnavailable($bytes, $this->formats))
 
     <table class="w-full max-w-2xl text-start" data-test="health-table">
         <caption class="sr-only">{{ __('Totals for the whole platform') }}</caption>
@@ -63,7 +63,7 @@ new #[Title('Platform health')] class extends Component {
             <tr class="border-b border-zinc-200" data-test="health-pictures">
                 <th scope="row" class="py-3 pe-4 text-start align-top font-medium">{{ __('Of which logos') }}</th>
                 <td class="py-3">
-                    {{ $size($totals->pictureBytes) }}
+                    {{ $size($totals->logoBytes) }}
                     <p class="text-muted">{{ __('Logos are kept in the database, not as files on the server. Sizes are rounded.') }}</p>
                 </td>
             </tr>

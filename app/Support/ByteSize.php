@@ -28,6 +28,14 @@ final class ByteSize
     }
 
     /**
+     * Write a coarse size, or say that this kind of database does not tell it.
+     */
+    public static function labelOrUnavailable(?int $bytes, Formats $formats): string
+    {
+        return $bytes === null ? __('Not available') : self::label($bytes, $formats);
+    }
+
+    /**
      * Write a coarse size in the reader's formats: "Under 100 KB", "480 KB", "2.4 MB".
      */
     public static function label(int $bytes, Formats $formats): string

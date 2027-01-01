@@ -6,6 +6,7 @@ use App\Actions\Households\AddUserToHousehold;
 use App\Enums\HouseholdRole;
 use App\Models\Household;
 use App\Models\User;
+use App\ValueObjects\Formats;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -36,7 +37,7 @@ class AdminReadsTest extends TestCase
 
         $page = Livewire::test('pages::admin.households');
 
-        $page->assertSeeInOrder(['Appartement Dekker', now()->subDay()->format('Y-m-d'), '2', 'Villa Zonnebloem', now()->subDays(3)->format('Y-m-d'), '1']);
+        $page->assertSeeInOrder(['Appartement Dekker', Formats::current()->date(now()->subDay()), '2', 'Villa Zonnebloem', Formats::current()->date(now()->subDays(3)), '1']);
         $page->assertDontSee('Kleine Fenna');
     }
 

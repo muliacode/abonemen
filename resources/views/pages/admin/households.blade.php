@@ -27,7 +27,7 @@ new #[Title('Households')] class extends Component {
     #[Computed]
     public function formats(): Formats
     {
-        return auth()->user()->formats();
+        return Formats::current();
     }
 }; ?>
 
@@ -52,8 +52,8 @@ new #[Title('Households')] class extends Component {
             @forelse ($this->households as $household)
                 <tr class="border-b border-zinc-200" wire:key="household-{{ $household->id }}" data-test="household-row">
                     <th scope="row" class="py-3 pe-4 text-start font-medium">{{ $household->name }}</th>
-                    <td class="py-3 pe-4"><time datetime="{{ $household->createdAt->toIso8601String() }}">{{ $household->createdAt->format('Y-m-d') }}</time></td>
-                    <td class="py-3 pe-4 text-end">{{ $household->users }}</td>
+                    <td class="py-3 pe-4"><time datetime="{{ $household->createdAt->toIso8601String() }}">{{ $this->formats->date($household->createdAt) }}</time></td>
+                    <td class="py-3 pe-4 text-end">{{ $this->formats->number($household->users) }}</td>
                     <td class="py-3 text-end">{{ ByteSize::label($household->storageBytes, $this->formats) }}</td>
                 </tr>
             @empty

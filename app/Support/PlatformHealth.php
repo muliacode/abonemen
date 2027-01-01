@@ -127,13 +127,11 @@ class PlatformHealth
     {
         $union = null;
 
-        [$open, $close] = $this->lengthWrap();
-
         foreach (self::MEASURED as $table => [$owner, $columns]) {
             $sum = '0';
 
             foreach ($columns as $column) {
-                $sum .= ' + COALESCE('.$open.$column.$close.', 0)';
+                $sum .= ' + '.$this->lengthOf($column);
             }
 
             $query = DB::table($table)
@@ -169,7 +167,7 @@ class PlatformHealth
             subscriptions: $withheld && $subscriptions > 0 ? null : $subscriptions,
             subscriptionsRange: $withheld && $subscriptions > 0 ? $this->range($subscriptions) : null,
             databaseBytes: ($size = $this->databaseSize()) === null ? null : ByteSize::coarse($size),
-            pictureBytes: ByteSize::coarse((int) DB::table('subscription_logos')->sum(new Expression('COALESCE('.$this->lengthWrap()[0].'image'.$this->lengthWrap()[1].', 0)'))),
+            logoBytes: ByteSize::coarse((int) DB::table('subscription_logos')->sum(new Expression($this->lengthOf('image')))),
             failedJobs: $failedJobs,
             lastFailedAt: $lastFailedAt,
         );
@@ -231,16 +229,21 @@ class PlatformHealth
     }
 
     /**
-     * Get what goes before and after a column's name to give its length in bytes, whichever database this is.
+     * Get the SQL for the length in bytes of a column of ours, as 0 when it is empty, whichever database this is.
      *
-     * @return array{0: literal-string, 1: literal-string}
+     * Only the names in MEASURED and our own literals go in here, never anything that arrives from outside.
+     *
+     * @param  literal-string  $column
+     * @return literal-string
      */
-    private function lengthWrap(): array
+    private function lengthOf(string $column): string
     {
-        return match (DB::connection()->getDriverName()) {
+        [$open, $close] = match (DB::connection()->getDriverName()) {
             'sqlite' => ['length(CAST(', ' AS BLOB))'],
             'sqlsrv' => ['DATALENGTH(', ')'],
             default => ['octet_length(', ')'],
         };
+
+        return 'COALESCE('.$open.$column.$close.', 0)';
     }
 }

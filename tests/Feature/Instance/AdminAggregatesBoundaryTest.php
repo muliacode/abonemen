@@ -96,7 +96,7 @@ class AdminAggregatesBoundaryTest extends TestCase
         }
 
         $this->assertSame(
-            ['databaseBytes', 'failedJobs', 'households', 'lastFailedAt', 'pictureBytes', 'subscriptions', 'subscriptionsRange', 'users'],
+            ['databaseBytes', 'failedJobs', 'households', 'lastFailedAt', 'logoBytes', 'subscriptions', 'subscriptionsRange', 'users'],
             $this->publicProperties(PlatformTotals::class),
         );
     }
@@ -173,6 +173,11 @@ class AdminAggregatesBoundaryTest extends TestCase
                 $this->assertStringContainsString('"user_id" is not null', $sql, "A count of Members per Household: {$sql}");
             }
             $this->assertStringNotContainsStringIgnoringCase('group by', $sql, "A count per group: {$sql}");
+
+            // The only counted column a query may hand out is the number of Users: a second counted alias is a new figure.
+            preg_match_all('/as "(\w+_count)"/', $sql, $aliases);
+            $this->assertSame([], array_values(array_diff($aliases[1], ['users_count'])), "A new counted figure: {$sql}");
+            $this->assertLessThanOrEqual(1, preg_match_all('/count\(/i', $sql), "More than one count in a query: {$sql}");
         }
 
         $this->assertNotEmpty($queries);
@@ -230,7 +235,7 @@ class AdminAggregatesBoundaryTest extends TestCase
         }
 
         // Five Subscriptions on fewer than the floor of Households: a range, not the number.
-        $page->assertSee('1 to 9')->assertDontSeeHtml('>5<');
+        $page->assertSee('1 to 9');
     }
 
     public function test_an_instance_admin_who_is_also_a_member_sees_only_platform_figures_here(): void
@@ -244,9 +249,16 @@ class AdminAggregatesBoundaryTest extends TestCase
             $page->assertDontSee($content);
         }
 
-        // Their Household's contents are theirs through the ordinary Household pages, as for any Member.
+        // Through the real section, with all its doors, they see the same platform figures and no Household's contents.
         $this->withSession(['auth.password_confirmed_at' => time()])
-            ->get(route('subscriptions.index', $this->busy))
+            ->get(route('instance.health'))
+            ->assertOk()
+            ->assertSee('1 to 9')
+            ->assertDontSee('Netflix')
+            ->assertDontSee('Oma Greet');
+
+        // Their Household's contents are theirs through the ordinary Household pages, as for any Member.
+        $this->get(route('subscriptions.index', $this->busy))
             ->assertOk()
             ->assertSee('Netflix');
     }

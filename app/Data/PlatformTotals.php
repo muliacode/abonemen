@@ -26,7 +26,7 @@ readonly class PlatformTotals
         public ?int $subscriptions,
         public ?array $subscriptionsRange,
         public ?int $databaseBytes,
-        public int $pictureBytes,
+        public int $logoBytes,
         public ?int $failedJobs,
         public ?CarbonImmutable $lastFailedAt,
     ) {

@@ -154,8 +154,7 @@ class AdminHealthTest extends TestCase
         $failedQueries = array_filter($queries, fn (string $sql) => str_contains($sql, 'failed_jobs'));
         $this->assertCount(1, $failedQueries, 'Failed jobs are one query.');
         foreach ($failedQueries as $sql) {
-            $this->assertStringNotContainsStringIgnoringCase('payload', $sql);
-            $this->assertStringNotContainsStringIgnoringCase('exception', $sql);
+            $this->assertSame('select COUNT(*) as total, MAX(failed_at) as latest from "failed_jobs" limit 1', $sql, 'Only a count and a time, never the payload or the error.');
         }
 
         Livewire::test('pages::admin.health')
@@ -249,7 +248,7 @@ class AdminHealthTest extends TestCase
         $this->makeHousehold();
         $this->logo($this->household, 3_000_000);
 
-        $this->assertGreaterThan(2_900_000, $this->health()->totals()->pictureBytes);
+        $this->assertGreaterThan(2_900_000, $this->health()->totals()->logoBytes);
     }
 
     public function test_the_page_writes_sizes_in_the_admins_own_number_format(): void
