@@ -225,7 +225,13 @@ new #[Title('Dashboard')] class extends Component
 
             <section aria-labelledby="coming-up-heading" data-test="dashboard-coming-up">
                 <h2 id="coming-up-heading" class="text-xl font-semibold">{{ __('Coming up') }}</h2>
-                <p class="mb-4 mt-1 text-muted">{{ __('The next payment of each Subscription in the next :days days.', ['days' => SubscriptionTotals::COMING_UP_DAYS]) }}</p>
+                <p class="mt-1 text-muted">{{ __('The next payment of each Subscription in the next :days days.', ['days' => SubscriptionTotals::COMING_UP_DAYS]) }}</p>
+                <p class="mb-4">
+                    <a href="{{ route('calendar', $household) }}" wire:navigate class="inline-flex min-h-11 items-center gap-2 font-medium underline-offset-2 hover:underline" data-test="dashboard-calendar-link">
+                        <flux:icon name="calendar-days" variant="mini" class="shrink-0" />
+                        {{ __('See the whole month in the calendar') }}
+                    </a>
+                </p>
 
                 @if ($this->figures->comingUp === [])
                     <p class="rounded-xl border border-zinc-300 bg-surface p-6 text-muted" data-test="dashboard-nothing-coming-up">{{ __('Nothing is due in the next :days days.', ['days' => SubscriptionTotals::COMING_UP_DAYS]) }}</p>

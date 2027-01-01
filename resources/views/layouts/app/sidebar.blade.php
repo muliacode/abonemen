@@ -38,6 +38,12 @@
                     </flux:sidebar.item>
                 @endif
 
+                @if ($user->currentHousehold)
+                    <flux:sidebar.item icon="calendar-days" :href="route('calendar', $user->currentHousehold)" :current="request()->routeIs('calendar')" wire:navigate data-test="calendar-link">
+                        {{ __('Calendar') }}
+                    </flux:sidebar.item>
+                @endif
+
                 {{-- Only for a Household that records its payments, or still has some stored from when it did that the person may see. --}}
                 @if ($user->currentHousehold && ($user->currentHousehold->isRecorded() || $user->currentHousehold->payments()->readableBy($user, $user->currentHousehold)->exists()))
                     <flux:sidebar.item icon="check-circle" :href="route('payments.index', $user->currentHousehold)" :current="request()->routeIs('payments.*')" wire:navigate data-test="payments-link">
