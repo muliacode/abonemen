@@ -25,7 +25,7 @@ use Livewire\Component;
  * The Household's Budgets: a monthly amount for the whole Household, a Category or a Member, each with how much of it is used.
  *
  * Who sees what is BudgetPolicy's (Owners and Editors see all; a Member's own User sees that Member's Budget) and what is used
- * is BudgetUse's; the page only loads and prints (ADR 0025). Whoever may manage the Budgets adds, changes and deletes them here.
+ * is BudgetUse's; the page only loads and prints (ADR 0026). Whoever may manage the Budgets adds, changes and deletes them here.
  */
 new #[Title('Budgets')] class extends Component
 {

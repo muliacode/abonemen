@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * A monthly amount a Household sets for the whole Household, one Category or one Member, in its main currency.
  *
  * The amount is stored protected, so it cannot be summed or compared in SQL. It has no currency of its own: it is in the
- * Household's main currency, as the glossary says, and follows it if an Owner changes it (ADR 0025).
+ * Household's main currency, as the glossary says, and follows it if an Owner changes it (ADR 0026).
  *
  * Who may see a Budget is decided by BudgetPolicy; scopeVisibleTo is the same rule for a list.
  *

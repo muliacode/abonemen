@@ -11,7 +11,7 @@ use App\ValueObjects\RateBook;
 use Carbon\CarbonImmutable;
 
 /**
- * How much of each Budget is used: the one place that decides it (ADR 0025).
+ * How much of each Budget is used: the one place that decides it (ADR 0026).
  *
  * The use of a Budget is the monthly equivalent of the Subscriptions in its scope (the whole Household, one Category, or
  * the ones a Member holds) that count: Active ones, Cancelled ones until their "ends on" date, and Trials set to start

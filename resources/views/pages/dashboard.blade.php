@@ -67,7 +67,7 @@ new #[Title('Dashboard')] class extends Component
 
     /**
      * How many of the Budgets the person may see are over and how many are fine, or null when they may see none (so that a
-     * Household without Budgets, or a Viewer, sees nothing). Only what the person may see is counted (ADR 0025).
+     * Household without Budgets, or a Viewer, sees nothing). Only what the person may see is counted (ADR 0026).
      *
      * @return array{over: int, fine: int}|null
      */
