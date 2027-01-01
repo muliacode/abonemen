@@ -307,7 +307,7 @@ new class extends Component
 
     private function model(): Subscription
     {
-        return $this->household->subscriptions()->with(['holder', 'category', 'paymentMethod', 'prices', 'tags'])->findOrFail($this->subscriptionId);
+        return $this->household->subscriptions()->with(['holder', 'category', 'paymentMethod', 'prices', 'tags'])->withMax('logo as logo_updated_at', 'updated_at')->findOrFail($this->subscriptionId);
     }
 }; ?>
 
@@ -315,6 +315,10 @@ new class extends Component
     @php($row = $this->row)
 
     <x-page-header :title="$row->name" :description="$row->price.' '.$row->cycle">
+        <x-slot:logo>
+            <x-subscription-logo :name="$row->name" :url="$row->logoUrl($household)" large />
+        </x-slot:logo>
+
         @if ($this->canChange)
             <x-slot:actions>
                 <flux:button icon="pencil" :href="route('subscriptions.edit', [$household, $row->id])" wire:navigate data-test="subscription-edit-button">{{ __('Edit') }}</flux:button>
@@ -397,6 +401,8 @@ new class extends Component
     @endif
 
     <livewire:subscription-prices :household="$household" :subscription="$row->id" />
+
+    <livewire:subscription-logo-panel :household="$household" :subscription="$row->id" />
 
     <p class="mt-10">
         <a href="{{ route('subscriptions.index', $household) }}" wire:navigate class="text-accent underline">{{ __('Back to all Subscriptions') }}</a>

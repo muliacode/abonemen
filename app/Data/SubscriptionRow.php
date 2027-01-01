@@ -45,6 +45,7 @@ readonly class SubscriptionRow
         public ?string $commitmentTerm = null,
         public ?string $commitmentFee = null,
         public array $tags = [],
+        public ?int $logoVersion = null,
     ) {
         //
     }
@@ -86,7 +87,29 @@ readonly class SubscriptionRow
             commitmentTerm: self::commitmentTerm($subscription, $today, $formats),
             commitmentFee: self::commitmentFee($subscription, $formats),
             tags: self::tags($subscription),
+            logoVersion: self::logoVersion($subscription),
         );
+    }
+
+    /**
+     * The address of the logo, or null when there is none. It changes with the picture, so that a browser that kept the old
+     * one asks again.
+     */
+    public function logoUrl(Household $household): ?string
+    {
+        return $this->logoVersion === null
+            ? null
+            : route('subscriptions.logo.show', ['current_household' => $household->ulid, 'subscription' => $this->id, 'v' => $this->logoVersion], false);
+    }
+
+    /**
+     * When the logo last changed, when the Subscription was read with it: query with withMax('logo as logo_updated_at', 'updated_at').
+     */
+    private static function logoVersion(Subscription $subscription): ?int
+    {
+        $changed = $subscription->getAttribute('logo_updated_at');
+
+        return $changed === null ? null : (int) strtotime((string) $changed);
     }
 
     /**

@@ -40,6 +40,15 @@ new #[Title('Connections')] class extends Component {
     #[Locked]
     public bool $ratesStale = false;
 
+    #[Locked]
+    public bool $iconAvailable = false;
+
+    #[Locked]
+    public int $iconHouseholdsOn = 0;
+
+    #[Locked]
+    public int $iconHouseholdsWaiting = 0;
+
     /**
      * The confirmation shown beside the buttons until the admin does something else.
      */
@@ -55,6 +64,11 @@ new #[Title('Connections')] class extends Component {
      * form it confirms and is announced once (docs/accessibility.md).
      */
     public ?string $ratesStatus = null;
+
+    /**
+     * The confirmation beside the website icon buttons, apart from the email one.
+     */
+    public ?string $iconStatus = null;
 
     public function mount(): void
     {
@@ -113,9 +127,26 @@ new #[Title('Connections')] class extends Component {
         $this->ratesStatus = __('Saved.');
     }
 
+    public function makeIconAvailable(Connections $connections): void
+    {
+        $connections->makeAvailable(Connection::WebsiteIcon);
+
+        $this->refresh();
+        $this->iconStatus = __('Saved.');
+    }
+
+    public function makeIconUnavailable(Connections $connections): void
+    {
+        $connections->makeUnavailable(Connection::WebsiteIcon);
+
+        $this->refresh();
+        $this->iconStatus = __('Saved.');
+    }
+
     public function updated(): void
     {
         $this->status = null;
+        $this->iconStatus = null;
         $this->ratesStatus = null;
         $this->ratesWarning = null;
     }
@@ -146,6 +177,12 @@ new #[Title('Connections')] class extends Component {
         $this->ratesDate = $latest === null ? null : Formats::current()->date($latest);
         // The ECB skips weekends and a few holidays, so a week without a new rate means they have stopped arriving.
         $this->ratesStale = $this->ratesOn && ($latest === null || $latest < CarbonImmutable::now('UTC')->startOfDay()->subDays(7));
+
+        $iconCounts = $connections->householdCounts(Connection::WebsiteIcon);
+
+        $this->iconAvailable = $connections->isAvailable(Connection::WebsiteIcon);
+        $this->iconHouseholdsOn = $iconCounts['on'];
+        $this->iconHouseholdsWaiting = $iconCounts['waiting'];
     }
 }; ?>
 
@@ -220,6 +257,33 @@ new #[Title('Connections')] class extends Component {
             @if ($ratesWarning)
                 <p role="alert" class="mt-2 text-sm font-medium text-danger" data-test="rates-warning">{{ $ratesWarning }}</p>
             @endif
+        </section>
+
+        <section aria-labelledby="website-icon-connection-heading" data-test="connection-website-icon">
+            <h2 id="website-icon-connection-heading" class="text-base font-semibold">{{ __('Website icons') }}</h2>
+            <p class="text-muted">{{ __('Fetching the icon of the website of a Subscription. The address of the website is sent to that website, so an Owner must also switch it on for their Household.') }}</p>
+
+            <p class="mt-3 font-medium" data-test="website-icon-state">
+                {{ $iconAvailable ? __('Available to Households') : __('Off') }}
+            </p>
+
+            {{-- A form, so that the status message waits inside it for the change (docs/accessibility.md). --}}
+            <form wire:submit="makeIconAvailable" class="mt-3 flex flex-wrap items-center gap-4">
+                @if ($iconAvailable)
+                    <flux:button type="button" wire:click="makeIconUnavailable" data-test="website-icon-unavailable-button">{{ __('Make website icons unavailable') }}</flux:button>
+                @else
+                    <flux:button type="submit" variant="primary" data-test="website-icon-available-button">{{ __('Make website icons available to Households') }}</flux:button>
+                @endif
+
+                <x-status-message :message="$iconStatus" />
+            </form>
+
+            <dl class="mt-4 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1">
+                <dt>{{ __('Households that switched it on') }}</dt>
+                <dd class="font-medium" data-test="website-icon-households-on">{{ $iconHouseholdsOn }}</dd>
+                <dt>{{ __('Households that must confirm again') }}</dt>
+                <dd class="font-medium" data-test="website-icon-households-waiting">{{ $iconHouseholdsWaiting }}</dd>
+            </dl>
         </section>
 
         <section aria-labelledby="account-emails-heading" data-test="connection-account-emails">

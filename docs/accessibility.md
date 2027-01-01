@@ -62,6 +62,7 @@ so that a third theme can slot in.
 - **Validation runs on submit and on blur**, not on every keystroke. Live validation is an opt-in per field
   (`wire:model.live`), for cases such as "is this name taken", and the reason is written next to it.
 - Both stacks work: classic POST forms (Fortify) read the session's `$errors`, Livewire forms their own.
+- **File fields** are a native `<input type="file" data-flux-control>` inside a `<flux:field>` with its label, description and error. Flux's own `flux:input type="file"` is a styled stand-in whose keyboard focus sits on a wrapper, not on the field.
 - Controls a keyboard cannot reach are bugs. A "link" that acts is a `<button type="button">`, never a `<div @click>`.
 
 ## Confirmations
