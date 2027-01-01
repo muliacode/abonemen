@@ -176,16 +176,15 @@ class Household extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
-     * Get the Due Payments that should have been confirmed before today, on the Household's own calendar day, oldest first.
-     *
-     * This is what overdue-payment Reminders and the "needs action" list ask. It holds every Subscription of the Household:
-     * narrow it to what a person may read with Payment::readableBy. A Payment due today is not overdue yet.
+     * Get the Due Payments that should have been confirmed before today, on the Household's own calendar day, oldest first,
+     * of the Subscriptions the User may read (Payment::readableBy, ADR 0029): there is no way to ask for all of them. A Payment due
+     * today is not overdue yet.
      *
      * @return Collection<int, Payment>
      */
-    public function overduePayments(?DateTimeInterface $now = null): Collection
+    public function overduePayments(User $user, ?DateTimeInterface $now = null): Collection
     {
-        return $this->payments()->overdueOn($this->today($now))->with('subscription.prices')->orderBy('due_on')->orderBy('id')->get();
+        return $this->payments()->readableBy($user, $this)->overdueOn($this->today($now))->with('subscription.prices')->orderBy('due_on')->orderBy('id')->get();
     }
 
     /**

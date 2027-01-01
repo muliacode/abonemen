@@ -161,7 +161,7 @@ class TrackingModeTest extends TestCase
         Payment::factory()->create(['subscription_id' => $subscription->id, 'due_on' => '2027-03-13', 'status' => PaymentStatus::Skipped]);
         Payment::factory()->create(['subscription_id' => $elsewhere->id, 'due_on' => '2027-03-01']);
 
-        $overdue = $this->household->overduePayments();
+        $overdue = $this->household->overduePayments($this->owner);
 
         $this->assertSame([$older->id, $old->id], $overdue->pluck('id')->all());
         $this->assertSame(
@@ -177,7 +177,7 @@ class TrackingModeTest extends TestCase
         $payment = Payment::factory()->create(['subscription_id' => $this->subscription()->id, 'due_on' => '2027-03-15']);
 
         // 12:00 UTC on 15 March is already 01:00 on 16 March in Auckland.
-        $this->assertSame([$payment->id], $this->household->overduePayments()->pluck('id')->all());
-        $this->assertSame([], $this->household->overduePayments(new \DateTimeImmutable('2027-03-14 20:00:00 UTC'))->pluck('id')->all());
+        $this->assertSame([$payment->id], $this->household->overduePayments($this->owner)->pluck('id')->all());
+        $this->assertSame([], $this->household->overduePayments($this->owner, new \DateTimeImmutable('2027-03-14 20:00:00 UTC'))->pluck('id')->all());
     }
 }
