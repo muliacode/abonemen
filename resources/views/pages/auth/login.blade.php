@@ -53,6 +53,17 @@
             </div>
         </form>
 
+        {{-- Only while the Instance Admin has turned OIDC on (ADR 0028). The provider's name is theirs, not translated. --}}
+        @if (app(\App\Support\PlatformSettings::class)->oidcIsOn())
+            <div class="flex flex-col gap-4" data-test="oidc-sign-in">
+                <flux:separator :text="__('or')" />
+
+                <flux:button id="oidc" :href="route('oidc.redirect')" class="w-full" data-test="oidc-button">
+                    {{ __('Sign in with :provider', ['provider' => app(\App\Support\PlatformSettings::class)->oidc()['name']]) }}
+                </flux:button>
+            </div>
+        @endif
+
         @if (app(\App\Support\PlatformSettings::class)->registrationIsOpen())
             <div class="space-x-1 text-sm rtl:space-x-reverse text-muted">
                 <span>{{ __('Don\'t have an account?') }}</span>

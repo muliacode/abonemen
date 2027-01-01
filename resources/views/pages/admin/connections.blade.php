@@ -4,12 +4,16 @@ use App\Actions\ExchangeRates\FetchExchangeRates;
 use App\Enums\Connection;
 use App\Exceptions\ConnectionException;
 use App\Exceptions\ExchangeRateException;
+use App\Exceptions\OidcException;
 use App\Support\Connections;
 use App\Support\ExchangeRates;
 use App\Support\MailConfiguration;
+use App\Support\Oidc\OidcClient;
+use App\Support\Oidc\OidcHttp;
 use App\Support\PlatformSettings;
 use App\ValueObjects\Formats;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -50,6 +54,36 @@ new #[Title('Connections')] class extends Component {
     public int $iconHouseholdsWaiting = 0;
 
     /**
+     * The OIDC provider: whether sign-in through it is on and whether one is set up (locked, like the rest of what the page
+     * says), and the form that sets it up. The client secret is write-only: it is never put back into the form.
+     */
+    #[Locked]
+    public bool $oidcOn = false;
+
+    #[Locked]
+    public bool $oidcConfigured = false;
+
+    public string $oidcName = '';
+
+    public string $oidcIssuer = '';
+
+    public string $oidcClientId = '';
+
+    public string $oidcClientSecret = '';
+
+    public bool $oidcTrust = false;
+
+    /**
+     * The confirmation of the OIDC form and the one beside its on/off button, apart so that each is announced beside the form it
+     * confirms, and a warning for a provider that could not be used.
+     */
+    public ?string $oidcStatus = null;
+
+    public ?string $oidcSwitchStatus = null;
+
+    public ?string $oidcWarning = null;
+
+    /**
      * The confirmation shown beside the buttons until the admin does something else.
      */
     public ?string $status = null;
@@ -73,6 +107,7 @@ new #[Title('Connections')] class extends Component {
     public function mount(): void
     {
         $this->refresh();
+        $this->loadOidcForm();
     }
 
     public function makeEmailAvailable(Connections $connections): void
@@ -143,8 +178,111 @@ new #[Title('Connections')] class extends Component {
         $this->iconStatus = __('Saved.');
     }
 
+    /**
+     * Save the provider. Changing where it is or how this platform signs in to it turns sign-in through it off, so that the
+     * next one who turns it on is the one who tested it: turning it on asks the provider once to check.
+     */
+    public function saveOidc(PlatformSettings $settings): void
+    {
+        $current = $settings->oidc();
+
+        $this->oidcIssuer = trim($this->oidcIssuer);
+
+        $this->validate([
+            'oidcName' => ['required', 'string', 'max:40'],
+            'oidcIssuer' => ['required', 'string', 'max:2048', fn (string $attribute, mixed $value, \Closure $fail) => ($problem = OidcHttp::problemWithIssuer((string) $value)) === null ?: $fail($problem)],
+            'oidcClientId' => ['required', 'string', 'max:255'],
+            'oidcClientSecret' => [$current === null ? 'required' : 'nullable', 'string', 'max:1024'],
+            'oidcTrust' => ['boolean'],
+        ], [], [
+            'oidcName' => __('Name on the button'),
+            'oidcIssuer' => __('Issuer address'),
+            'oidcClientId' => __('Client ID'),
+            'oidcClientSecret' => __('Client secret'),
+        ]);
+
+        $provider = [
+            'issuer' => $this->oidcIssuer,
+            'client_id' => trim($this->oidcClientId),
+            'client_secret' => $this->oidcClientSecret !== '' ? $this->oidcClientSecret : (string) $current['client_secret'],
+            'name' => trim($this->oidcName),
+        ];
+
+        $keys = ['issuer', 'client_id', 'client_secret'];
+        $wasOn = $settings->oidcIsOn();
+        $moved = $current === null || Arr::only($current, $keys) !== Arr::only($provider, $keys);
+
+        $settings->saveOidc($provider);
+        $settings->setTrustProviderLogin($this->oidcTrust);
+
+        if ($moved) {
+            $settings->setOidcOn(false);
+        }
+
+        $this->reset('oidcClientSecret');
+        $this->oidcWarning = null;
+        $this->refresh();
+        $this->oidcStatus = $moved && $wasOn
+            ? __('Saved. Signing in through your provider is off until you turn it on again.')
+            : __('Saved.');
+    }
+
+    /**
+     * Turn sign-in through the provider on. The provider is asked once, for its discovery page, so that one that cannot work
+     * is found out now and not by the first person who tries it. This is the only request made while it is off.
+     */
+    public function turnOidcOn(PlatformSettings $settings, OidcClient $client): void
+    {
+        $provider = $settings->oidc();
+        $this->oidcWarning = null;
+
+        if ($provider === null) {
+            return;
+        }
+
+        try {
+            $client->check($provider);
+        } catch (OidcException $exception) {
+            $this->refresh();
+            $this->oidcWarning = $exception->adminMessage();
+
+            return;
+        }
+
+        $settings->setOidcOn(true);
+
+        $this->refresh();
+        $this->oidcSwitchStatus = __('Saved.');
+    }
+
+    public function turnOidcOff(PlatformSettings $settings): void
+    {
+        $settings->setOidcOn(false);
+        $this->oidcWarning = null;
+
+        $this->refresh();
+        $this->oidcSwitchStatus = __('Saved.');
+    }
+
+    /**
+     * Take the provider away. People who signed in through it keep their accounts and their passwords.
+     */
+    public function removeOidc(PlatformSettings $settings): void
+    {
+        $settings->clearOidc();
+        $settings->setTrustProviderLogin(false);
+        $this->oidcWarning = null;
+
+        $this->refresh();
+        $this->loadOidcForm();
+        $this->oidcStatus = __('The provider was removed.');
+    }
+
     public function updated(): void
     {
+        $this->oidcStatus = null;
+        $this->oidcSwitchStatus = null;
+        $this->oidcWarning = null;
         $this->status = null;
         $this->iconStatus = null;
         $this->ratesStatus = null;
@@ -159,6 +297,21 @@ new #[Title('Connections')] class extends Component {
     public function mailDelivers(): bool
     {
         return app(MailConfiguration::class)->delivers();
+    }
+
+    /**
+     * Fill the form with the provider that is saved, or leave it empty. A secret never comes back.
+     */
+    private function loadOidcForm(): void
+    {
+        $settings = app(PlatformSettings::class);
+        $provider = $settings->oidc();
+
+        $this->oidcTrust = $settings->trustProviderLogin();
+        $this->oidcName = $provider['name'] ?? '';
+        $this->oidcIssuer = $provider['issuer'] ?? '';
+        $this->oidcClientId = $provider['client_id'] ?? '';
+        $this->oidcClientSecret = '';
     }
 
     private function refresh(): void
@@ -177,6 +330,11 @@ new #[Title('Connections')] class extends Component {
         $this->ratesDate = $latest === null ? null : Formats::current()->date($latest);
         // The ECB skips weekends and a few holidays, so a week without a new rate means they have stopped arriving.
         $this->ratesStale = $this->ratesOn && ($latest === null || $latest < CarbonImmutable::now('UTC')->startOfDay()->subDays(7));
+
+        $settings = app(PlatformSettings::class);
+
+        $this->oidcOn = $settings->oidcIsOn();
+        $this->oidcConfigured = $settings->oidc() !== null;
 
         $iconCounts = $connections->householdCounts(Connection::WebsiteIcon);
 
@@ -284,6 +442,74 @@ new #[Title('Connections')] class extends Component {
                 <dt>{{ __('Households that must confirm again') }}</dt>
                 <dd class="font-medium" data-test="website-icon-households-waiting">{{ $iconHouseholdsWaiting }}</dd>
             </dl>
+        </section>
+
+        <section aria-labelledby="oidc-heading" data-test="connection-oidc">
+            <h2 id="oidc-heading" class="text-base font-semibold">{{ __('Sign in through your provider') }}</h2>
+            <p class="text-muted">{{ __('OpenID Connect. Lets people sign in with an identity provider you run or trust, such as Authentik, Keycloak or the one your organisation runs. This server asks only the provider: its public configuration and keys, and, when someone signs in, the sign-in itself. Nothing about a Household is sent. It only tells us who a person is: joining a Household still needs an Invite, or open registration.') }}</p>
+
+            <p class="mt-3 font-medium" data-test="oidc-state">
+                {{ $oidcOn ? __('On') : __('Off') }}
+            </p>
+
+            <form wire:submit="saveOidc" class="mt-3 flex flex-col gap-5" data-test="oidc-form">
+                <x-error-summary :only="['oidcName', 'oidcIssuer', 'oidcClientId', 'oidcClientSecret']" />
+
+                <p class="text-sm">
+                    {{ __('Register this address at your provider as the redirect address:') }}
+                    <code class="font-mono" data-test="oidc-callback">{{ route('oidc.callback') }}</code>
+                </p>
+
+                <flux:input id="oidcName" wire:model="oidcName" :label="__('Name on the button')" :description="__('The button reads Sign in with, followed by this name.')" required />
+
+                <flux:input id="oidcIssuer" wire:model="oidcIssuer" :label="__('Issuer address')" :description="__('Starts with https://. Your provider shows it as its issuer.')" type="url" required />
+
+                <flux:input id="oidcClientId" wire:model="oidcClientId" :label="__('Client ID')" required autocomplete="off" />
+
+                <flux:input
+                    id="oidcClientSecret"
+                    wire:model="oidcClientSecret"
+                    :label="__('Client secret')"
+                    :description="$oidcConfigured ? __('Saved and kept private. Leave empty to keep it.') : __('Kept private once saved.')"
+                    type="password"
+                    :required="! $oidcConfigured"
+                    autocomplete="off"
+                />
+
+                <flux:checkbox
+                    id="oidcTrust"
+                    wire:model="oidcTrust"
+                    :label="__('Trust the second factor of the provider')"
+                    :description="__('Only matters when a second factor is required for everyone: people who sign in through the provider then count as having one. An Instance Admin never does.')"
+                    data-test="oidc-trust"
+                />
+
+                <div class="flex flex-wrap items-center gap-4">
+                    <flux:button type="submit" variant="primary" data-test="oidc-save-button">{{ __('Save') }}</flux:button>
+
+                    @if ($oidcConfigured)
+                        <flux:button type="button" wire:click="removeOidc" wire:confirm="{{ __('Remove the provider? People keep their accounts and can still sign in with their password.') }}" data-test="oidc-remove-button">{{ __('Remove provider') }}</flux:button>
+                    @endif
+
+                    <x-status-message :message="$oidcStatus" />
+                </div>
+            </form>
+
+            @if ($oidcConfigured)
+                <form wire:submit="turnOidcOn" class="mt-6 flex flex-wrap items-center gap-4">
+                    @if ($oidcOn)
+                        <flux:button type="button" wire:click="turnOidcOff" data-test="oidc-off-button">{{ __('Turn sign-in through the provider off') }}</flux:button>
+                    @else
+                        <flux:button type="submit" variant="primary" data-test="oidc-on-button">{{ __('Check the provider and turn it on') }}</flux:button>
+                    @endif
+
+                    <x-status-message :message="$oidcSwitchStatus" />
+                </form>
+            @endif
+
+            @if ($oidcWarning)
+                <p role="alert" class="mt-2 text-sm font-medium text-danger" data-test="oidc-warning">{{ $oidcWarning }}</p>
+            @endif
         </section>
 
         <section aria-labelledby="account-emails-heading" data-test="connection-account-emails">

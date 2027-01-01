@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\RequireSecondFactorForEveryone;
 use App\Http\Middleware\SetHouseholdUrlDefaults;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
             SetHouseholdUrlDefaults::class,
+            RequireSecondFactorForEveryone::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

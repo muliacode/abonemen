@@ -23,7 +23,7 @@ A sign-in identity. A User can belong to several Households, and belongs to a Ho
 _Avoid_: Account, login
 
 **Instance Admin**:
-A User who operates the platform (platform configuration and administration), separate from any Household role. Never sees a Household's financial information unless they are a Member of that Household. An instance always has at least one, and an Instance Admin enters their section only with a second factor.
+A User who operates the platform (platform configuration and administration), separate from any Household role. Never sees a Household's financial information unless they are a Member of that Household. An instance always has at least one, and an Instance Admin enters their section only with a second factor. An Instance Admin can also require a second factor (two-factor authentication or a passkey) of every User; whoever has none is sent to set one up before reaching anything else. (ADR 0028)
 _Avoid_: Super admin, root
 
 **Platform health**:
@@ -177,6 +177,10 @@ _Avoid_: Integration, channel
 
 **Website icon**:
 The Connection that fetches the icon of a Subscription's website to use as its Logo. It carries Household data, because the website is asked for it: the Subscription's site goes to that site. The Instance Admin makes it available, an Owner switches it on for the Household after reading the Disclosure, and it is asked only when someone who may edit the Subscription presses the button. (ADR 0024)
+
+**OIDC provider**:
+The one identity provider (such as Authentik or Keycloak) an Instance Admin connects so that people can sign in with an account they already have. A platform Connection that is off until the Instance Admin turns it on and that carries no Household data. Signing in through it identifies a User only: it makes no Household, joins none, and an address nobody has here is refused unless registration is open or an Invite waits for it. It is never an Instance Admin's second factor. (ADR 0028)
+_Avoid_: SSO, social login, single sign-on
 
 **Disclosure**:
 The plain statement of what a Connection sends: which messages, what data each holds, who receives them and through which server. An Owner confirms it before switching a Connection on, and confirms again when the server or the data or recipients in it change.

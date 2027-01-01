@@ -97,6 +97,23 @@ class Invite extends Model implements HoldsWaitingProtectedValues
     }
 
     /**
+     * Whether any Invite that can still be accepted was made for the address, ignoring case. The address is stored protected
+     * with its Household's key, so this reads the few Invites that are waiting instead of searching by it.
+     */
+    public static function pendingExistsFor(string $email): bool
+    {
+        $email = mb_strtolower(trim($email));
+
+        foreach (static::pending()->get() as $invite) {
+            if ($invite->email === $email) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Whether the link was made for the User's address, ignoring case.
      */
     public function isFor(User $user): bool

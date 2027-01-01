@@ -16,6 +16,8 @@ new #[Title('General')] class extends Component {
 
     public bool $requireSecondFactor = true;
 
+    public bool $requireSecondFactorForEveryone = false;
+
     public string $language = '';
 
     public string $currency = '';
@@ -43,6 +45,7 @@ new #[Title('General')] class extends Component {
     {
         $this->registrationOpen = $settings->registrationIsOpen();
         $this->requireSecondFactor = $this->wasRequired = $settings->requireSecondFactor();
+        $this->requireSecondFactorForEveryone = $settings->requireSecondFactorForEveryone();
         $this->language = $settings->defaultLanguage()->value;
         $this->currency = $settings->defaultCurrency();
         $this->timezone = $settings->defaultTimezone();
@@ -55,6 +58,7 @@ new #[Title('General')] class extends Component {
         $this->validate([
             'registrationOpen' => ['boolean'],
             'requireSecondFactor' => ['boolean'],
+            'requireSecondFactorForEveryone' => ['boolean'],
             'language' => ['required', Rule::in(Locale::codes())],
             'currency' => HouseholdSettingRules::mainCurrency(),
             'timezone' => HouseholdSettingRules::timezone(),
@@ -63,6 +67,7 @@ new #[Title('General')] class extends Component {
 
         $settings->openRegistration($this->registrationOpen);
         $settings->setRequireSecondFactor($this->requireSecondFactor);
+        $settings->setRequireSecondFactorForEveryone($this->requireSecondFactorForEveryone);
         $settings->setDefaults(Locale::from($this->language), $this->currency, $this->timezone);
 
         $this->wasRequired = $this->requireSecondFactor;
@@ -116,6 +121,14 @@ new #[Title('General')] class extends Component {
                     viewable
                 />
             @endif
+
+            <flux:switch
+                id="requireSecondFactorForEveryone"
+                wire:model="requireSecondFactorForEveryone"
+                :label="__('Require a second factor for everyone')"
+                :description="__('Anyone without two-factor authentication or a passkey is sent to set one up the next time they sign in, before they reach anything else.')"
+                data-test="second-factor-everyone-switch"
+            />
         </fieldset>
 
         <fieldset class="flex flex-col gap-5">

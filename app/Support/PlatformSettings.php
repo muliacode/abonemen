@@ -33,6 +33,14 @@ class PlatformSettings
 
     private const EXCHANGE_RATES = 'exchange_rates';
 
+    private const OIDC = 'oidc';
+
+    private const OIDC_ON = 'oidc_on';
+
+    private const OIDC_TRUST = 'oidc_trust_provider';
+
+    private const SECOND_FACTOR_ALL = 'require_second_factor_all';
+
     /** @var array<string, string|null>|null */
     private ?array $values = null;
 
@@ -123,6 +131,86 @@ class PlatformSettings
     public function setExchangeRates(bool $on): void
     {
         $this->put(self::EXCHANGE_RATES, $on ? '1' : '0');
+    }
+
+    /**
+     * The OIDC provider the Instance Admin set up, or null when none is. The whole record (issuer, client id, client secret and
+     * the name shown on the sign-in button) is protected with the platform key, so the secret is not readable in the database
+     * (ADR 0005).
+     *
+     * @return array{issuer: string, client_id: string, client_secret: string, name: string}|null
+     */
+    public function oidc(): ?array
+    {
+        $sealed = $this->get(self::OIDC);
+
+        if ($sealed === null) {
+            return null;
+        }
+
+        $keys = app(KeyRing::class);
+
+        return json_decode($keys->open($sealed, $keys->platformKey()), true);
+    }
+
+    /**
+     * @param  array{issuer: string, client_id: string, client_secret: string, name: string}  $provider
+     */
+    public function saveOidc(array $provider): void
+    {
+        $keys = app(KeyRing::class);
+
+        $this->put(self::OIDC, $keys->seal(json_encode($provider, JSON_THROW_ON_ERROR), $keys->platformKey()));
+    }
+
+    public function clearOidc(): void
+    {
+        $this->put(self::OIDC, null);
+        $this->put(self::OIDC_ON, '0');
+    }
+
+    /**
+     * Whether signing in through OIDC is on. Off until the Instance Admin turns it on, and never on without a provider: while
+     * it is off nothing is asked of the provider and no sign-in button is shown.
+     *
+     * A platform switch, not a Household Connection (ADR 0028): what it sends carries no Household data.
+     */
+    public function oidcIsOn(): bool
+    {
+        return $this->get(self::OIDC_ON) === '1' && $this->get(self::OIDC) !== null;
+    }
+
+    public function setOidcOn(bool $on): void
+    {
+        $this->put(self::OIDC_ON, $on ? '1' : '0');
+    }
+
+    /**
+     * Whether a sign-in through the OIDC provider counts as having a second factor when everyone is required to have one.
+     * Off until the Instance Admin ticks it. An Instance Admin is never exempt (ADR 0028).
+     */
+    public function trustProviderLogin(): bool
+    {
+        return $this->get(self::OIDC_TRUST) === '1';
+    }
+
+    public function setTrustProviderLogin(bool $trust): void
+    {
+        $this->put(self::OIDC_TRUST, $trust ? '1' : '0');
+    }
+
+    /**
+     * Whether every User, not only an Instance Admin, must have a second factor (or a passkey) before reaching anything. Off
+     * until an Instance Admin turns it on.
+     */
+    public function requireSecondFactorForEveryone(): bool
+    {
+        return $this->get(self::SECOND_FACTOR_ALL) === '1';
+    }
+
+    public function setRequireSecondFactorForEveryone(bool $required): void
+    {
+        $this->put(self::SECOND_FACTOR_ALL, $required ? '1' : '0');
     }
 
     /**

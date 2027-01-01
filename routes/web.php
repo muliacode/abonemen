@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\InviteController;
+use App\Http\Controllers\OidcController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SubscriptionLogoController;
 use App\Http\Middleware\EnsureHouseholdMembership;
@@ -16,6 +17,12 @@ Route::prefix('invites/{token}')->middleware('throttle:invites')->group(function
     Route::get('/', [InviteController::class, 'show'])->name('invites.show');
     Route::get('register', [InviteController::class, 'register'])->middleware('guest')->name('invites.register');
     Route::post('/', [InviteController::class, 'join'])->middleware('auth')->name('invites.join');
+});
+
+// Signing in through the Instance Admin's OIDC provider (ADR 0028). Both ways answer 404 while it is off.
+Route::prefix('auth/oidc')->middleware(['guest', 'throttle:oidc'])->group(function () {
+    Route::get('redirect', [OidcController::class, 'redirect'])->name('oidc.redirect');
+    Route::get('callback', [OidcController::class, 'callback'])->name('oidc.callback');
 });
 
 Route::prefix('{current_household}')
